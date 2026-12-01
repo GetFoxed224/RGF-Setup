@@ -1,0 +1,90 @@
+2026-11-28T17:37:07 [i] Pegasus alpha16-82-gc3462e68 (2024-09-16)
+2026-11-28T17:37:07 [i] Running on Android  (12.0) (arm64, android)
+2026-11-28T17:37:07 [i] Qt version 5.15.10
+2026-11-28T17:37:07 [i] Program settings loaded (`/storage/emulated/0/Android/data/org.pegasus_frontend.android/files/pegasus-frontend/settings.txt`)
+2026-11-28T17:37:07 [i] Found locale `ar`
+2026-11-28T17:37:07 [i] Found locale `bs`
+2026-11-28T17:37:07 [i] Found locale `ca`
+2026-11-28T17:37:07 [i] Found locale `de`
+2026-11-28T17:37:07 [i] Found locale `en-GB`
+2026-11-28T17:37:07 [i] Found locale `en`
+2026-11-28T17:37:07 [i] Found locale `es`
+2026-11-28T17:37:07 [i] Found locale `fr`
+2026-11-28T17:37:07 [i] Found locale `hu`
+2026-11-28T17:37:07 [i] Found locale `it`
+2026-11-28T17:37:07 [i] Found locale `ja`
+2026-11-28T17:37:07 [i] Found locale `ko`
+2026-11-28T17:37:07 [i] Found locale `lt`
+2026-11-28T17:37:07 [i] Found locale `nl`
+2026-11-28T17:37:07 [i] Found locale `pt-BR`
+2026-11-28T17:37:07 [i] Found locale `ru`
+2026-11-28T17:37:07 [i] Found locale `zh-TW`
+2026-11-28T17:37:07 [i] Found locale `zh`
+2026-11-28T17:37:07 [i] Locale set to `en`
+2026-11-28T17:37:07 [i] Found theme `Pegasus Grid` at `:/themes/pegasus-theme-grid/`
+2026-11-28T17:37:07 [i] Theme set to `Pegasus Grid` (`:/themes/pegasus-theme-grid/`)
+2026-11-28T17:37:08 [i] Gamepad: Connected device 0x5 (generic)
+2026-11-28T17:37:08 [i] Pegasus Metafiles: Found `/storage/emulated/0/Android/data/org.pegasus_frontend.android/files/pegasus-frontend/metafiles/rgf.metadata.pegasus.txt`
+2026-11-28T17:37:14 [i] Pegasus Metafiles: Finished searching in 6372ms
+2026-11-28T17:37:14 [i] Pegasus Media: Finished searching in 109ms
+2026-11-28T17:37:16 [i] Android Apps: 87 apps found
+2026-11-28T17:37:16 [i] Android Apps: Finished searching in 1741ms
+2026-11-28T17:37:16 [i] Logiqx: Finished searching in 0ms
+2026-11-28T17:37:16 [i] Skraper Assets: 0 assets found
+2026-11-28T17:37:16 [i] Skraper Assets: Finished searching in 74ms
+2026-11-28T17:37:16 [i] Pegasus Favorites: Finished searching in 0ms
+2026-11-28T17:37:16 [i] Pegasus Playtime: Finished searching in 0ms
+2026-11-28T17:37:16 [i] Waiting for online sources...
+2026-11-28T17:37:16 [w] Android Apps: Downloading metadata for `xyz.aethersx2.tturnip` failed: Error transferring https://play.google.com/store/apps/details?id=xyz.aethersx2.tturnip&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `xendroid.compose` failed: Error transferring https://play.google.com/store/apps/details?id=xendroid.compose&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `org.azahar_emu.azahar` failed: Error transferring https://play.google.com/store/apps/details?id=org.azahar_emu.azahar&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `org.vita3k.emulator` failed: Error transferring https://play.google.com/store/apps/details?id=org.vita3k.emulator&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `xyz.aethersx2.android` failed: Error transferring https://play.google.com/store/apps/details?id=xyz.aethersx2.android&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `org.es_de.frontend` failed: Error transferring https://play.google.com/store/apps/details?id=org.es_de.frontend&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `org.dolphinemu.handheld` failed: Error transferring https://play.google.com/store/apps/details?id=org.dolphinemu.handheld&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `org.citra.emu` failed: Error transferring https://play.google.com/store/apps/details?id=org.citra.emu&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.rfandango.haku_x` failed: Error transferring https://play.google.com/store/apps/details?id=com.rfandango.haku_x&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.neogamelab.neostation` failed: Error transferring https://play.google.com/store/apps/details?id=com.neogamelab.neostation&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `dev.imranr.obtainium` failed: Error transferring https://play.google.com/store/apps/details?id=dev.imranr.obtainium&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `me.magnum.melondualds` failed: Error transferring https://play.google.com/store/apps/details?id=me.magnum.melondualds&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `net.rpcsx` failed: Error transferring https://play.google.com/store/apps/details?id=net.rpcsx&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.android.calendar` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.calendar&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.fishstix.dosbox` failed: Error transferring https://play.google.com/store/apps/details?id=com.fishstix.dosbox&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `xyz.aethersx2.cturnip` failed: Error transferring https://play.google.com/store/apps/details?id=xyz.aethersx2.cturnip&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.android.documentsui` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.documentsui&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.armsx3` failed: Error transferring https://play.google.com/store/apps/details?id=com.armsx3&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `dev.eden.eden_emulator` failed: Error transferring https://play.google.com/store/apps/details?id=dev.eden.eden_emulator&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.dsemu.drastic` failed: Error transferring https://play.google.com/store/apps/details?id=com.dsemu.drastic&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.android.videoplayer` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.videoplayer&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.armsx2` failed: Error transferring https://play.google.com/store/apps/details?id=com.armsx2&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `info.cemu.cemu` failed: Error transferring https://play.google.com/store/apps/details?id=info.cemu.cemu&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `cm.aptoide.pt` failed: Error transferring https://play.google.com/store/apps/details?id=cm.aptoide.pt&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `io.navivani.swiff` failed: Error transferring https://play.google.com/store/apps/details?id=io.navivani.swiff&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.android.settings` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.settings&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.nanodata.armsx` failed: Error transferring https://play.google.com/store/apps/details?id=com.nanodata.armsx&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.ylm.keytest` failed: Error transferring https://play.google.com/store/apps/details?id=com.ylm.keytest&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.abupdate.fota_demo_iot` failed: Error transferring https://play.google.com/store/apps/details?id=com.abupdate.fota_demo_iot&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.android.calculator2` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.calculator2&hl=en_US - server replied: Not Found
+2026-11-28T17:37:17 [w] Android Apps: Downloading metadata for `com.android.deskclock` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.deskclock&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.retrogodfox.rgfsetup` failed: Error transferring https://play.google.com/store/apps/details?id=com.retrogodfox.rgfsetup&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `io.wip.pico8` failed: Error transferring https://play.google.com/store/apps/details?id=io.wip.pico8&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.nendo.argosy` failed: Error transferring https://play.google.com/store/apps/details?id=com.nendo.argosy&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `org.openbor.engine` failed: Error transferring https://play.google.com/store/apps/details?id=org.openbor.engine&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.iisulauncher` failed: Error transferring https://play.google.com/store/apps/details?id=com.iisulauncher&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `org.pegasus_frontend.android` failed: Error transferring https://play.google.com/store/apps/details?id=org.pegasus_frontend.android&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.android.soundrecorder` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.soundrecorder&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.android.vending` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.vending&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.android.gallery3d` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.gallery3d&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `dev.cannoli.scorza` failed: Error transferring https://play.google.com/store/apps/details?id=dev.cannoli.scorza&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `org.dolphinemu.mmjr` failed: Error transferring https://play.google.com/store/apps/details?id=org.dolphinemu.mmjr&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `org.force9.starboard` failed: Error transferring https://play.google.com/store/apps/details?id=org.force9.starboard&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [w] Android Apps: Downloading metadata for `com.android.music` failed: Error transferring https://play.google.com/store/apps/details?id=com.android.music&hl=en_US - server replied: Not Found
+2026-11-28T17:37:18 [i] Waiting for online sources took 1713ms
+2026-11-28T17:37:18 [i] Game list post-processing took 236ms
+2026-11-28T17:37:18 [i] 4147 games found
+2026-11-28T17:37:18 [w] qrc:/themes/pegasus-theme-grid/layer_platform/PlatformCard.qml:71:5: QML Image: Cannot open: qrc:/themes/pegasus-theme-grid/assets/logos/atomiswave.svg
+2026-11-28T17:37:18 [w] qrc:/themes/pegasus-theme-grid/layer_platform/PlatformCard.qml:71:5: QML Image: Cannot open: qrc:/themes/pegasus-theme-grid/assets/logos/cps1.svg
+2026-11-28T17:37:18 [w] qrc:/themes/pegasus-theme-grid/layer_platform/PlatformCard.qml:71:5: QML Image: Cannot open: qrc:/themes/pegasus-theme-grid/assets/logos/cps2.svg
+2026-11-28T17:37:18 [w] qrc:/themes/pegasus-theme-grid/layer_platform/PlatformCard.qml:71:5: QML Image: Cannot open: qrc:/themes/pegasus-theme-grid/assets/logos/cps3.svg
+2026-11-28T17:37:18 [w] qrc:/themes/pegasus-theme-grid/layer_platform/PlatformCard.qml:71:5: QML Image: Cannot open: qrc:/themes/pegasus-theme-grid/assets/logos/fbneo.svg
+2026-11-28T17:37:19 [w] qrc:/themes/pegasus-theme-grid/layer_platform/PlatformCard.qml:71:5: QML Image: Cannot open: qrc:/themes/pegasus-theme-grid/assets/logos/pico-8.svg

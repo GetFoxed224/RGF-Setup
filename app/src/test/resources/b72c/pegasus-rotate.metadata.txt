@@ -1,0 +1,270 @@
+# Written by RGF Setup: one collection per system folder in the games folder.
+
+collection: Nintendo 3DS
+shortname: 3ds
+extensions: 3ds, cci, cia, cxi, 3dsx, app
+directories: /storage/3837-6662/ROMs/3ds
+# Azahar (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity
+  --activity-clear-task
+  --activity-clear-top
+  -d "{file.documenturi}"
+
+collection: Atari Lynx
+shortname: atarilynx
+extensions: lnx, o, zip, 7z
+directories: /storage/3837-6662/ROMs/atarilynx
+# Handy (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/handy_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Atomiswave
+shortname: atomiswave
+extensions: zip, 7z, chd
+directories: /storage/3837-6662/ROMs/atomiswave
+# Flycast (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.flycast.emulator/com.flycast.emulator.MainActivity
+  -a android.intent.action.VIEW
+  -d "{file.documenturi}"
+
+collection: Capcom Play System
+shortname: cps1
+extensions: zip, 7z
+directories: /storage/3837-6662/ROMs/cps1
+# FinalBurn Neo (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/fbneo_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Capcom Play System II
+shortname: cps2
+extensions: zip, 7z
+directories: /storage/3837-6662/ROMs/cps2
+# FinalBurn Neo (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/fbneo_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Capcom Play System III
+shortname: cps3
+extensions: zip, 7z
+directories: /storage/3837-6662/ROMs/cps3
+# FinalBurn Neo (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/fbneo_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Sega Dreamcast
+shortname: dreamcast
+extensions: chd, cdi, gdi, cue, m3u, zip, 7z
+directories: /storage/3837-6662/ROMs/Dreamcast
+# Flycast (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.flycast.emulator/com.flycast.emulator.MainActivity
+  -a android.intent.action.VIEW
+  -d "{file.documenturi}"
+
+collection: FinalBurn Neo
+shortname: fbneo
+extensions: zip, 7z
+directories: /storage/3837-6662/ROMs/fbneo
+# FinalBurn Neo (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/fbneo_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Game Boy
+shortname: gb
+extensions: gb, zip, 7z
+directories: /storage/3837-6662/ROMs/gb
+# Gambatte (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/gambatte_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Game Boy Advance
+shortname: gba
+extensions: gba, zip, 7z
+directories: /storage/3837-6662/ROMs/gba
+# mGBA (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/mgba_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Game Boy Color
+shortname: gbc
+extensions: gbc, gb, zip, 7z
+directories: /storage/3837-6662/ROMs/gbc
+# Gambatte (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/gambatte_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Nintendo GameCube
+shortname: gc
+extensions: rvz, iso, gcm, ciso, gcz, wbfs, nkit.iso
+directories: /storage/3837-6662/ROMs/Gc
+# Dolphin (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n org.dolphinemu.dolphinemu/org.dolphinemu.dolphinemu.ui.main.TvMainActivity
+  -a android.intent.action.MAIN
+  -c android.intent.category.LEANBACK_LAUNCHER
+  -e AutoStartFile "{file.documenturi}"
+
+collection: MAME
+shortname: mame
+extensions: zip, 7z, chd
+directories: /storage/3837-6662/ROMs/Mame
+# MAME 2003-Plus (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/mame2003_plus_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Nintendo 64
+shortname: n64
+extensions: n64, z64, v64, zip, 7z
+directories: /storage/3837-6662/ROMs/n64
+# M64Plus FZ (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.SplashActivity
+  -a android.intent.action.VIEW
+  -d "{file.documenturi}"
+
+collection: Nintendo DS
+shortname: nds
+extensions: nds, zip, 7z
+directories: /storage/3837-6662/ROMs/nds
+# melonDS (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n me.magnum.melonds/me.magnum.melonds.ui.emulator.EmulatorActivity
+  -a me.magnum.melonds.LAUNCH_ROM
+  -e uri "{file.documenturi}"
+
+collection: Nintendo Entertainment System
+shortname: nes
+extensions: nes, fds, unf, unif, zip, 7z
+directories: /storage/3837-6662/ROMs/nes
+# Nestopia UE (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/nestopia_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: PICO-8
+shortname: pico-8
+extensions: p8, png
+directories: /storage/3837-6662/ROMs/pico-8
+# PICO-8 (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n io.wip.pico8/com.godot.game.GodotAppLauncher
+  -d "{file.documenturi}"
+
+collection: PlayStation 2
+shortname: ps2
+extensions: iso, chd, cso, bin, gz, elf, isz
+directories: /storage/3837-6662/ROMs/Ps2
+# NetherSX2 (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n xyz.aethersx2.android/xyz.aethersx2.android.EmulationActivity
+  --activity-clear-task
+  --activity-clear-top
+  -a android.intent.action.MAIN
+  -e bootPath "{file.documenturi}"
+
+collection: PlayStation Portable
+shortname: psp
+extensions: iso, cso, pbp, chd
+directories: /storage/3837-6662/ROMs/Psp
+# PPSSPP (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity
+  -a android.intent.action.VIEW
+  -c android.intent.category.DEFAULT
+  -d "{file.documenturi}"
+
+collection: PlayStation
+shortname: psx
+extensions: pbp, chd, cue, m3u, iso, img, ccd
+directories: /storage/3837-6662/ROMs/Psx
+# DuckStation (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.github.stenzek.duckstation/com.github.stenzek.duckstation.EmulationActivity
+  --activity-clear-task
+  --activity-clear-top
+  --ez resumeState false
+  -e bootPath "{file.documenturi}"
+
+collection: Sega Saturn
+shortname: saturn
+extensions: chd, cue, iso, m3u, zip, 7z
+directories: /storage/3837-6662/ROMs/saturn
+# Beetle Saturn (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/mednafen_saturn_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Super Nintendo
+shortname: snes
+extensions: sfc, smc, fig, swc, bs, zip, 7z
+directories: /storage/3837-6662/ROMs/snes
+# Snes9x - Current (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/snes9x_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Virtual Boy
+shortname: virtualboy
+extensions: vb, vboy, zip, 7z
+directories: /storage/3837-6662/ROMs/virtualboy
+# Beetle VB (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture
+  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg
+  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/mednafen_vb_libretro_android.so
+  -e ROM "{file.path}"
+
+collection: Nintendo Wii
+shortname: wii
+extensions: rvz, iso, wbfs, wia, gcz, ciso
+directories: /storage/3837-6662/ROMs/Wii
+# Dolphin (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n org.dolphinemu.dolphinemu/org.dolphinemu.dolphinemu.ui.main.TvMainActivity
+  -a android.intent.action.MAIN
+  -c android.intent.category.LEANBACK_LAUNCHER
+  -e AutoStartFile "{file.documenturi}"
+
+collection: Nintendo Wii U
+shortname: wiiu
+extensions: wua, wud, wux, rpx
+directories: /storage/3837-6662/ROMs/wiiu
+# Cemu (Standalone) (from ES-DE 3.5.0 es_systems.xml)
+launch: am start
+  -n info.cemu.cemu/info.cemu.cemu.emulation.EmulationActivity
+  -d "{file.documenturi}"

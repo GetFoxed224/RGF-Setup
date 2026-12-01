@@ -1,0 +1,61 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# --- RGF Setup additions (27 Nov 2026) ---
+# Signing keys and their passwords: NEVER commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.p12
+*.pem
+
+# Build output and test APKs
+*.apk
+*.aab
+/TestBuild/
+/app/build/
+/app/release/
+/app/debug/
+
+# Whole IDE folder, Gradle/Kotlin caches
+/.idea/
+/.kotlin/
+
+# Edit backups and old copies made while building
+*.pre[0-9]*
+*.test[0-9]*
+/_backup_*/
+
+# Crash and replay logs
+hs_err_pid*.log
+replay_pid*.log
+*.log
+
+# Console firmware, BIOS and keys must never be uploaded
+*.PUP
+*.pup
+prod.keys
+title.keys
+
+# Local leftovers (28 Nov 2026)
+hs_err_pid*.log
+replay_pid*.log
+/_backup_*/
+/CLAUDE.md.pre*
+
+# Test resources are real app logs read by the tests (RPCSX, Cocoon, Pegasus): keep them.
+!app/src/test/resources/**/*.log

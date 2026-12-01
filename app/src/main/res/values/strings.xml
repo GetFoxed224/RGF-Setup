@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">RGF Setup</string>
+    <string name="tap_helper_label">RGF Setup tap helper</string>
+    <string name="tap_helper_description">Lets RGF Setup press buttons in emulators while Set Up is running: file-access Allow prompts, setup wizards and controller auto-map. It only acts during Set Up and does nothing the rest of the time.</string>
+    <!-- The maker's public contacts (RetroGodFox, 25 Nov 2026: given for the app). -->
+    <string name="support_link" translatable="false">https://ko-fi.com/retrogodfox</string>
+    <string name="support_youtube" translatable="false">https://www.youtube.com/@RetroGodFox</string>
+    <string name="support_patreon" translatable="false">https://patreon.com/RetroGodFox</string>
+    <string name="support_discord" translatable="false">https://discord.com/users/500866793129246732</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Golden Card launcher icon: a gold SD card with a D-pad on its label.
+     Kept inside the 66dp safe zone (all corners within 33 units of the centre). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Drop shadow -->
+    <path
+        android:fillColor="#59000000"
+        android:pathData="M40,33L63,33L73,43L73,78Q73,81 70,81L40,81Q37,81 37,78L37,36Q37,33 40,33Z" />
+    <!-- Card body -->
+    <path android:pathData="M39,30L62,30L72,40L72,75Q72,78 69,78L39,78Q36,78 36,75L36,33Q36,30 39,30Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="36"
+                android:startY="30"
+                android:endX="72"
+                android:endY="78">
+                <item android:offset="0.0" android:color="#FFFFE7A3" />
+                <item android:offset="0.45" android:color="#FFF5C451" />
+                <item android:offset="1.0" android:color="#FFB7820F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Edge highlight -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#80FFF4D6"
+        android:strokeWidth="0.8"
+        android:pathData="M39,30.8L61.7,30.8L71.2,40.3" />
+    <!-- Contacts -->
+    <path
+        android:fillColor="#FF6B4A00"
+        android:pathData="M40,33.5h3v8h-3zM45,33.5h3v8h-3zM50,33.5h3v8h-3zM55,33.5h3v8h-3zM60,33.5h3v6h-3z" />
+    <!-- Label -->
+    <path
+        android:fillColor="#FF3A2806"
+        android:pathData="M42,46L66,46Q69,46 69,49L69,71Q69,74 66,74L42,74Q39,74 39,71L39,49Q39,46 42,46Z" />
+    <!-- D-pad -->
+    <path
+        android:fillColor="#FFF5C451"
+        android:pathData="M51.5,50.5h5v6.5h6.5v5h-6.5v6.5h-5v-6.5h-6.5v-5h6.5z" />
+    <path
+        android:fillColor="#FF3A2806"
+        android:pathData="M53,59.5m-1.3,0a1.3,1.3 0,1 1,2.6 0a1.3,1.3 0,1 1,-2.6 0" />
+</vector>

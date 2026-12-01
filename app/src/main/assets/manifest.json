@@ -1,0 +1,1122 @@
+{
+  "version": 33,
+  "notes": "Golden card instructions. Paths are relative to internal storage (/storage/emulated/0). Any path under Android/data needs Shizuku. Paths marked VERIFY are researched defaults: confirm them on your handheld. Missing paths are skipped safely during Capture.",
+  "romFolders": [
+    "psx",
+    "ps2",
+    "ps3",
+    "psp",
+    "psvita",
+    "switch",
+    "wiiu",
+    "wii",
+    "gc",
+    "n64",
+    "nds",
+    "n3ds",
+    "snes",
+    "nes",
+    "gba",
+    "gbc",
+    "gb",
+    "genesis",
+    "segacd",
+    "saturn",
+    "dreamcast",
+    "naomi",
+    "atomiswave",
+    "pcengine",
+    "pcenginecd",
+    "neogeo",
+    "arcade",
+    "mame",
+    "xbox",
+    "xbox360",
+    "windows"
+  ],
+  "captureDefaults": {
+    "maxFileMb": 16,
+    "exclude": [
+      "cache",
+      "shadercache",
+      "shader_cache",
+      "shaders_cache",
+      "pipelinecache",
+      "covers",
+      "thumbnails",
+      "screenshots",
+      "logs",
+      "bios",
+      "keys",
+      "firmware",
+      "saves",
+      "savestates",
+      "sstates",
+      "states",
+      "memcards",
+      "savedata",
+      "dev_hdd0",
+      "dev_flash",
+      "dev_hdd1",
+      "ux0",
+      "vs0",
+      "nand",
+      "sdmc",
+      "mlc01",
+      "games",
+      "roms"
+    ]
+  },
+  "bios": {
+    "ps1": {
+      "name": "PlayStation 1 BIOS",
+      "required": true,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "scph5500.bin",
+          "md5": "8dd7d5296a650fac7319bce665a6a53c"
+        },
+        {
+          "name": "scph5501.bin",
+          "md5": "490f666e1afb15b7362b406ed1cea246"
+        },
+        {
+          "name": "scph5502.bin",
+          "md5": "32736f17079d0b2b7024407c39bd3050"
+        },
+        {
+          "name": "scph1001.bin",
+          "md5": "924e392ed05558ffdb115408c263dccf"
+        }
+      ]
+    },
+    "ps2": {
+      "name": "PlayStation 2 BIOS",
+      "required": true,
+      "anyOf": true,
+      "files": [
+        {
+          "regex": "(?i)^(scph.*|.*ps2.*|.*playstation 2.*)\\.bin$",
+          "size": 4194304,
+          "label": "a 4 MB PS2 BIOS (.bin, e.g. SCPH-70012.bin)"
+        }
+      ]
+    },
+    "xbox": {
+      "name": "Xbox BIOS (X1 Box; hakuX needs none)",
+      "required": false,
+      "anyOf": false,
+      "files": [
+        {
+          "name": "mcpx_1.0.bin",
+          "md5": "d49c52a4102f6df7bcf8d0617ac475ed",
+          "size": 512
+        },
+        {
+          "name": "Complex_4627.bin",
+          "md5": "ec00e31e746de2473acfe7903c5a4cb7",
+          "size": 1048576
+        }
+      ]
+    },
+    "dreamcast": {
+      "name": "Dreamcast BIOS",
+      "required": true,
+      "anyOf": false,
+      "files": [
+        {
+          "name": "dc_boot.bin",
+          "md5": "e10c53c2f8b90bab96ead2d368858623"
+        },
+        {
+          "name": "dc_flash.bin",
+          "md5": "0a93f7940c455905bea6e392dfde92a4"
+        }
+      ]
+    },
+    "naomi": {
+      "name": "NAOMI / Atomiswave BIOS",
+      "required": false,
+      "anyOf": false,
+      "files": [
+        {
+          "name": "naomi.zip"
+        },
+        {
+          "name": "awbios.zip"
+        }
+      ]
+    },
+    "nds": {
+      "name": "Nintendo DS BIOS",
+      "required": false,
+      "anyOf": false,
+      "files": [
+        {
+          "name": "bios7.bin",
+          "md5": "df692a80a5b1bc90728bc3dfc76cd948"
+        },
+        {
+          "name": "bios9.bin",
+          "md5": "a392174eb3e572fed6447e956bde4b25"
+        },
+        {
+          "name": "firmware.bin"
+        }
+      ]
+    },
+    "segacd": {
+      "name": "Sega CD BIOS (RetroArch)",
+      "required": false,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "bios_CD_U.bin"
+        },
+        {
+          "name": "bios_CD_E.bin"
+        },
+        {
+          "name": "bios_CD_J.bin"
+        }
+      ]
+    },
+    "saturn": {
+      "name": "Sega Saturn BIOS (RetroArch)",
+      "required": false,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "sega_101.bin",
+          "md5": "85ec9ca47d8f6807718151cbcca8b964"
+        },
+        {
+          "name": "mpr-17933.bin",
+          "md5": "3240872c70984b6cbfda1586cab68dbe"
+        }
+      ]
+    },
+    "pcenginecd": {
+      "name": "PC Engine CD BIOS (RetroArch)",
+      "required": false,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "syscard3.pce",
+          "md5": "38179df8f4ac870017db21ebcbf53114"
+        }
+      ]
+    },
+    "gba": {
+      "name": "Game Boy Advance BIOS (RetroArch, optional)",
+      "required": false,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "gba_bios.bin",
+          "md5": "a860e8c0b6d573d191e4ec7db1b1e4f6"
+        }
+      ]
+    },
+    "neogeo": {
+      "name": "Neo Geo BIOS (RetroArch)",
+      "required": false,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "neogeo.zip"
+        }
+      ]
+    }
+  },
+  "apps": [
+    {
+      "id": "retroarch",
+      "name": "RetroArch",
+      "package": "com.retroarch.aarch64",
+      "biosSets": [
+        "ps1",
+        "dreamcast",
+        "naomi",
+        "nds",
+        "segacd",
+        "saturn",
+        "pcenginecd",
+        "gba",
+        "neogeo"
+      ],
+      "biosDirs": [
+        "RetroArch/system"
+      ],
+      "biosSubdirs": {
+        "dreamcast": "dc",
+        "naomi": "dc"
+      },
+      "configs": [
+        "Android/data/com.retroarch.aarch64/files/retroarch.cfg",
+        "Android/data/com.retroarch.aarch64/files/autoconfig",
+        "RetroArch/config",
+        "RetroArch/autoconfig",
+        "RetroArch/shaders/presets"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "1.22.2_GIT",
+        "1.20.0_GIT"
+      ]
+    },
+    {
+      "id": "ppsspp",
+      "name": "PPSSPP",
+      "package": "org.ppsspp.ppsspp",
+      "configs": [
+        "PSP/SYSTEM"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "v1.20.4"
+      ]
+    },
+    {
+      "id": "citra",
+      "name": "Citra (MMJ)",
+      "package": "org.citra.emu",
+      "configs": [
+        "citra-emu/config",
+        "Android/data/org.citra.emu/files/config"
+      ],
+      "grantAllFiles": true,
+      "notes": "VERIFY config location on device.",
+      "provenVersions": [
+        "8feb64222",
+        "3eb22034a"
+      ]
+    },
+    {
+      "id": "azahar",
+      "name": "Azahar",
+      "package": "org.azahar_emu.azahar",
+      "configs": [
+        "azahar-emu/config",
+        "Android/data/org.azahar_emu.azahar/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Only if the tap helper was off: open Azahar, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications."
+      ],
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
+        },
+        {
+          "when": "setup",
+          "text": "Azahar: if its games don't show, open Azahar, the \"...\" menu at the top right (where the GPU driver tile is) > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
+        }
+      ],
+      "provenVersions": [
+        "2127.0.1-vanilla",
+        "2126.2-vanilla"
+      ]
+    },
+    {
+      "id": "flycast",
+      "name": "Flycast",
+      "package": "com.flycast.emulator",
+      "configs": [
+        "Android/data/com.flycast.emulator/files/emu.cfg",
+        "Android/data/com.flycast.emulator/files/mappings",
+        "Flycast/emu.cfg",
+        "Flycast/mappings"
+      ],
+      "grantAllFiles": true,
+      "notes": "VERIFY which home folder Flycast uses on your device. No BIOS copied: Flycast runs without one (owner, 23 Nov).",
+      "manual": [
+        "Open Flycast, tap Add Game Folder and choose the SD card's Roms/dreamcast folder."
+      ],
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Turn off on-screen controls: Controls > Physical Devices > Virtual Gamepad > port: None."
+        }
+      ],
+      "provenVersions": [
+        "v2.7-1-g44e4c7b50",
+        "v2.7-40-gdd7a5f062"
+      ]
+    },
+    {
+      "id": "duckstation",
+      "name": "DuckStation",
+      "package": "com.github.stenzek.duckstation",
+      "biosSets": [
+        "ps1"
+      ],
+      "biosDirs": [
+        "Android/data/com.github.stenzek.duckstation/files/bios"
+      ],
+      "configs": [
+        "Android/data/com.github.stenzek.duckstation/files"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "0.1-8969-g611bb8fb4",
+        "0.1-8974-g1efe969f7"
+      ]
+    },
+    {
+      "id": "armsx1",
+      "name": "ARMSX1",
+      "package": "com.nanodata.armsx",
+      "biosSets": [
+        "ps1"
+      ],
+      "biosDirs": [
+        "Android/data/com.nanodata.armsx/files/bios"
+      ],
+      "configs": [
+        "Android/data/com.nanodata.armsx/files"
+      ],
+      "grantAllFiles": true,
+      "notes": "VERIFY bios folder.",
+      "byHandLines": [
+        {
+          "when": "ra",
+          "text": "RetroAchievements: open ARMSX1's menu > RetroAchievements and sign in there yourself (that page isn't mapped yet)."
+        },
+        {
+          "when": "always",
+          "text": "Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > slider to Never."
+        }
+      ],
+      "provenVersions": [
+        "0.3.6",
+        "release-20260925"
+      ]
+    },
+    {
+      "id": "nethersx2",
+      "name": "NetherSX2",
+      "package": "xyz.aethersx2.android",
+      "biosSets": [
+        "ps2"
+      ],
+      "biosDirs": [
+        "Android/data/xyz.aethersx2.android/files/bios"
+      ],
+      "configs": [
+        "Android/data/xyz.aethersx2.android/files"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "v2.2n-4248",
+        "v1.5-3668",
+        "v1.5-4248"
+      ]
+    },
+    {
+      "id": "nethersx2turnip",
+      "name": "NetherSX2-Turnip Classic 3668",
+      "package": "xyz.aethersx2.cturnip",
+      "biosSets": [
+        "ps2"
+      ],
+      "biosDirs": [
+        "Android/data/xyz.aethersx2.cturnip/files/bios"
+      ],
+      "configs": [
+        "Android/data/xyz.aethersx2.cturnip/files"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "v2.2n-3668"
+      ]
+    },
+    {
+      "id": "nethersx2turnip4248",
+      "name": "NetherSX2-Turnip 4248",
+      "package": "xyz.aethersx2.tturnip",
+      "biosSets": [
+        "ps2"
+      ],
+      "biosDirs": [
+        "Android/data/xyz.aethersx2.tturnip/files/bios"
+      ],
+      "configs": [
+        "Android/data/xyz.aethersx2.tturnip/files"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "v2.2n-4248"
+      ]
+    },
+    {
+      "id": "armsx2",
+      "name": "ARMSX2",
+      "package": "com.armsx2",
+      "biosSets": [
+        "ps2"
+      ],
+      "biosDirs": [
+        "Android/data/com.armsx2/files/bios"
+      ],
+      "configs": [
+        "Android/data/com.armsx2/files"
+      ],
+      "grantAllFiles": true,
+      "notes": "VERIFY bios folder.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > On-screen controls: Off."
+        }
+      ],
+      "provenVersions": [
+        "2.9.6",
+        "2.9.7",
+        "2.9.5"
+      ]
+    },
+    {
+      "id": "dolphin",
+      "name": "Dolphin",
+      "package": "org.dolphinemu.dolphinemu",
+      "configs": [
+        "Android/data/org.dolphinemu.dolphinemu/files/Config",
+        "Android/data/org.dolphinemu.dolphinemu/files/GameSettings",
+        "Android/data/org.dolphinemu.dolphinemu/files/Config/Profiles"
+      ],
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "Turnip",
+          "text": "Settings > Graphics Settings > GPU Driver > Install driver > the Turnip zip."
+        }
+      ],
+      "provenVersions": [
+        "2609b",
+        "2609a"
+      ]
+    },
+    {
+      "id": "eden",
+      "name": "Eden",
+      "package": "dev.eden.eden_emulator",
+      "configs": [
+        "Android/data/dev.eden.eden_emulator/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [],
+      "byHandLines": [
+        {
+          "when": "unproven:deepscan",
+          "text": "If Eden shows no games: remove the folder, add it again and tick Deep scan."
+        }
+      ],
+      "provenVersions": [
+        "1f6734c"
+      ]
+    },
+    {
+      "id": "vita3k",
+      "name": "Vita3K",
+      "package": "org.vita3k.emulator",
+      "configs": [
+        "Android/data/org.vita3k.emulator/files/config.yml"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Point Vita3K at its firmware: open Vita3K, choose Install Firmware, and pick {{FOUND:PSVUPDAT.PUP}}. Then install the font package {{FOUND:PSP2UPDAT.PUP}} the same way."
+      ],
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Turn off on-screen controls: Settings > Controls > Show On-Screen Controls (off)."
+        }
+      ],
+      "provenVersions": [
+        "0.2.1"
+      ]
+    },
+    {
+      "id": "cemu",
+      "name": "Cemu (DS)",
+      "package": "info.cemu.cemu",
+      "configs": [
+        "Android/data/info.cemu.cemu/files/settings.xml",
+        "Android/data/info.cemu.cemu/files/controllerProfiles"
+      ],
+      "grantAllFiles": true,
+      "notes": "VERIFY config file names.",
+      "provenVersions": [
+        "0.3",
+        "0.5",
+        "0.5.2"
+      ]
+    },
+    {
+      "id": "aps3e",
+      "name": "aPS3e",
+      "package": "aenu.aps3e",
+      "configs": [
+        "Android/data/aenu.aps3e/files"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Point aPS3e at the PS3 firmware: open aPS3e, choose Install firmware, and pick {{FOUND:PS3UPDAT.PUP}}."
+      ],
+      "provenVersions": [
+        "2.43"
+      ]
+    },
+    {
+      "id": "armsx3",
+      "name": "ARMSX3",
+      "package": "com.armsx3",
+      "configs": [
+        "Android/data/com.armsx3/files"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Point ARMSX3 at the PS3 firmware: open ARMSX3, choose Install firmware, and pick {{FOUND:PS3UPDAT.PUP}}."
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes)."
+        },
+        {
+          "when": "always",
+          "text": "Turn off on-screen controls: menu > App Settings > Controls > On-Screen Controls > slider to Never."
+        }
+      ],
+      "provenVersions": [
+        "1.7.2",
+        "1.7.3"
+      ]
+    },
+    {
+      "id": "hakux",
+      "name": "Hakux",
+      "package": "com.rfandango.haku_x",
+      "configs": [
+        "Android/data/com.rfandango.haku_x/files"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "1.3.0",
+        "1.2.0"
+      ]
+    },
+    {
+      "id": "x1box",
+      "name": "X1 Box",
+      "package": "com.izzy2lost.x1box",
+      "biosSets": [
+        "xbox"
+      ],
+      "configs": [
+        "Android/data/com.izzy2lost.x1box/files"
+      ],
+      "provenVersions": [
+        "1.3.2",
+        "1.3.3",
+        "1.3.4"
+      ],
+      "byHandLines": [
+        {
+          "when": "unproven:bios",
+          "text": "X1 Box: pick your own MCPX boot ROM and flash BIOS in X1 Box's settings (RGF didn't recognise yours)"
+        }
+      ]
+    },
+    {
+      "id": "xendroid",
+      "name": "Xendroid",
+      "package": "xendroid.compose",
+      "configs": [
+        "Android/data/xendroid.compose/files"
+      ],
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Set game folder > your storage > ROMs > xbox360 > Use this folder."
+        }
+      ],
+      "provenVersions": [
+        "0b11201",
+        "c4f6863"
+      ]
+    },
+    {
+      "id": "xgdtool",
+      "name": "XGDTool",
+      "package": "com.xgdtool.android",
+      "installOnly": true,
+      "byHand": true,
+      "byHandText": [
+        "XGDTool (Xbox / Xbox 360 game converter): RGF Setup installs it. To convert a game, open XGDTool, pick the source image (ISO, XISO, CSO, ZAR or a game folder) and a destination folder, allow All files access when it asks, then pick the format. RGF Setup never converts anything for you."
+      ],
+      "notes": "72s (owner, 29 Nov): install-only tool, github.com/Ashnar2602/XGDTool (latest release asset XGDTool-Android.apk; arm64, Android 8+). Package from its v1.4.4 build.gradle.kts applicationId."
+    },
+    {
+      "id": "x360mobile",
+      "name": "X360 Mobile",
+      "package": "emu.x360mobile.com",
+      "installOnly": true,
+      "configs": [
+        "Android/data/emu.x360mobile.com/files"
+      ],
+      "grantAllFiles": true,
+      "byHand": true,
+      "byHandText": [
+        "Installed. Open it and follow its own first-run pages."
+      ],
+      "provenVersions": [
+        "0.6.4-alpha",
+        "0.6.6"
+      ]
+    },
+    {
+      "id": "gopher64",
+      "name": "Gopher64",
+      "package": "io.github.gopher64.gopher64",
+      "configs": [
+        "Android/data/io.github.gopher64.gopher64/files"
+      ],
+      "grantAllFiles": true,
+      "byHand": true,
+      "byHandText": [
+        "Gopher64 has no game library: open Gopher64, press Open ROM and pick a game file in your n64 folder (it starts at once). Games you've played appear under Recent ROMs. It needs Android 13 or newer."
+      ]
+    },
+    {
+      "id": "esde",
+      "name": "ES-DE",
+      "package": "org.es_de.frontend",
+      "configs": [
+        "ES-DE/settings",
+        "ES-DE/custom_systems",
+        "ES-DE/collections",
+        "ES-DE/themes",
+        "ES-DE/gamelists"
+      ],
+      "grantAllFiles": true,
+      "notes": "Package confirmed from ES-DE 3.5.0-65 (22 Nov 2026). ES-DE is a paid download: in Set up from scratch tick ES-DE and choose your own APK; Capture saves it to the card once it is installed.",
+      "manual": [
+        "On first launch, choose an ES-DE folder on the SD card (e.g. the card's ES-DE folder) as ES-DE's data folder, so everything, media included, stays on the card."
+      ],
+      "byHandLines": [
+        {
+          "when": "theme",
+          "text": "Theme: menu > UI Settings > Theme downloader."
+        }
+      ],
+      "provenVersions": [
+        "3.5.0-65",
+        "3.4.1-58"
+      ]
+    },
+    {
+      "id": "obtainium",
+      "name": "Obtainium",
+      "package": "dev.imranr.obtainium",
+      "installOnly": true,
+      "manual": [
+        "Open Obtainium, the settings cog, Import/Export, then Obtainium import, and pick the Emulation Pack file in Download (obtainium-emulation-pack-v….json, from github.com/RJNY/Obtainium-Emulation-Pack/releases). It then keeps every emulator updated."
+      ],
+      "provenVersions": [
+        "1.7.5"
+      ]
+    },
+    {
+      "id": "raofflineproxy",
+      "name": "RAOfflineProxy",
+      "package": "com.raofflineproxy",
+      "installOnly": true,
+      "notes": "Casual (softcore) RetroAchievements offline: a local proxy on 127.0.0.1:8080 that saves achievement data while online and queues unlocks while offline, sending them when back online. Works with RetroArch, Dolphin, PPSSPP, ARMSX1, ARMSX2, Flycast, WatermelonDS, SeedlessDS, Mupen64Plus AE (fork), Joey64, EmuCoreX. Not DuckStation, melonDS, NetherSX2 (yet) on Android. Alpha. Google Play Protect may block it: Install anyway is your choice.",
+      "manual": [
+        "Sign in on RGF Setup's RetroAchievements tab and press Sign my emulators in first: RAOfflineProxy reads that login from RetroArch, Dolphin or PPSSPP, so it never needs your password.",
+        "Fully close your emulators, open RAOfflineProxy and press Start proxy while online. If it asks to log in, choose Start without (it picks the login up the first time you play online), or type it yourself.",
+        "Android 14 and newer (Anbernic, Mangmi): it says automatic setup will most likely not work. Then use its Manual Emulator Setup with Shizuku; that needs your RetroAchievements login typed into RAOfflineProxy by you.",
+        "Before going offline, open each game once with the proxy running (or Cached Games, Scan ROM folder).",
+        "Casual only: while the proxy runs it turns hardcore off in RetroArch, Dolphin and PPSSPP and puts it back when you press Stop proxy. Press Stop proxy before closing it; if it crashed, open it once so it can undo its changes."
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open RA Offline Proxy and press Start proxy."
+        }
+      ]
+    },
+    {
+      "id": "melonds",
+      "name": "MelonDS",
+      "package": "me.magnum.melonds",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "manual": [
+        "In MelonDS settings, set the BIOS folder to the SD card's BIOS folder."
+      ],
+      "provenVersions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "id": "watermelonds",
+      "name": "WatermelonDS",
+      "package": "me.magnum.melondualds",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "manual": [
+        "In WatermelonDS settings, set the BIOS folder to the SD card's BIOS folder."
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open the app > Set ROM directory > your nds folder. Settings > System > Custom BIOS and firmware > DS BIOS directory > your bios folder."
+        }
+      ],
+      "provenVersions": [
+        "0.8.0.rc4",
+        "0.8.0"
+      ]
+    },
+    {
+      "id": "neostation",
+      "name": "NeoStation",
+      "package": "com.neogamelab.neostation",
+      "grantAllFiles": true,
+      "provenVersions": [
+        "1.0.0-rc.2"
+      ]
+    },
+    {
+      "id": "cocoon",
+      "name": "Cocoon FE",
+      "package": "rip.moth.cocoonshell",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "twoScreens",
+          "text": "Open Cocoon. Skip 'Set as default launcher'. Choose a data folder. Download the platform database. Grant storage access. On ROM folder choose your games folder. Skip the rest."
+        },
+        {
+          "when": "setup",
+          "text": "Open Cocoon. Skip 'Set as default launcher'. Choose a data folder. Download the platform database. Grant storage access. On ROM folder choose your games folder. Skip the rest."
+        }
+      ],
+      "provenVersions": [
+        "3.11",
+        "3.12"
+      ],
+      "artLinkAuto": true
+    },
+    {
+      "id": "iisu",
+      "name": "iiSU",
+      "package": "com.iisulauncher",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open iiSU. Press R1 to move on. On Games Folder press A and choose your games folder (the one whose system folders hold the games). Wait for 'Indexing finished', then R1 to the end."
+        }
+      ],
+      "provenVersions": [
+        "0.1.6.1"
+      ]
+    },
+    {
+      "id": "daijishou",
+      "name": "Daijishō",
+      "package": "com.magneticchen.daijishou",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "If a system is missing: Library > Download platforms > tick it > Import > Paths > Add more > its folder > Sync."
+        }
+      ],
+      "provenVersions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "id": "cannoli",
+      "name": "Cannoli",
+      "package": "dev.cannoli.scorza",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Copy the games you want into Cannoli/Roms yourself."
+        }
+      ],
+      "provenVersions": [
+        "1.9.1"
+      ]
+    },
+    {
+      "id": "retrohrai",
+      "name": "RetroHrai",
+      "package": "com.retrohrai.launcher",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "provenVersions": [
+        "0.6.0"
+      ]
+    },
+    {
+      "id": "gamenative",
+      "name": "GameNative",
+      "package": "app.gamenative",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "byHand": true,
+      "byHandText": [
+        "Installed. Open it and follow its own first-run pages."
+      ]
+    },
+    {
+      "id": "droiddeck",
+      "name": "Droiddeck",
+      "package": "com.droiddeck.launcher",
+      "installOnly": true,
+      "grantAllFiles": true
+    },
+    {
+      "id": "mupen64plusfz",
+      "name": "Mupen64Plus FZ Pro",
+      "package": "org.mupen64plusae.v3.fzurita.pro",
+      "installOnly": true,
+      "notes": "Paid app: only your own copy is used. Capture saves its APK to the card and Copy my setup installs it; its settings stay inside the app.",
+      "grantAllFiles": true,
+      "byHand": true,
+      "byHandText": [
+        "Mupen64Plus FZ Pro: open it and set it up: menu (top-left) > Refresh ROMs > SELECT FOLDER > choose your n64 games folder > Use this folder > Allow (tick Scan subdirectories). Menu > Settings > Input > Show in-game menu > When slide gesture is used. Menu > Settings > Display > Rendered resolution > the largest value not above your screen's height. Menu > Profiles > Select Profiles > Emulation profile > Glide64-Accurate."
+      ],
+      "provenVersions": [
+        "3.0.332"
+      ]
+    },
+    {
+      "id": "dolphinhandheld",
+      "name": "Dolphin for Handheld",
+      "package": "org.dolphinemu.handheld",
+      "installOnly": true,
+      "notes": "MMJR-based Dolphin (GameCube and Wii) from another source: only your own copy is used, from Download/PaidAPKs/org.dolphinemu.handheld.",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Press +, choose your gc folder, Use this folder, Allow."
+        }
+      ],
+      "provenVersions": [
+        "1.2.1"
+      ]
+    },
+    {
+      "id": "yabasanshiro2pro",
+      "name": "YabaSanshiro 2 Pro",
+      "package": "org.devmiyax.yabasanshioro2.pro",
+      "installOnly": true,
+      "notes": "Paid app (Saturn): only your own copy is used, from Download/PaidAPKs/org.devmiyax.yabasanshioro2.pro.",
+      "grantAllFiles": true,
+      "byHand": true,
+      "byHandText": [
+        "YabaSanshiro 2 Pro: open it, press START on its first page, and in its settings choose your saturn games folder. Your Saturn BIOS is already in your bios folder."
+      ],
+      "provenVersions": [
+        "1.20.51-PRO",
+        "1.20.53"
+      ]
+    },
+    {
+      "id": "redream",
+      "name": "Redream Premium",
+      "package": "io.recompiled.redream",
+      "installOnly": true,
+      "notes": "Paid app (Dreamcast): only your own copy is used, from Download/PaidAPKs/io.recompiled.redream (base.apk plus splits). Its licence stays inside the app.",
+      "grantAllFiles": true,
+      "byHand": true,
+      "byHandText": [
+        "Redream is set up in Lite mode. To upgrade, open Redream and choose Upgrade to Premium."
+      ],
+      "provenVersions": [
+        "1.2.12"
+      ]
+    },
+    {
+      "id": "ppssppgold",
+      "name": "PPSSPP Gold",
+      "package": "org.ppsspp.ppssppgold",
+      "installOnly": true,
+      "notes": "Paid app: only your own copy is used. Capture saves its APK to the card and Copy my setup installs it; its settings stay inside the app.",
+      "grantAllFiles": true,
+      "provenVersions": [
+        "v1.20.4"
+      ]
+    },
+    {
+      "id": "play",
+      "name": "Play!",
+      "package": "com.virtualapplications.play",
+      "installOnly": true,
+      "notes": "Build 72c P9: set up automatically (Add Folder > the ps2 folder); its by-hand lines are the fallback when that part is not done.",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Play!. Menu > Add Folder > your ps2 folder > Use this folder > Allow."
+        },
+        {
+          "when": "always",
+          "text": "Turn off on-screen controls: Settings > Emulator Settings > General Settings > Show Virtual Pad (off)."
+        }
+      ],
+      "provenVersions": [
+        "0.72"
+      ]
+    },
+    {
+      "id": "scummvm",
+      "name": "ScummVM",
+      "package": "org.scummvm.scummvm",
+      "installOnly": true,
+      "byHand": true,
+      "byHandText": [
+        "Open ScummVM > OK > Add Game > double-tap <Add a new folder> > your scummvm folder > Use this folder > Allow > Mass Add > Yes > Choose > OK"
+      ],
+      "notes": "Build 72: by hand for 1.0.0 (BUILD72_SPEC 2).",
+      "grantAllFiles": true
+    },
+    {
+      "id": "pico8",
+      "name": "PICO-8",
+      "package": "io.wip.pico8",
+      "installOnly": true,
+      "byHand": true,
+      "byHandText": [
+        "PICO-8 needs your own PICO-8 Raspberry Pi zip. Open the app, press Grant, then pick your pico-8 zip."
+      ],
+      "notes": "Build 72: by hand for 1.0.0 (BUILD72_SPEC 2)."
+    },
+    {
+      "id": "swiff",
+      "name": "Swiff",
+      "package": "io.navivani.swiff",
+      "installOnly": true,
+      "notes": "Build 72c route: first-run pages automatic (SWIFF_SETUP); its by-hand line is the fallback.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Download the Flashpoint database in Swiff only if you want it."
+        },
+        {
+          "when": "setup",
+          "text": "Open Swiff and press Next on each page, then Finish and Close. Download the Flashpoint catalogue only if you want it (Home > Initialize the Flashpoint database)."
+        }
+      ],
+      "provenVersions": [
+        "1.4.1F",
+        "1.4.1"
+      ]
+    },
+    {
+      "id": "rpcsx",
+      "name": "RPCSX",
+      "package": "net.rpcsx",
+      "installOnly": true,
+      "notes": "Build 72c route: firmware automatic (RPCSX_FIRMWARE), games by hand (it copies whole games).",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "RPCSX games: RPCSX copies each PS3 game into its own storage, so it needs free space as big as the game. Open RPCSX > + > Select Folder > choose the folder of ONE game (or ROMs/ps3 for all) > Use this folder > Allow, and wait for the install. For a .pkg file use + > Select Game. Touch buttons: in a game, tap the on-screen-controls button at the top to hide them."
+        },
+        {
+          "when": "setup",
+          "text": "Open RPCSX > menu > Firmware: None > Downloads > PS3UPDAT.PUP, then leave RPCSX open for about 25 minutes while it prepares the firmware."
+        }
+      ],
+      "provenVersions": [
+        "20250425"
+      ]
+    },
+    {
+      "id": "gamehublite",
+      "name": "GameHub Lite",
+      "package": "gamehub.lite",
+      "installOnly": true,
+      "byHand": true,
+      "byHandText": [
+        "Installed. Open it and follow its own first-run pages."
+      ],
+      "notes": "Build 72: by hand for 1.0.0 (BUILD72_SPEC 2)."
+    },
+    {
+      "id": "starboard",
+      "name": "Starboard",
+      "package": "org.force9.starboard",
+      "installOnly": true,
+      "byHand": true,
+      "byHandText": [
+        "Installed. Open it and follow its own first-run pages."
+      ],
+      "notes": "Build 72: by hand for 1.0.0 (BUILD72_SPEC 2)."
+    },
+    {
+      "id": "argosy",
+      "name": "Argosy",
+      "package": "com.nendo.argosy",
+      "installOnly": true,
+      "byHand": true,
+      "byHandText": [
+        "Installed. Open it and follow its own first-run pages."
+      ],
+      "notes": "Build 72: by hand for 1.0.0 (BUILD72_SPEC 2)."
+    },
+    {
+      "id": "consolelauncher",
+      "name": "Console Launcher",
+      "package": "com.k2.consolelauncher",
+      "installOnly": true,
+      "notes": "Build 72c route #1: set up automatically (AUTOMATION_QUEUE.md); its by-hand line is the fallback when setup is not done.",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Console Launcher. Press Not right now (never Set as default), then Skip, Continue, Next, Next. On Where are your games, choose Add game folder > Choose folder and pick your games folder (ROMs) > Use this folder > Allow, then Next. Skip RetroAchievements and Discord, Not right now for Steam, and Later for the update."
+        }
+      ],
+      "provenVersions": [
+        "v2.0.0-beta.8.9",
+        "v2.0.0-beta.8.10"
+      ]
+    },
+    {
+      "id": "pegasus",
+      "name": "Pegasus",
+      "package": "org.pegasus_frontend.android",
+      "installOnly": true,
+      "notes": "Build 72c route #3: set up by file (rgf.metadata.pegasus.txt, no presses); its by-hand lines are the fallback.",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Try one game per system in Pegasus; tell us if one doesn't start."
+        },
+        {
+          "when": "setup",
+          "text": "Open Pegasus and allow All files access. Your systems appear as collections across the top (press E/R1 to move between them). If a game doesn't start, open that emulator once and give it your games folder, or in Pegasus Settings > Accessible Android directories add your games folder; RetroArch systems need their core downloaded in RetroArch (Online Updater > Core Downloader)."
+        }
+      ],
+      "provenVersions": [
+        "alpha16-82-gc3462e68"
+      ]
+    }
+  ]
+}

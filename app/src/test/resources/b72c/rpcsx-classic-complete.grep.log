@@ -1,0 +1,210 @@
+·W 0:01:58.300367 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·W 0:01:58.350517 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:02:00.490726 {PPUW.3.0} PPU: LLVM: Compiled module v7-kusa-KteEiVsCbuKT791v7VZYwX-0004Xr-cortex-a34.obj
+·S 0:02:01.652392 {PPUW.6.0} PPU: LLVM: Compiled module v7-kusa-ZKUXmZXmoe7fX4if81KYF5-0004Xr-cortex-a34.obj
+·S 0:02:02.614627 {PPUW.2.0} PPU: LLVM: Compiled module v7-kusa-Kh8ANdpJ7R8TYsfsPsw6ct-0004Xr-cortex-a34.obj
+·S 0:02:02.864021 {PPUW.5.0} PPU: LLVM: Compiled module v7-kusa-U3RWeezGmK91bw6Mh9LpCY-0004Xr-cortex-a34.obj
+·S 0:02:04.063907 {PPUW.8.0} PPU: LLVM: Compiled module v7-kusa-idWbutgNAheTJqNK8PCMX3-0004Xr-cortex-a34.obj
+·W 0:02:04.223785 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:02:04.385755 {PPUW.4.0} PPU: LLVM: Compiled module v7-kusa-gchiVUbW1b4kPJPTmwJ8QL-0004Xr-cortex-a34.obj
+·S 0:02:05.196291 {PPUW.1.0} PPU: LLVM: Compiled module v7-kusa-PuTneTRftZaNViEyK28gTo-0004Xr-cortex-a34.obj
+·S 0:02:06.154926 {PPUW.13.1} PPU: LLVM: Compiled module v7-kusa-QGEkxGHoSiWVmSiWbURjGj-0004Xr-cortex-a34.obj
+·S 0:02:06.237165 {PPUW.7.0} PPU: LLVM: Compiled module v7-kusa-gchiVUbW1b4kPJPTmwJ8QL-0004Xr-cortex-a34.obj
+·S 0:02:08.141084 {PPUW.10.0} PPU: LLVM: Compiled module v7-kusa-KSs9JzJU0dS673WTN14GGy-0004Xr-cortex-a34.obj
+·S 0:02:08.961570 {PPUW.9.0} PPU: LLVM: Compiled module v7-kusa-hyeXyJmzwPso4LCSG4SRhA-0004Xr-cortex-a34.obj
+·S 0:02:10.785049 {PPUW.17.0} PPU: LLVM: Compiled module v7-kusa-X0G0XyLXUqgkkpbEnFEjtJ-0004Xr-cortex-a34.obj
+·S 0:02:11.092332 {PPUW.11.0} PPU: LLVM: Compiled module v7-kusa-Pkr7XAuXfpc5E5k8wfApJc-0004Xr-cortex-a34.obj
+·S 0:02:11.511061 {PPUW.18.0} PPU: LLVM: Compiled module v7-kusa-f3b6kdGAVh5RqMYJzSf3KC-0004Xr-cortex-a34.obj
+·S 0:02:11.666378 {PPUW.16.0} PPU: LLVM: Compiled module v7-kusa-Hq1tdViYLCSgLeRo0wkjbo-0004Xr-cortex-a34.obj
+·S 0:02:14.218960 {PPUW.20.0} PPU: LLVM: Compiled module v7-kusa-4RvCp1PnzhcZcunZsLjmcG-0004Xr-cortex-a34.obj
+·S 0:02:15.464565 {PPUW.21.0} PPU: LLVM: Compiled module v7-kusa-VZcVmykW24Mqf5UJab7kxN-0004Xr-cortex-a34.obj
+·W 0:02:15.590455 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:02:17.829994 {PPUW.19.0} PPU: LLVM: Compiled module v7-kusa-rqHgaFmYiLNpKfUh2GQh4V-0004Xr-cortex-a34.obj
+·S 0:02:20.364949 {PPUW.12.0} PPU: LLVM: Compiled module v7-kusa-HiPA6t49xGUA4vnZ3HFZ0a-0004Xr-cortex-a34.obj
+·S 0:02:32.509080 {PPUW.23.0} PPU: LLVM: Compiled module v7-kusa-XCgQWMc1s99n1WTwrpWvw4-0004Xr-cortex-a34.obj
+·S 0:02:58.019873 {PPUW.24.1} PPU: LLVM: Compiled module v7-kusa-qKEKp5U4xAqCh2wE1w0rUV-00001P-cortex-a34.obj
+·S 0:03:06.059813 {PPUW.24.2} PPU: LLVM: Compiled module v7-kusa-p0S3v9KF6f6mJwg0aU1oUV-0004Xr-cortex-a34.obj
+·S 0:03:33.777112 {PPUW.14.0} PPU: LLVM: Compiled module v7-kusa-7jLMqJKg4Jw4HjSZLcZwgK-0004Xr-cortex-a34.obj
+·S 0:03:50.970772 {PPUW.24.2} PPU: LLVM: Compiled module v7-kusa-XcobjvNRdW9tsCU5nyYAQT-00001P-cortex-a34.obj
+·S 0:03:51.502678 {PPUW.28.0} PPU: LLVM: Compiled module v7-kusa-qE8TVP0gG3c290GV4ptCCn-0004Xr-cortex-a34.obj
+·W 0:03:51.570480 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:03:54.751650 {PPUW.29.0} PPU: LLVM: Compiled module v7-kusa-NVdZ2METGUM1woNEnerk28-0004Xr-cortex-a34.obj
+·S 0:03:57.650357 {PPUW.30.0} PPU: LLVM: Compiled module v7-kusa-dEnyCCKuir86c2YdXwyF0U-0004Xr-cortex-a34.obj
+·S 0:04:19.815920 {PPUW.26.0} PPU: LLVM: Compiled module v7-kusa-jJoZ07PrzerYWWhZciLzhv-0004Xr-cortex-a34.obj
+·S 0:04:48.334241 {PPUW.22.1} PPU: LLVM: Compiled module v7-kusa-FRxALxsyYjPiiUfPQfM44b-0004Xr-cortex-a34.obj
+·S 0:04:54.073584 {PPUW.33.0} PPU: LLVM: Compiled module v7-kusa-2HiYTGqTF6HYii9vr756Rx-0004Xr-cortex-a34.obj
+·S 0:05:16.141962 {PPUW.27.0} PPU: LLVM: Compiled module v7-kusa-2tV4iEAdVg43etCtc4k221-0004Xr-cortex-a34.obj
+·S 0:05:54.987409 {PPUW.13.1} PPU: LLVM: Compiled module v7-kusa-Svq8zP8PbXt4xLgxTdSo03-00001P-cortex-a34.obj
+·W 0:05:55.065739 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:06:05.864229 {PPUW.35.0} PPU: LLVM: Compiled module v7-kusa-Td6XH3xoQj9Z3UtdNxcetF-0004Xr-cortex-a34.obj
+·W 0:06:05.990781 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:06:07.561512 {PPUW.36.1} PPU: LLVM: Compiled module v7-kusa-WGXrECgyJQc5H9T4mMuqtn-0004Xr-cortex-a34.obj
+·S 0:06:09.157200 {PPUW.25.0} PPU: LLVM: Compiled module v7-kusa-SGjmEFih3moVpHKRexhCt2-0004Xr-cortex-a34.obj
+·W 0:06:09.220435 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:06:15.299880 {PPUW.34.0} PPU: LLVM: Compiled module v7-kusa-63y9b8RE610RN3oZLgSLkA-0004Xr-cortex-a34.obj
+·S 0:06:20.770902 {PPUW.32.0} PPU: LLVM: Compiled module v7-kusa-a3r0Tix0eMZ7VGVzLZs8Es-0004Xr-cortex-a34.obj
+·S 0:06:29.242551 {PPUW.38.0} PPU: LLVM: Compiled module v7-kusa-TnWmfAFkx4Toeud1C29vau-0004Xr-cortex-a34.obj
+·S 0:06:34.165053 {PPUW.39.1} PPU: LLVM: Compiled module v7-kusa-2nnoSFwnVuWgj4MNHdk02U-0004Xr-cortex-a34.obj
+·S 0:06:37.345903 {PPUW.41.0} PPU: LLVM: Compiled module v7-kusa-Vn2AXm0CKybMXCZXvSkYHg-0004Xr-cortex-a34.obj
+·S 0:06:46.363047 {PPUW.40.0} PPU: LLVM: Compiled module v7-kusa-ttuWcrR8vkrZXRoK2sr771-0004Xr-cortex-a34.obj
+·S 0:06:46.367669 {PPUW.37.1} PPU: LLVM: Compiled module v7-kusa-0mQNMs0pEar2Z1TesXq1EL-0004Xr-cortex-a34.obj
+·W 0:06:46.410516 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:06:58.499215 {PPUW.42.0} PPU: LLVM: Compiled module v7-kusa-AdfFkwpv688RAZ5NkstSem-0004Xr-cortex-a34.obj
+·W 0:06:58.570474 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:07:00.330827 {PPUW.31.0} PPU: LLVM: Compiled module v7-kusa-Z1ARCMXxXgT2r4tqJ8Wt29-0004Xr-cortex-a34.obj
+·W 0:07:00.382325 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:07:08.855289 {PPUW.44.0} PPU: LLVM: Compiled module v7-kusa-7LHmPKQURuTbHwAhSpWFH6-0004Xr-cortex-a34.obj
+·S 0:07:09.204544 {PPUW.43.0} PPU: LLVM: Compiled module v7-kusa-RbeaQbvifmZrUssxpkwsAm-0004Xr-cortex-a34.obj
+·S 0:07:16.284320 {PPUW.45.1} PPU: LLVM: Compiled module v7-kusa-na7pkmaw6fQP6t8ra1uoWX-0004Xr-cortex-a34.obj
+·S 0:07:18.218120 {PPUW.46.0} PPU: LLVM: Compiled module v7-kusa-LvvLX9yJesxUt7tCxSwasx-0004Xr-cortex-a34.obj
+·S 0:07:25.456101 {PPUW.47.0} PPU: LLVM: Compiled module v7-kusa-oUcYdxJuPJKoAhR176m83H-0004Xr-cortex-a34.obj
+·S 0:07:33.294469 {PPUW.49.0} PPU: LLVM: Compiled module v7-kusa-rwq2Wn5qcJUoVVWhKY3SGg-0004Xr-cortex-a34.obj
+·S 0:07:37.818849 {PPUW.50.0} PPU: LLVM: Compiled module v7-kusa-eZ20LxPbYFKH2pzyPKdKcJ-0004Xr-cortex-a34.obj
+·W 0:07:37.848860 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:07:38.263713 {PPUW.51.0} PPU: LLVM: Compiled module v7-kusa-CoaW747okwbLNZd59HxSKJ-0004Xr-cortex-a34.obj
+·W 0:07:38.304984 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:07:44.580383 {PPUW.52.0} PPU: LLVM: Compiled module v7-kusa-AqRVEG6fWp1fjSgkHNRpTr-0004Xr-cortex-a34.obj
+·S 0:07:47.094327 {PPUW.15.0} PPU: LLVM: Compiled module v7-kusa-it4m3a65WeuP0oKAvj9cQc-0004Xr-cortex-a34.obj
+·W 0:07:47.161940 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:07:47.890666 {PPUW.53.0} PPU: LLVM: Compiled module v7-kusa-4JLeXm9ejjJcXcSvrs2LEg-0004Xr-cortex-a34.obj
+·W 0:07:47.950431 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:08:01.610474 {PPUW.22.1} PPU: LLVM: Compiled module v7-kusa-Mdm1bc2UWxVPcLHi0m03z0-00001P-cortex-a34.obj
+·S 0:08:07.022431 {PPUW.48.0} PPU: LLVM: Compiled module v7-kusa-6VKca2AU5icSb6ACEXftwG-0004Xr-cortex-a34.obj
+·W 0:08:07.070556 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:08:11.104070 {PPUW.56.0} PPU: LLVM: Compiled module v7-kusa-iV5osLcyfHrWV73JRRJ2Lf-0004Xr-cortex-a34.obj
+·S 0:08:16.228068 {PPUW.57.0} PPU: LLVM: Compiled module v7-kusa-VLypXsWQ03xjvNNYAwNdEc-0004Xr-cortex-a34.obj
+·S 0:08:19.650988 {PPUW.54.1} PPU: LLVM: Compiled module v7-kusa-Vrt1qu43QYU4AkM5XrzTC0-0004Xr-cortex-a34.obj
+·S 0:08:22.367876 {PPUW.59.0} PPU: LLVM: Compiled module v7-kusa-2yJjaAvxVPGEctZFYCd4UQ-0004Xr-cortex-a34.obj
+·S 0:08:25.464824 {PPUW.60.0} PPU: LLVM: Compiled module v7-kusa-WkcJ565PH5q3Ne9S5Rpoc7-0004Xr-cortex-a34.obj
+·S 0:08:29.106740 {PPUW.58.0} PPU: LLVM: Compiled module v7-kusa-tu3x6EckfUGnT9zzb2sHKn-0004Xr-cortex-a34.obj
+·S 0:08:29.421467 {PPUW.61.0} PPU: LLVM: Compiled module v7-kusa-LstswrbH3yb6cYA8WHAwJs-0004Xr-cortex-a34.obj
+·S 0:08:31.816526 {PPUW.62.0} PPU: LLVM: Compiled module v7-kusa-oNHmgN0zqcmkq5b7WVVfEH-0004Xr-cortex-a34.obj
+·W 0:08:31.850553 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:08:32.732284 {PPUW.63.0} PPU: LLVM: Compiled module v7-kusa-Q8pEHbWKbSprnj6sPsPfvX-0004Xr-cortex-a34.obj
+·S 0:08:37.138513 {PPUW.64.0} PPU: LLVM: Compiled module v7-kusa-PVAxdsCNgJt9AsL1iqesiR-0004Xr-cortex-a34.obj
+·S 0:08:39.009981 {PPUW.66.0} PPU: LLVM: Compiled module v7-kusa-YTWMgy0bZqUT75uTzHC6Lz-0004Xr-cortex-a34.obj
+·S 0:08:44.039010 {PPUW.65.0} PPU: LLVM: Compiled module v7-kusa-Q5hLy7ht7jWGgkd3FU8JLt-0004Xr-cortex-a34.obj
+·W 0:08:44.080819 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:08:44.494322 {PPUW.67.0} PPU: LLVM: Compiled module v7-kusa-rcnueeNwhmVcuKE94P9vSf-0004Xr-cortex-a34.obj
+·S 0:08:47.066423 {PPUW.68.0} PPU: LLVM: Compiled module v7-kusa-P6iq0nQmzpqJdy05bjQrQz-0004Xr-cortex-a34.obj
+·S 0:08:49.385804 {PPUW.69.0} PPU: LLVM: Compiled module v7-kusa-KyX0ze0c2UJ0eTx5kbxTce-0004Xr-cortex-a34.obj
+·S 0:08:49.915565 {PPUW.70.0} PPU: LLVM: Compiled module v7-kusa-Ufp8y6zuTdK2M8TrveR3x7-0004Xr-cortex-a34.obj
+·W 0:08:49.930477 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:08:51.048055 {PPUW.71.0} PPU: LLVM: Compiled module v7-kusa-GdMzUtSXuWYE0nXWRCQ7zu-0004Xr-cortex-a34.obj
+·S 0:08:51.311356 {PPUW.55.0} PPU: LLVM: Compiled module v7-kusa-Uz17sQdLUxs7EGcfVso2zg-0004Xr-cortex-a34.obj
+·S 0:08:53.511224 {PPUW.72.0} PPU: LLVM: Compiled module v7-kusa-ePJH9dPGsxi7QSLQr4JGy9-0004Xr-cortex-a34.obj
+·S 0:08:54.395308 {PPUW.73.0} PPU: LLVM: Compiled module v7-kusa-MhVVEJmuKFk6k3oG6s44FM-0004Xr-cortex-a34.obj
+·W 0:08:54.480859 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:09:28.487416 {PPUW.45.1} PPU: LLVM: Compiled module v7-kusa-aQsXkMisRJ6QRm4Am8UVZ8-00001P-cortex-a34.obj
+·S 0:09:33.634963 {PPUW.77.0} PPU: LLVM: Compiled module v7-kusa-HSYsURTahtXKHYnv91muSH-0004Xr-cortex-a34.obj
+·S 0:10:05.541075 {PPUW.76.0} PPU: LLVM: Compiled module v7-kusa-8G8Siw0thFwb1Pcpoo0ZbQ-0004Xr-cortex-a34.obj
+·S 0:10:10.224833 {PPUW.79.0} PPU: LLVM: Compiled module v7-kusa-FLG6bjsoauYQXK2K8dbc1K-0004Xr-cortex-a34.obj
+·S 0:10:11.823789 {PPUW.74.0} PPU: LLVM: Compiled module v7-kusa-YiCcykittarJqLYi3XRREg-0004Xr-cortex-a34.obj
+·S 0:10:12.331539 {PPUW.78.0} PPU: LLVM: Compiled module v7-kusa-7weEUtinnaH7LKsZFbEMS9-0004Xr-cortex-a34.obj
+·W 0:10:12.412779 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:10:12.777507 {PPUW.81.0} PPU: LLVM: Compiled module v7-kusa-XMyLLR4WC3a88385h6wEAv-0004Xr-cortex-a34.obj
+·S 0:10:13.368929 {PPUW.80.0} PPU: LLVM: Compiled module v7-kusa-VmEYGmW0TEnVQ7gH1QXmuN-0004Xr-cortex-a34.obj
+·W 0:10:13.430483 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:10:14.514174 {PPUW.83.0} PPU: LLVM: Compiled module v7-kusa-VtpdK1e86CRjMew5A89Cxo-0004Xr-cortex-a34.obj
+·S 0:10:16.144568 {PPUW.75.0} PPU: LLVM: Compiled module v7-kusa-JhS48169oUFhvsYTgcMpRp-0004Xr-cortex-a34.obj
+·S 0:10:19.500344 {PPUW.85.0} PPU: LLVM: Compiled module v7-kusa-jJwzGJv5R9eZMHq9J8MkYv-0004Xr-cortex-a34.obj
+·S 0:10:20.918845 {PPUW.86.0} PPU: LLVM: Compiled module v7-kusa-76Z3v8tG6wQ82na7xPCKKQ-0004Xr-cortex-a34.obj
+·S 0:10:25.053998 {PPUW.87.0} PPU: LLVM: Compiled module v7-kusa-3CoovgpWUaokasnMkzsfjx-0004Xr-cortex-a34.obj
+·S 0:10:26.499589 {PPUW.88.0} PPU: LLVM: Compiled module v7-kusa-0eMEX5va6HibEymuhYQq3y-0004Xr-cortex-a34.obj
+·S 0:10:27.787242 {PPUW.90.0} PPU: LLVM: Compiled module v7-kusa-6AVVA0NFmMPQHJwZP8hk1i-0004Xr-cortex-a34.obj
+·S 0:10:29.600088 {PPUW.91.0} PPU: LLVM: Compiled module v7-kusa-8qyWXZNTy2LS4PK23LYZ6t-0004Xr-cortex-a34.obj
+·S 0:10:31.044649 {PPUW.84.0} PPU: LLVM: Compiled module v7-kusa-9JqM6XYZrRwQYNJEKd2dZd-0004Xr-cortex-a34.obj
+·S 0:10:32.255709 {PPUW.92.0} PPU: LLVM: Compiled module v7-kusa-STTeXH6HvQvTf9bYzbasz3-0004Xr-cortex-a34.obj
+·W 0:10:32.320860 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:10:37.198104 {PPUW.93.0} PPU: LLVM: Compiled module v7-kusa-KnCp88xj1qWR10xzPag1hH-0004Xr-cortex-a34.obj
+·S 0:10:52.066096 {PPUW.54.1} PPU: LLVM: Compiled module v7-kusa-EcK4SossnmcPShj1tCTH5c-00001P-cortex-a34.obj
+·W 0:10:52.110482 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:11:14.627652 {PPUW.36.1} PPU: LLVM: Compiled module v7-kusa-2sifYkmozGepFHvTeGKMcS-00001P-cortex-a34.obj
+·S 0:11:53.475893 {PPUW.37.1} PPU: LLVM: Compiled module v7-kusa-Auatw4Ww50V891sLYtpwEc-00001P-cortex-a34.obj
+·W 0:11:53.620482 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:12:03.350549 {PPUW.95.0} PPU: LLVM: Compiled module v7-kusa-WoisQeLxhd27z3jTVxPE2F-0004Xr-cortex-a34.obj
+·S 0:12:05.357898 {PPUW.97.0} PPU: LLVM: Compiled module v7-kusa-NLUqWhCCTzbkfiPfWTp1J1-0004Xr-cortex-a34.obj
+·S 0:12:06.916473 {PPUW.94.0} PPU: LLVM: Compiled module v7-kusa-FAKJr2FcfE9ATrUejnYPd4-0004Xr-cortex-a34.obj
+·S 0:12:25.586196 {PPUW.96.0} PPU: LLVM: Compiled module v7-kusa-VZ8vHUnQEv336P5APhX7dn-0004Xr-cortex-a34.obj
+·W 0:12:25.720463 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:12:59.164149 {PPUW.98.1} PPU: LLVM: Compiled module v7-kusa-dyjKJgH39QG5UT98tYnhxc-00001P-cortex-a34.obj
+·S 0:13:35.371196 {PPUW.98.3} PPU: LLVM: Compiled module v7-kusa-Kxat5e8jWQxkXsN3yKwQgP-00001P-cortex-a34.obj
+·S 0:13:45.034217 {PPUW.101.0} PPU: LLVM: Compiled module v7-kusa-QpKzqFAKY7RPCkwyJMt0Wb-0004Xr-cortex-a34.obj
+·S 0:13:56.997913 {PPUW.102.2} PPU: LLVM: Compiled module v7-kusa-tETxVrNMFjo6bUZoN1c4au-0004Xr-cortex-a34.obj
+·S 0:14:00.177922 {PPUW.98.3} PPU: LLVM: Compiled module v7-kusa-Cbkgn7KkKARP8dmxNNpNnk-0004Xr-cortex-a34.obj
+·S 0:14:01.817715 {PPUW.103.1} PPU: LLVM: Compiled module v7-kusa-isvFCsn8QnNTpvenimVeFk-0004Xr-cortex-a34.obj
+·S 0:14:32.901053 {PPUW.102.2} PPU: LLVM: Compiled module v7-kusa-oV37GWP2sbqAg9WWyHYKsF-00001P-cortex-a34.obj
+·S 0:15:14.087180 {PPUW.98.2} PPU: LLVM: Compiled module v7-kusa-N27aiXWLsymm1Fhh3VNaPp-00001P-cortex-a34.obj
+·S 0:15:18.966551 {PPUW.100.0} PPU: LLVM: Compiled module v7-kusa-5K3odub03QtJKfofKVniSk-0004Xr-cortex-a34.obj
+·S 0:15:23.979638 {PPUW.105.0} PPU: LLVM: Compiled module v7-kusa-1teMJUAhK72E0HUW5x8A3F-0004Xr-cortex-a34.obj
+·S 0:15:37.378880 {PPUW.99.0} PPU: LLVM: Compiled module v7-kusa-fLV79QqHgPi90UziTsWrHo-0004Xr-cortex-a34.obj
+·S 0:15:39.068222 {PPUW.106.1} PPU: LLVM: Compiled module v7-kusa-PPbVKJT9PRjs7WdGkFg3zr-0004Xr-cortex-a34.obj
+·S 0:15:42.077905 {PPUW.107.0} PPU: LLVM: Compiled module v7-kusa-oGwCXRRC21imFXZSXJdL2Q-0004Xr-cortex-a34.obj
+·S 0:15:45.822016 {PPUW.108.0} PPU: LLVM: Compiled module v7-kusa-EHXNevcgjJadnafL2hzRub-0004Xr-cortex-a34.obj
+·S 0:15:50.566867 {PPUW.109.0} PPU: LLVM: Compiled module v7-kusa-ZgbphXgac94Wnne0KqYPYA-0004Xr-cortex-a34.obj
+·W 0:15:50.710472 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:16:13.384766 {PPUW.89.0} PPU: LLVM: Compiled module v7-kusa-VH8ciyP099htKknrbZvUsj-0004Xr-cortex-a34.obj
+·S 0:16:49.341871 {PPUW.103.1} PPU: LLVM: Compiled module v7-kusa-fZ0rtEXe3djTQ4aVp3uYX4-00001P-cortex-a34.obj
+·S 0:17:02.818754 {PPUW.39.1} PPU: LLVM: Compiled module v7-kusa-EwFbhj7fdabc3GWUTr49di-00001P-cortex-a34.obj
+·S 0:17:04.806404 {PPUW.110.3} PPU: LLVM: Compiled module v7-kusa-bqJTL3YkztXHTu2G5YrieK-0004Xr-cortex-a34.obj
+·S 0:17:10.564240 {PPUW.113.0} PPU: LLVM: Compiled module v7-kusa-XPMH8ztYKnZCkeMcGCePPX-0004Xr-cortex-a34.obj
+·W 0:17:10.700462 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:17:13.414966 {PPUW.111.0} PPU: LLVM: Compiled module v7-kusa-iU5iwAbVrozsnaPHqS5u4z-0004Xr-cortex-a34.obj
+·W 0:17:13.470593 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:17:33.210561 {PPUW.104.0} PPU: LLVM: Compiled module v7-kusa-0VxHmywhjvgJdzrFLhNnJK-0004Xr-cortex-a34.obj
+·S 0:17:50.325026 {PPUW.110.3} PPU: LLVM: Compiled module v7-kusa-5J223idU6Fnk6KUCuYVyeQ-00001P-cortex-a34.obj
+·S 0:17:52.687617 {PPUW.116.0} PPU: LLVM: Compiled module v7-kusa-RwtrrcggUCYeWR61ZGeE4E-0004Xr-cortex-a34.obj
+·W 0:17:52.781903 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:17:55.912870 {PPUW.114.1} PPU: LLVM: Compiled module v7-kusa-VCtAAcaG87CKzek63MA82K-0004Xr-cortex-a34.obj
+·S 0:18:07.565858 {PPUW.115.0} PPU: LLVM: Compiled module v7-kusa-e6Ztz5quEuXfyACR7GqJvc-0004Xr-cortex-a34.obj
+·W 0:18:07.752201 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:18:50.721680 {PPUW.102.1} PPU: LLVM: Compiled module v7-kusa-EdCH7Q57Fuzcspi7ocr35g-00001P-cortex-a34.obj
+·W 0:18:50.800444 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:19:33.505367 {PPUW.82.0} PPU: LLVM: Compiled module v7-kusa-WzNe5jb5Gf0TuoNtGqxHV8-0004Xr-cortex-a34.obj
+·W 0:19:33.650454 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:20:10.226104 {PPUW.110.1} PPU: LLVM: Compiled module v7-kusa-5W5UtjiT9jERS1koz2AUri-00001P-cortex-a34.obj
+·S 0:20:53.017346 {PPUW.110.2} PPU: LLVM: Compiled module v7-kusa-0VNA7kjYdSvjSfxQLo70od-00001P-cortex-a34.obj
+·S 0:21:06.965781 {PPUW.106.1} PPU: LLVM: Compiled module v7-kusa-PgX28bZHWycRhLSpN4j68X-00001P-cortex-a34.obj
+·S 0:21:46.567553 {PPUW.117.1} PPU: LLVM: Compiled module v7-kusa-eAVWhNyTZ8zszGqgXMYyGV-00001P-cortex-a34.obj
+·S 0:21:55.083960 {PPUW.119.1} PPU: LLVM: Compiled module v7-kusa-21xHoN2E2MFsanXhUVTS5N-0004Xr-cortex-a34.obj
+·S 0:22:23.156461 {PPUW.118.0} PPU: LLVM: Compiled module v7-kusa-RrUgjpyf6ZNgc9VmUuUuC6-0004Xr-cortex-a34.obj
+·S 0:22:38.893086 {PPUW.121.0} PPU: LLVM: Compiled module v7-kusa-mXgy3sJzL2bqrbFqR9YX05-0004Xr-cortex-a34.obj
+·S 0:22:42.829651 {PPUW.117.1} PPU: LLVM: Compiled module v7-kusa-SPR2UjJPjUbUmYif9cnyCG-0004Xr-cortex-a34.obj
+·W 0:22:42.880455 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:22:52.002812 {PPUW.112.1} PPU: LLVM: Compiled module v7-kusa-gj57NfSHKdVPN9GfvbNpWc-0004Xr-cortex-a34.obj
+·S 0:22:53.950382 {PPUW.125.0} PPU: LLVM: Compiled module v7-kusa-qUpMb8KCCzsSCkXgmzwUet-0004Xr-cortex-a34.obj
+·S 0:22:57.891667 {PPUW.124.0} PPU: LLVM: Compiled module v7-kusa-ceESacJ549Qevdj5wsGR6T-0004Xr-cortex-a34.obj
+·S 0:22:59.637485 {PPUW.126.0} PPU: LLVM: Compiled module v7-kusa-GMjMfzeyqX8JVC1nNy44FW-0004Xr-cortex-a34.obj
+·S 0:23:05.504526 {PPUW.123.0} PPU: LLVM: Compiled module v7-kusa-X39U2PnEcWfWcZZShcaoyt-0004Xr-cortex-a34.obj
+·S 0:23:16.709085 {PPUW.127.0} PPU: LLVM: Compiled module v7-kusa-HTA59TxGkWvUSwpi7qgfXn-0004Xr-cortex-a34.obj
+·S 0:23:17.002082 {PPUW.120.2} PPU: LLVM: Compiled module v7-kusa-aXRTMEwj8feMGwSh1w1tTS-0004Xr-cortex-a34.obj
+·S 0:23:24.688431 {PPUW.129.0} PPU: LLVM: Compiled module v7-kusa-XXoPbu5t1V6CaYQczou9Zt-0004Xr-cortex-a34.obj
+·S 0:23:25.048988 {PPUW.128.0} PPU: LLVM: Compiled module v7-kusa-qYe309WsMCS5qVj0pTGqvZ-0004Xr-cortex-a34.obj
+·S 0:23:27.510474 {PPUW.130.1} PPU: LLVM: Compiled module v7-kusa-mGVEC6Qr8TSgYS6fASGhfp-0004Xr-cortex-a34.obj
+·S 0:23:29.734319 {PPUW.132.0} PPU: LLVM: Compiled module v7-kusa-U72JgZfeKbVWi5ewyZaL7h-0004Xr-cortex-a34.obj
+·W 0:23:29.781691 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:23:31.459729 {PPUW.122.0} PPU: LLVM: Compiled module v7-kusa-baE8a1cHRHSdrPaCjzug0p-0004Xr-cortex-a34.obj
+·S 0:24:09.813444 {PPUW.114.1} PPU: LLVM: Compiled module v7-kusa-qAE5LW7t8xT9tNggSrSJhv-00001P-cortex-a34.obj
+·S 0:24:20.231140 {PPUW.133.0} PPU: LLVM: Compiled module v7-kusa-GabSjwbJp2xLv6Fmv76h1t-0004Xr-cortex-a34.obj
+·S 0:24:21.179615 {PPUW.135.0} PPU: LLVM: Compiled module v7-kusa-4SZjMSsYvEL3sJtqaajGWE-0004Xr-cortex-a34.obj
+·W 0:24:21.230455 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:24:21.825992 {PPUW.134.0} PPU: LLVM: Compiled module v7-kusa-ZVsRa3Au8e6rJcZ2EWPi6b-0004Xr-cortex-a34.obj
+·S 0:24:24.175702 {PPUW.137.0} PPU: LLVM: Compiled module v7-kusa-ZM3qq8whRQdkQaEC60vfez-0004Xr-cortex-a34.obj
+·S 0:24:25.844660 {PPUW.138.0} PPU: LLVM: Compiled module v7-kusa-Myvx97ECFLiGrYZ5YMrNgv-0004Xr-cortex-a34.obj
+·S 0:24:25.887862 {PPUW.136.0} PPU: LLVM: Compiled module v7-kusa-Fwg3acdNARbnKZZryrc5y3-0004Xr-cortex-a34.obj
+·W 0:24:25.890478 {Progress Dialog Server} ANDROID: ProgressMessageDialog::SetMsg(Compiling PPU Modules...)
+·S 0:24:26.677647 {PPUW.139.0} PPU: LLVM: Compiled module v7-kusa-MFFvdp2fE5xbutTngSL92s-0004Xr-cortex-a34.obj
+·S 0:24:29.322590 {PPUW.141.0} PPU: LLVM: Compiled module v7-kusa-GdsTtpHTbX3ssJ0UY1jcH9-0004Xr-cortex-a34.obj
+·S 0:24:31.534032 {PPUW.131.0} PPU: LLVM: Compiled module v7-kusa-MfvJwwWWEGfR80yXAeR2UJ-0004Xr-cortex-a34.obj
+·S 0:24:34.158556 {PPUW.140.0} PPU: LLVM: Compiled module v7-kusa-dQfXQeRXy26CH4WT59Vebq-0004Xr-cortex-a34.obj
+·S 0:24:47.792328 {PPUW.142.0} PPU: LLVM: Compiled module v7-kusa-GidnR56pzgun0Z5aqipN0L-0004Xr-cortex-a34.obj
+·S 0:25:30.202189 {PPUW.130.1} PPU: LLVM: Compiled module v7-kusa-2iGrC49YKaRWEwSZxs4xiY-00001P-cortex-a34.obj
+·S 0:26:00.221917 {PPUW.120.1} PPU: LLVM: Compiled module v7-kusa-fTw1T3cnxixSwRScmxw9F1-00001P-cortex-a34.obj
+·S 0:26:14.084814 {PPUW.119.1} PPU: LLVM: Compiled module v7-kusa-GsbjiwC5Sm3exFcR5udHpE-00001P-cortex-a34.obj
+·S 0:26:28.760370 {PPUW.120.2} PPU: LLVM: Compiled module v7-kusa-crYRujEg479XCby6Kpt8wT-00001P-cortex-a34.obj
+·S 0:26:43.709542 {PPUW.112.1} PPU: LLVM: Compiled module v7-kusa-t1xTtC1PVoW6Jh636RxJVQ-00001P-cortex-a34.obj
+·! 0:26:43.846399 {TID: 488800636080} VFS: Unmounting 'dev_flash3' = '/storage/emulated/0/Android/data/net.rpcsx/files/config/dev_flash3/'
+·! 0:26:43.846437 {TID: 488800636080} VFS: Unmounting 'dev_flash2' = '/storage/emulated/0/Android/data/net.rpcsx/files/config/dev_flash2/'
+·! 0:26:43.846453 {TID: 488800636080} VFS: Unmounting 'dev_flash' = '/storage/emulated/0/Android/data/net.rpcsx/files/config/dev_flash/'
+·! 0:26:43.846467 {TID: 488800636080} VFS: Unmounting 'dev_hdd0' = '/storage/emulated/0/Android/data/net.rpcsx/files/config/dev_hdd0/'
+·! 0:26:43.846489 {TID: 488800636080} VFS: Unmounting 'app_home' = '/'

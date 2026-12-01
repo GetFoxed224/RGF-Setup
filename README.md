@@ -1,0 +1,61 @@
+# RGF Setup
+
+**RGF Setup by RetroGodFox** sets up an Android gaming handheld in one run. Play on!
+
+**To get started** after installing the APK:
+1. On your SD card, put your games in a `roms` folder with one folder per console, using the [ES-DE folder names](https://gitlab.com/es-de/emulationstation-de/-/blob/master/USERGUIDE.md#supported-game-systems) (`psx`, `ps2`, `gc`, `switch` and so on). Most other common names work too. New to this? [Retro Game Corps' Android Emulation Starter Guide](https://retrogamecorps.com/2022/03/13/android-emulation-starter-guide/) explains it all.
+2. Put your BIOS, firmware and keys in a `bios` folder on the same card.
+3. Open RGF Setup and press Start.
+
+**What it does, and with what:**
+- **Trusted downloads.** It installs the emulators and front ends you pick straight from each project's official GitHub release, using [RJNY's Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack) as its trusted list of where each app comes from, and checks each download really is the app it asked for.
+- **Proven settings.** RetroArch is set up from Retro Game Corps' RetroArch Starter Guide template, and other emulators follow his recommendations where he has them. Every setting was then tested on real handhelds.
+- **Games folders, BIOS and firmware** pointed at your card for each emulator.
+- **Controls**, including handhelds with only a D-pad.
+- **Graphics and Turnip GPU drivers** picked for your handheld's Adreno (Snapdragon) graphics chip, including a driver made for the Retroid Pocket Duo's chip.
+- **RetroAchievements:** enter your login once and it signs each supported emulator in.
+
+![RGF Setup main screen](docs/screenshots/01-main-screen.png)
+
+## Download
+- **Everyone:** the newest APK is on the [Releases page](https://github.com/GetFoxed224/RGF-Setup/releases/latest).
+- **Patreon supporters get each new version 7 days early**, on any paid tier from US$5 a month at [patreon.com/RetroGodFox](https://patreon.com/RetroGodFox). Supporting for one month and then cancelling is completely fine. Think of it as a tip for the project. Free members still hear about every update.
+- RGF Setup checks this page once a day and tells you when a newer version is out. You can turn that off in the app.
+
+Install: download the APK on your handheld, open it, and allow "Install unknown apps" when Android asks. That's normal for apps outside the Play Store.
+
+## What it does
+- Pick as many apps as you like on the Apps page, press **Get it under way**, and it handles them all in one go.
+- If you already have an emulator set up the way you like it, RGF Setup asks before it touches it.
+- Games on both internal storage and the SD card? It asks which one to use for each console.
+- The Log page shows your last 5 runs: what worked, what didn't, and what's left for you to do by hand.
+- Save your settings to the SD card and restore them on another handheld.
+- It never deletes your games, BIOS, firmware or saves, and never buys anything for you. Store and Steam sign-ins are left to you.
+
+Tested on the Retroid Pocket 6, Retroid Pocket Flip 2, Retroid Pocket Mini V2, Retroid Pocket Duo, AYN Thor, Anbernic RG557 and Konkr Pocket Block.
+
+| Apps | Log and past runs | Storage question |
+|---|---|---|
+| ![Apps](docs/screenshots/02-apps-tick-several.png) | ![Log](docs/screenshots/03-log-and-past-runs.png) | ![Storage](docs/screenshots/05-storage-question.png) |
+
+## Coming soon
+- **1.0.2:** Syncthing save sync, Share my setup, and GammaOS support on selected handhelds.
+- Later: tested settings for individual games.
+
+## Built with AI
+In the spirit of being upfront: RGF Setup is vibe coded with AI. I'm not a programmer by trade. I came up with the idea, decided how it should work and what it must never touch, and tested build after build on real handhelds, while AI wrote the code. If you find something odd, please tell me, because that's exactly how it gets better.
+
+## Help and feedback
+Something went wrong? In the app, export the log and send it to me on Discord: **retrogodfox**.
+
+Support the project: [Patreon](https://patreon.com/RetroGodFox) · [Ko-fi](https://ko-fi.com/retrogodfox) · [YouTube @RetroGodFox](https://www.youtube.com/@RetroGodFox)
+
+## Build it yourself
+Android Studio (JDK 17+), then `gradlew app:assembleDebug`. Release builds are signed with RetroGodFox's private key, which is never in this repository; a build you make yourself is signed with your own debug key, so it can't update over an official release.
+
+## Licence
+The code is under the [GNU General Public License v3.0](LICENSE): you can use, study, change and share it, and any copy you share, changed or not, must stay under GPL-3.0 with its source available.
+
+The names **RGF Setup** and **RetroGodFox**, the fox picture and the logo are not covered by the licence. If you share a changed version, please give it a different name and icon so nobody mistakes it for the official app.
+
+RGF Setup doesn't include any games, BIOS, firmware or keys. Use your own legally obtained copies.

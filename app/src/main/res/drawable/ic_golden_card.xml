@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small in-app mark (top bar): the launcher icon's card, cropped to the card. Decorative. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="40"
+    android:viewportHeight="52">
+    <path android:pathData="M5,2L26,2L36,12L36,47Q36,50 33,50L5,50Q2,50 2,47L2,5Q2,2 5,2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="2"
+                android:startY="2"
+                android:endX="36"
+                android:endY="50">
+                <item android:offset="0.0" android:color="#FFFFE7A3" />
+                <item android:offset="0.45" android:color="#FFF5C451" />
+                <item android:offset="1.0" android:color="#FFB7820F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FF6B4A00"
+        android:pathData="M6,5.5h3v8h-3zM11,5.5h3v8h-3zM16,5.5h3v8h-3zM21,5.5h3v8h-3zM26,5.5h3v6h-3z" />
+    <path
+        android:fillColor="#FF3A2806"
+        android:pathData="M8,18L30,18Q33,18 33,21L33,43Q33,46 30,46L8,46Q5,46 5,43L5,21Q5,18 8,18Z" />
+    <path
+        android:fillColor="#FFF5C451"
+        android:pathData="M16.5,22.5h5v6.5h6.5v5h-6.5v6.5h-5v-6.5h-6.5v-5h6.5z" />
+</vector>

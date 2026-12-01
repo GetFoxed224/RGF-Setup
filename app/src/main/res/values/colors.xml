@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window colours shown before Compose draws (no white flash). Match ui/theme/Color.kt. -->
+    <color name="golden_window">#FF0F3640</color>
+    <color name="golden_accent">#FFEE8A4C</color>
+</resources>

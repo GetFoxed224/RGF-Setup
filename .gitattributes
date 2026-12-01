@@ -1,0 +1,6 @@
+# Every text file is checked out with LF line endings, whatever core.autocrlf says (a Windows checkout with autocrlf=true
+# turned rgf-minimal-redream.cfg, the Dolphin control inis, every test dump and the Kotlin sources into CRLF; the APK then
+# carried CRLF assets and source-text tests failed). Windows scripts keep CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

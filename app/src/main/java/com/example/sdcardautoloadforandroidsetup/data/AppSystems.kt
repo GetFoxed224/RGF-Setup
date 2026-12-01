@@ -1,0 +1,90 @@
+package com.example.sdcardautoloadforandroidsetup.data
+
+/**
+ * What each app plays or does, in a beginner's words, for the Apps tab ("Azahar" alone doesn't say 3DS).
+ * Icons for apps that aren't installed are in assets/icons/<package>.png (96 px): taken from the app on an RG557
+ * (as Android draws it) or from the app's own GitHub repo, 26 Nov 2026. Only used to show which app is which.
+ */
+object AppSystems {
+    private val PLAYS = mapOf(
+        "aenu.aps3e" to "PlayStation 3",
+        "com.armsx3" to "PlayStation 3",
+        "com.nanodata.armsx" to "PlayStation",
+        "com.github.stenzek.duckstation" to "PlayStation",
+        "com.armsx2" to "PlayStation 2",
+        "xyz.aethersx2.android" to "PlayStation 2",
+        "xyz.aethersx2.tturnip" to "PlayStation 2",
+        "xyz.aethersx2.cturnip" to "PlayStation 2",
+        "org.ppsspp.ppsspp" to "PSP",
+        "org.ppsspp.ppssppgold" to "PSP",
+        "io.recompiled.redream" to "Dreamcast",
+        "org.vita3k.emulator" to "PS Vita",
+        "org.azahar_emu.azahar" to "3DS",
+        "org.citra.emu" to "3DS",
+        "me.magnum.melonds" to "DS",
+        "me.magnum.melondualds" to "DS (two screens)",
+        "info.cemu.cemu" to "Wii U",
+        "org.dolphinemu.dolphinemu" to "GameCube & Wii",
+        "dev.eden.eden_emulator" to "Switch",
+        "io.github.gopher64.gopher64" to "Nintendo 64",
+        "org.mupen64plusae.v3.fzurita.pro" to "Nintendo 64",
+        "com.flycast.emulator" to "Dreamcast & arcade",
+        "com.rfandango.haku_x" to "Xbox",
+        "com.izzy2lost.x1box" to "Xbox",
+        "emu.x360mobile.com" to "Xbox 360",
+        "xendroid.compose" to "Xbox 360",
+        "com.xgdtool.android" to "Converts Xbox / Xbox 360 games (tool)",
+        "com.retroarch.aarch64" to "Retro systems: NES to PS1, arcade",
+        "app.gamenative" to "PC games (Steam)",
+        "com.droiddeck.launcher" to "PC games",
+        "org.es_de.frontend" to "Game launcher",
+        "com.neogamelab.neostation" to "Game launcher",
+        "com.magneticchen.daijishou" to "Game launcher",
+        "com.retrohrai.launcher" to "Game launcher",
+        "dev.cannoli.scorza" to "Game launcher",
+        "dev.imranr.obtainium" to "Keeps your apps up to date",
+        // The rest of the Obtainium Emulation Pack (install only).
+        "me.magnum.melonds.nightly" to "DS (test builds)",
+        "com.virtualapplications.play" to "PlayStation 2",
+        "net.rpcsx" to "PlayStation 3",
+        "org.citron.citron_emu" to "Switch",
+        "com.izzy2lost.x1box" to "Xbox",
+        "org.scummvm.scummvm" to "Classic PC adventure games",
+        "com.winlator" to "PC games (Windows)",
+        "com.winlator.cmod" to "PC games (Windows)",
+        "com.winlator.ludashi" to "PC games (Windows)",
+        "gamehub.lite" to "PC games",
+        "io.wip.pico8" to "PICO-8",
+        "com.limelight" to "Streams games from your PC",
+        "com.limelight.noir" to "Streams games from your PC",
+        "org.pegasus_frontend.android" to "Game launcher",
+        "com.nendo.argosy" to "Game launcher (RomM)",
+        "rip.moth.cocoonshell" to "Game launcher",
+        "com.iisulauncher" to "Game launcher",
+        "com.k2.consolelauncher" to "Game launcher",
+        "jr.brian.home" to "Game launcher",
+        "pup.app.mimir" to "Game launcher",
+        "org.force9.starboard" to "Game launcher",
+        "com.esde.companion" to "ES-DE helper",
+        "com.quantumsoul.esde_android" to "Puts Android apps in ES-DE",
+        "com.github.catfriend1.syncthingfork" to "Syncs your saves between devices",
+        "com.raofflineproxy" to "RetroAchievements offline",
+        "it.ottaviomiele.chd" to "Shrinks disc games (CHD)",
+        "de.langerhans.odintools" to "Odin handheld settings",
+        "com.moonbench.bifrost" to "Handheld tweaks",
+        "com.producdevity.emureadylite" to "Emulator settings guide",
+        "app.nanostack.pixelguide" to "Pixel art guide",
+        "local.nova.diagnostic" to "Screen check",
+        "com.med.sleepmanager" to "Sleep settings",
+        "xyz.blacksheep.mjolnir" to "Handheld tool",
+        "com.kei.pulse" to "Handheld performance tool",
+        "recompa" to "Native ports of classic games",
+        "org.emunix.unipatcher" to "Applies game patches"
+    )
+
+    /** What [pkg] plays ("" = not known). */
+    fun plays(pkg: String): String = PLAYS[pkg].orEmpty()
+
+    /** The name shown for an app: "Cemu (DS)" reads like Nintendo DS to a beginner (it's the dual-screen build of the Wii U emulator). */
+    fun shownName(pkg: String, name: String): String = if (pkg == "info.cemu.cemu") "Cemu" else name
+}

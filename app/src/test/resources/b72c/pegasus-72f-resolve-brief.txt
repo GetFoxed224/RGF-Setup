@@ -1,0 +1,8 @@
+com.flycast.emulator/com.flycast.emulator.MainActivity => com.flycast.emulator/.MainActivity
+org.dolphinemu.dolphinemu/org.dolphinemu.dolphinemu.ui.main.TvMainActivity => org.dolphinemu.dolphinemu/.ui.main.TvMainActivity
+me.magnum.melonds/me.magnum.melonds.ui.emulator.EmulatorActivity => me.magnum.melonds/.ui.emulator.EmulatorActivity
+xyz.aethersx2.android/xyz.aethersx2.android.EmulationActivity => xyz.aethersx2.android/.EmulationActivity
+org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity => org.ppsspp.ppsspp/.PpssppActivity
+com.github.stenzek.duckstation/com.github.stenzek.duckstation.EmulationActivity => com.github.stenzek.duckstation/.EmulationActivity
+info.cemu.cemu/info.cemu.cemu.emulation.EmulationActivity => info.cemu.cemu/.emulation.EmulationActivity
+org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity => org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity
