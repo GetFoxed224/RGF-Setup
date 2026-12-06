@@ -85,6 +85,15 @@ class Build72vTest {
     private fun file(root: File, rel: String, bytes: Int = 1024) =
         File(root, rel).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(bytes) { 1 }) }
 
+    @Test fun ps1Bios_notTheNeoGeoCdFolder() { // test 74w, RP4 Pro: bios/neocd/ holds 512 KB .bin files too
+        val card = tmp.newFolder("card74w")
+        BiosFolders.internalRoots = emptyList()
+        file(card, "bios/neocd/neocd.bin", 512 * 1024); file(card, "bios/neocd/top-sp1.bin", 512 * 1024)
+        assertFalse(BiosFolders.holds(card) { BiosFolders.isPs1Bios(it) })
+        file(card, "bios/scph1001.bin", 512 * 1024)
+        assertEquals(File(card, "bios").absolutePath, BiosFolders.folderHolding(card) { BiosFolders.isPs1Bios(it) }!!.absolutePath)
+    }
+
     @Test fun needsBios_noPs1Bios_skips() { // Flip 2: a bios folder with other files, no PS1 BIOS
         val card = tmp.newFolder("card")
         BiosFolders.internalRoots = emptyList()

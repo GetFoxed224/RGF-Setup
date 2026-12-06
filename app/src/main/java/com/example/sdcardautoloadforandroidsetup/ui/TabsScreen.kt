@@ -1,5 +1,6 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -195,6 +196,9 @@ fun ExtrasScreen(state: DashboardUiState, viewModel: MainViewModel) {
         if (!ready) AccessBanner(state, viewModel)
         Extra("Recompa", "Native Android versions (recomps and ports) of games like Ocarina of Time, Super Mario 64 and Star Fox 64. It asks for your own copy of each game.",
             "A separate app by kalasyan. RGF Setup doesn't check what's in its list.", "https://github.com/kalasyan/recompa", "recompa")
+        // 1.0.1 (owner, 1 Dec): PORTAL, a launcher and library for native Android ports.
+        Extra("PORTAL", "A launcher and library for native Android ports of console and PC games. Browse ports, install and update them, and see how well each runs on other people's handhelds.",
+            "A separate app by montotech (new, version 0.1). RGF Setup doesn't check what's in its list, and ports may need your own game files.", "https://github.com/montotech/PORTAL", "games.portallauncher.app")
         Extra("UniPatcher", "Applies translation and hack patches (IPS, BPS, UPS, xdelta) to your own game file.",
             "Save the patched game as a new file and keep your original.", "https://github.com/btimofeev/UniPatcher", "org.emunix.unipatcher")
         if (state.pickerMessage.isNotEmpty()) Text(state.pickerMessage, style = MaterialTheme.typography.bodyMedium, color = GoldenTheme.status.warn)
@@ -367,6 +371,12 @@ fun InfoScreen(viewModel: MainViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("RGF Setup version ${viewModel.appVersion}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // 1.0.1 (owner, 1 Dec): the daily "new version" check, with its off switch.
+        val infoState by viewModel.uiState.collectAsState()
+        SwitchRow("Tell me when a new version is out",
+            if (infoState.updateCheck) "On: once a day RGF Setup asks GitHub (github.com/${com.example.sdcardautoloadforandroidsetup.data.UpdateCheck.REPO}) for the newest version. Nothing about you or this handheld is sent."
+            else "Off: RGF Setup doesn't check for new versions.", infoState.updateCheck) { viewModel.setUpdateCheck(it) }
+        if (infoState.updateAvailable.isNotEmpty()) UpdateBanner(infoState.updateAvailable, infoState.updateUrl)
         InfoHeading("How it works")
         InfoText("RGF Setup gets an Android handheld ready to play. On your SD card or internal storage, it:")
         InfoBullet("finds your games, BIOS and firmware;")

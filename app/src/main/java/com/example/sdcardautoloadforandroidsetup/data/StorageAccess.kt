@@ -84,10 +84,23 @@ class StorageAccess {
         } catch (_: Exception) {}
     }
 
-    /** A card write can fail once (EIO on close, Retroid Pocket Duo, 25 Nov) and work a moment later: one more try. */
+    /**
+     * A card write can fail once (EIO on close, Retroid Pocket Duo, 25 Nov) and work a moment later: one more try.
+     * Test 74w (RP4 Pro, exFAT card, 3 Dec): RGF's own write of an existing card file kept failing with "close failed: EPERM",
+     * while the same write through the shell worked. So the second try goes through the shell when it is connected.
+     */
     fun writeBytes(dest: File, bytes: ByteArray) = try { write(dest, ByteArrayInputStream(bytes)) } catch (e: IOException) {
         Thread.sleep(2_000)
-        write(dest, ByteArrayInputStream(bytes))
+        if (!needsShizuku(dest) && ShizukuShell.isReady) writeByShell(dest, bytes) else write(dest, ByteArrayInputStream(bytes))
+    }
+
+    /** Writes [dest] through the shell (`cat >`), read back by size. */
+    fun writeByShell(dest: File, bytes: ByteArray) {
+        val parent = dest.parentFile?.absolutePath ?: "/"
+        val r = ShizukuShell.run("mkdir -p ${ShizukuShell.q(parent)} && cat > ${ShizukuShell.q(dest.absolutePath)}", ByteArrayInputStream(bytes))
+        if (!r.ok) throw IOException("Write failed for ${dest.absolutePath}: ${r.err}")
+        val size = ShizukuShell.run("stat -c %s ${ShizukuShell.q(dest.absolutePath)}").text.trim().toLongOrNull()
+        if (size != bytes.size.toLong()) throw IOException("Write of ${dest.absolutePath} didn't read back (${size ?: "?"} of ${bytes.size} bytes)")
     }
 
     fun copyFrom(src: File, dest: File) = write(dest, src.inputStream())

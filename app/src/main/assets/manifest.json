@@ -1,5 +1,5 @@
 {
-  "version": 33,
+  "version": 38,
   "notes": "Golden card instructions. Paths are relative to internal storage (/storage/emulated/0). Any path under Android/data needs Shizuku. Paths marked VERIFY are researched defaults: confirm them on your handheld. Missing paths are skipped safely during Capture.",
   "romFolders": [
     "psx",
@@ -307,6 +307,10 @@
       ],
       "byHandLines": [
         {
+          "when": "done:guide settings",
+          "text": "If a 3DS game flickers: Azahar > Settings > Graphics > switch off Disable Right Eye Render (RGF Setup switched it on for speed)."
+        },
+        {
           "when": "always",
           "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
         },
@@ -317,8 +321,65 @@
       ],
       "provenVersions": [
         "2127.0.1-vanilla",
-        "2126.2-vanilla"
+        "2126.2-vanilla",
+        "2127.1-vanilla"
       ]
+    },
+    {
+      "id": "azaharrf",
+      "name": "Azahar RF",
+      "package": "io.github.rfandango.azahar",
+      "configs": [
+        "azahar-emu/config",
+        "Android/data/io.github.rfandango.azahar/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Only if the tap helper was off: open Azahar RF, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications."
+      ],
+      "byHandLines": [
+        {
+          "when": "done:guide settings",
+          "text": "If a 3DS game flickers: Azahar RF > Settings > Graphics > switch off Disable Right Eye Render (RGF Setup switched it on for speed)."
+        },
+        {
+          "when": "touch buttons",
+          "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
+        },
+        {
+          "when": "setup",
+          "text": "Azahar RF: if its games don't show, open Azahar RF, the \"...\" menu at the top right (where the GPU driver tile is) > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
+        }
+      ],
+      "provenVersions": [
+        "249b6c58e-vanilla"
+      ],
+      "notes": "1.0.1 (owner, 1 Dec): Azahar's own setup (card Azahar folder, Roms/n3ds, controls, two screens); its GPU driver is the Turnip it ships with (Turnip for Azahar v15), so RGF's Turnip step is left out. Ported from the GammaOS fork."
+    },
+    {
+      "id": "azaharlime",
+      "name": "Azahar (older)",
+      "package": "io.github.lime3ds.android",
+      "configs": [
+        "azahar-emu/config",
+        "Android/data/io.github.lime3ds.android/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Only if the tap helper was off: open Azahar, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications."
+      ],
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
+        },
+        {
+          "when": "setup",
+          "text": "Azahar (older): if its games don't show, open Azahar, the \"...\" menu at the top right > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
+        }
+      ],
+      "provenVersions": [],
+      "notes": "75p: Azahar 2123.x installed under its old Lime3DS package id (seen by Scout, installed by Obtainium). Same setup, folders and settings as Azahar (org.azahar_emu.azahar); an older version, not a new app. Not on the picker or the golden list. Its wizard was NOT walked (Scout looked at one page only), so its steps are the 2127 ones, unproven on 2123."
     },
     {
       "id": "flycast",
@@ -475,7 +536,8 @@
       "provenVersions": [
         "2.9.6",
         "2.9.7",
-        "2.9.5"
+        "2.9.5",
+        "3.0"
       ]
     },
     {
@@ -548,7 +610,17 @@
         "Android/data/info.cemu.cemu/files/controllerProfiles"
       ],
       "grantAllFiles": true,
-      "notes": "VERIFY config file names.",
+      "byHandLines": [
+        {
+          "when": "Turnip",
+          "text": "GPU driver: Cemu's menu (top right) > Settings > Graphics settings > Custom drivers > + > the Turnip zip in Download, then choose it."
+        },
+        {
+          "when": "always",
+          "text": "Hotkeys (Cemu keeps them where RGF Setup can't reach): Cemu's menu > Settings > Input settings > Hotkey settings > Quit: hold Select, then Start. Toggle menu: hold Select, then X."
+        }
+      ],
+      "notes": "Test 74n (GAP_FIX_PLAN M4, Duo 2 Dec): settings.xml custom_driver_path and controllerProfiles/controller0.xml confirmed on 0.5.2; hotkeys are in no reachable file.",
       "provenVersions": [
         "0.3",
         "0.5",
@@ -593,7 +665,8 @@
       ],
       "provenVersions": [
         "1.7.2",
-        "1.7.3"
+        "1.7.3",
+        "1.7.4"
       ]
     },
     {
@@ -752,6 +825,27 @@
       ]
     },
     {
+      "id": "speakereq",
+      "name": "Speaker EQ (JamesDSP)",
+      "package": "it.kokoko3k.jdsp4rp5",
+      "installOnly": true,
+      "byHandIfFails": true,
+      "notes": "test 74q. Opt-in, Retroid Pocket 5 and Retroid Pocket Flip 2 only (never listed on another model). kokoko3k's Jdsp4rp5 (GPL-2.0): temporary root through Retroid's PServerBinder service, JamesDSP Manager 1.6.8 (james.dsp) from inside its APK, the README's limiter, gain and equalizer as a JamesDSP preset file. Adds about 70 ms of sound delay and makes sound quieter; for the built-in speakers; a reboot undoes it unless its start-at-boot switch is on. Crawled on the Flip 2, 2 Dec 2026.",
+      "manual": [
+        "It changes the sound of everything, headphones and Bluetooth too. To switch it off: open Jdsp4rp5 and press Disable JDSP (or switch off Enable JamesDSP at boot and reboot).",
+        "Leave JamesDSP on version 1.6.8: do not press its New update available banner. Jdsp4rp5 carries the sound library that matches it."
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Jdsp4rp5: press Enable JDSP, then Install bundled JamesDSP. Open JamesDSP: limiter threshold -0.10 dB, limiter release 500 ms, post gain 15 dB, switch on Arbitrary response equalizer, tap the graph, Edit as string, and paste your handheld's string from github.com/kokoko3k/jdsp4rp5.app. Cog, Audio processing, Legacy mode on; power button on. Back in Jdsp4rp5 switch on Enable JamesDSP at boot."
+        }
+      ],
+      "provenVersions": [
+        "1.0"
+      ]
+    },
+    {
       "id": "melonds",
       "name": "MelonDS",
       "package": "me.magnum.melonds",
@@ -827,6 +921,94 @@
       ],
       "provenVersions": [
         "0.1.6.1"
+      ]
+    },
+    {
+      "id": "beacon",
+      "name": "Beacon",
+      "package": "com.radikal.gamelauncher",
+      "installOnly": true,
+      "notes": "Paid front end (Play Store, by Nerds Take Over): only your own copy is used, from the Play Store or Download/PaidAPKs/com.radikal.gamelauncher. RGF Setup adds one platform per system with games: its type, its emulator and its games folder.",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Beacon. Press Y for Settings, then Platforms, then +. Choose the Platform type, then the Player app, then the ROMs folder, then Add Platform. Repeat for each system."
+        }
+      ],
+      "provenVersions": [
+        "1.8.15",
+        "1.9.0.2"
+      ]
+    },
+    {
+      "id": "digibitplay",
+      "name": "DigiBit Play",
+      "package": "com.chrisproduction.digibitplay",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "notes": "Free front end (Play Store only, by Chris Production): installed from Download/PaidAPKs/com.chrisproduction.digibitplay. RGF Setup writes its settings file: a games folder per system with games, the emulator for each, and the ES-DE artwork folder. It does not build its game list: that is one Scan folder press per system in the app.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "DigiBit Play: for each system (choose it on its home screen with < and >), open Settings > Library > Path and press Scan folder. RGF has already filled in the folder."
+        },
+        {
+          "when": "always",
+          "text": "DigiBit Play: Settings > Artwork > Download art: press Download database once (about 110 MB, free, no account), then Start scraping."
+        },
+        {
+          "when": "always",
+          "text": "RetroAchievements: type your user name and key in Achievements."
+        }
+      ],
+      "provenVersions": [
+        "2.0"
+      ]
+    },
+    {
+      "id": "drastic",
+      "name": "DraStic DS",
+      "package": "com.dsemu.drastic",
+      "installOnly": true,
+      "notes": "Paid DS emulator (Play Store): only your own copy is used, from the Play Store or Download/PaidAPKs/com.dsemu.drastic. RGF Setup does not set it up; DigiBit Play and Beacon can launch it.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "DraStic: open it once and choose your DS games folder."
+        }
+      ]
+    },
+    {
+      "id": "retroidlauncher",
+      "name": "Retroid Launcher",
+      "package": "com.retroidpocket.gamelauncher",
+      "installOnly": true,
+      "notes": "Retroid's own front end (built into Retroid handhelds). RGF Setup writes a games folder for each system with games into it, using Retroid's root service. Its game list is one press per system.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Retroid Launcher: on each system press X > Directories > tick the folder > Synchronize."
+        },
+        {
+          "when": "always",
+          "text": "Retroid Launcher: if it shows no systems, press its download button (arrow) > All > Download, then run Set Up again."
+        }
+      ],
+      "provenVersions": [
+        "β1.17-2026-0811-1348"
+      ]
+    },
+    {
+      "id": "rghome",
+      "name": "RG Home",
+      "package": "com.anbernic.home",
+      "installOnly": true,
+      "notes": "Anbernic's own launcher (built into Anbernic handhelds). RGF Setup points each system with games at its games folder, wherever it is (games are never moved), by pressing its buttons, then it scans them.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "RG Home: in Games (R1), choose a system, press Y > Select > your storage > its games folder > Select > Confirm."
+        }
       ]
     },
     {
@@ -999,12 +1181,16 @@
       "id": "pico8",
       "name": "PICO-8",
       "package": "io.wip.pico8",
-      "installOnly": true,
-      "byHand": true,
+      "installOnly": false,
+      "grantAllFiles": true,
+      "byHandIfFails": true,
       "byHandText": [
-        "PICO-8 needs your own PICO-8 Raspberry Pi zip. Open the app, press Grant, then pick your pico-8 zip."
+        "PICO-8 needs your own PICO-8 Raspberry Pi zip (pico-8_..._raspi.zip). Put it in your bios folder and run Set Up again, or open PICO-8, press Grant, then pick your zip."
       ],
-      "notes": "Build 72: by hand for 1.0.0 (BUILD72_SPEC 2)."
+      "provenVersions": [
+        "1.6.6"
+      ],
+      "notes": "1.0.1 (owner, 1 Dec): set up by RGF (TapScripts.PICO8_SETUP); was by hand in 1.0.0 (BUILD72_SPEC 2)."
     },
     {
       "id": "swiff",
@@ -1025,6 +1211,40 @@
       "provenVersions": [
         "1.4.1F",
         "1.4.1"
+      ]
+    },
+    {
+      "id": "bachatas4",
+      "name": "Bachata S4",
+      "package": "com.bachatas4.android.github",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "notes": "75n: experimental PS4 emulator by JICA98 (github.com/JICA98/Bachata-S4, GPL-2.0-or-later, built on shadPS4). Never ticked by default. No firmware, keys or BIOS needed. First run asks 'Where are your PS4 games?' (Android folder picker, nothing is copied). Custom drawn screens (controller driven).",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Open Bachata S4 > Choose folder > pick the PS4 Roms folder on the card (nothing is copied; it needs a strong Vulkan GPU and is experimental)."
+        }
+      ],
+      "provenVersions": [
+        "0.2.7"
+      ]
+    },
+    {
+      "id": "capyps5",
+      "name": "CapyPS5",
+      "package": "org.capyps5.emulator",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "notes": "75n: experimental PS5 emulator by Ghael-V (github.com/Ghael-V/CapyPS5, GPL-2.0-only, built on KytyPS5). Never ticked by default. No firmware, keys or BIOS needed. Games are folders with eboot.bin and sce_sys; default folder /storage/emulated/0/CapyPS5, other folders added with Add folder (Android folder picker). Custom drawn screens (controller driven).",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Open CapyPS5 > Add folder > pick the PS5 Roms folder on the card (each game is a folder with eboot.bin and sce_sys; it is beta and needs a Vulkan 1.3 GPU, 12 GB RAM or more)."
+        }
+      ],
+      "provenVersions": [
+        "0.2.0"
       ]
     },
     {

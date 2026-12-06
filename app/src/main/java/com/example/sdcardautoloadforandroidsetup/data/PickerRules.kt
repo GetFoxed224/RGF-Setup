@@ -9,7 +9,8 @@ object PickerRules {
     data class Row(val id: String, val supported: Boolean, val golden: Boolean, val neverAuto: Boolean = false)
 
     /** Build 72c (RP6 72b): install-only and PC-emulation apps My list never ticks by itself (the user ticks them one by one). */
-    val NEVER_AUTO_TICK = setOf("emu.x360mobile.com", "app.gamenative", "com.droiddeck.launcher", "gamehub.lite", "org.force9.starboard")
+    val NEVER_AUTO_TICK = setOf("emu.x360mobile.com", "app.gamenative", "com.droiddeck.launcher", "gamehub.lite", "org.force9.starboard",
+        "games.portallauncher.app", "com.kei.pulse") // 1.0.1 (owner, 1 Dec): offered, never ticked for you
 
     /**
      * Fix 7: what All / None / My list tick. Rows for which [keep] is true (the front ends, chosen on their own page)

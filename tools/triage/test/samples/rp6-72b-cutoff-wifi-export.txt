@@ -1,0 +1,546 @@
+RGF Setup log, 2026-11-28 11:24
+app test 72b updated 2026-11-28 10:05
+Retroid Pocket 6 | Snapdragon 8 Gen 2 | Very strong | Android 13 (sdk 33)
+Moorechip Retroid Pocket 6 | board kalama | hardware qcom | memory 7.0 GB
+main screen 1920x1080, 369 dpi, font 1.0
+system language en-US | displays 0 Built-in Screen 1080x1920
+connection Wireless debugging | all files true | accessibility helper false
+installed: GameNative, Mupen64Plus FZ Pro, Dolphin for Handheld, YabaSanshiro 2 Pro, Redream Premium, PPSSPP Gold, Starboard
+storage /storage/emulated/0: games /storage/emulated/0/Roms (18 games) | bios none | Download yes
+storage /storage/ABCD-0001: games /storage/ABCD-0001/Roms (18 games) | bios /storage/ABCD-0001/bios | Download no
+folders used: games /storage/ABCD-0001/Roms | BIOS /storage/ABCD-0001/bios | keys and firmware found where they are
+input "fts_ts": gamepad false, face 0, shoulders 0, start/select 0, d-pad true, axes none, external false
+input "Retroid Pocket Controller": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+model Retroid Pocket 6: D-pad only false (table false, answer none)
+steps: Prepare SD card=COMPLETED Folders ready, Check BIOS files=COMPLETED All required BIOS found, Download and install apps=COMPLETED 38 installed, 7 already installed, 0 failed, Permissions and first launch=COMPLETED Permissions granted to 44 app(s), opened 20 once, Copy BIOS and keys=COMPLETED 255 file(s) copied, Apply saved settings=SKIPPED No saved settings on the card yet. Set the apps up, then use Capture., Set up each app=COMPLETED, Set up RetroArch=COMPLETED 8 pack(s) updated, 0 failed, 30 setting(s) changed. Cores: 21 installed, 0 updated, 0 already there, 0 failed
+
+2026-11-28 10:09:58 Left as they are: Mupen64Plus FZ Pro, PPSSPP Gold
+2026-11-28 10:10:25 First-run terms: you said RGF Setup may accept them for you (YabaSanshiro 2 Pro)
+2026-11-28 10:10:25 Update to default settings: yes, for Redream, Dolphin for Handheld, YabaSanshiro 2 Pro (done at the end of the run)
+2026-11-28 10:10:52 Switch keys (prod.keys): prod.keys
+2026-11-28 10:10:52 Switch title keys (title.keys, optional): title.keys
+2026-11-28 10:10:52 Switch firmware (zip or folder): Firmware.22.5.0.zip
+2026-11-28 10:10:52 PS3 firmware (PS3UPDAT.PUP): PS3UPDAT.PUP
+2026-11-28 10:10:52 Vita firmware (PSVUPDAT.PUP): PSVUPDAT.PUP
+2026-11-28 10:10:52 Vita fonts (PSP2UPDAT.PUP): PSP2UPDAT.PUP
+2026-11-28 10:10:52 Setting up only: aPS3e, ARMSX1, ARMSX2, ARMSX3, Azahar, Cemu (DS), Citra (MMJ), Dolphin, Dolphin for Handheld, DuckStation, Eden, Flycast, Gopher64, Hakux, MelonDS, Mupen64Plus FZ Pro, NetherSX2, NetherSX2-Turnip, NetherSX2-Turnip Classic 3668, PICO-8, Play!, PPSSPP, PPSSPP Gold, Redream Premium, RetroArch, RPCSX, ScummVM, Starboard, Vita3K, WatermelonDS, X1 Box, Xendroid, YabaSanshiro 2 Pro, Argosy, Cannoli, Cocoon FE, Console Launcher, Daijishō, ES-DE (paid: choose your own APK), iiSU, NeoStation, Pegasus, RetroHrai, Obtainium
+2026-11-28 10:10:52 Games on internal storage: n3ds
+2026-11-28 10:10:52 Wi-Fi: on 2.4 GHz, signal -51 dBm
+2026-11-28 10:10:52 === SET UP FROM SCRATCH on SD Card ((card)) as Moorechip_Retroid_Pocket_6 ===
+2026-11-28 10:10:53 storage /storage/emulated/0: games /storage/emulated/0/Roms (18 games) | bios none | Download yes
+2026-11-28 10:10:53 storage /storage/ABCD-0001: games /storage/ABCD-0001/Roms (18 games) | bios /storage/ABCD-0001/bios | Download no
+2026-11-28 10:10:53 folders used: games /storage/ABCD-0001/Roms | BIOS /storage/ABCD-0001/bios | keys and firmware found where they are
+2026-11-28 10:10:53 input "fts_ts": gamepad false, face 0, shoulders 0, start/select 0, d-pad true, axes none, external false
+2026-11-28 10:10:53 input "Retroid Pocket Controller": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+2026-11-28 10:10:53 model Retroid Pocket 6: D-pad only false (table false, answer none)
+2026-11-28 10:10:53 Tap helper: running through Wireless debugging
+2026-11-28 10:10:54 Updated /AutoSetup/manifest.json to this app's newer version (old copy kept as manifest.old.json)
+2026-11-28 10:10:54 All folders already in place
+2026-11-28 10:10:55 BIOS looked for in: /storage/ABCD-0001/bios, /storage/emulated/0/Download
+2026-11-28 10:10:55 RetroArch: fetching its files in the background
+2026-11-28 10:10:55 Google's scan of installed apps paused for the installs, as you chose (it's turned back on straight after; safety timer set: on again within 120 minutes at the latest)
+2026-11-28 10:11:11 Installed aPS3e 2.43
+2026-11-28 10:11:31 Installed ARMSX1 0.3.6 (ARMSX1-0.3.6.apk)
+2026-11-28 10:11:54 Installed ARMSX2 2.9.7 (ARMSX2-2.9.7-a13-armv8.2-sdk33.apk)
+2026-11-28 10:12:14 Installed ARMSX3 1.7.3 (ARMSX3-1.7.3-a13-armv8.2-sdk33.apk)
+2026-11-28 10:12:42 Installed Azahar 2127.0.1 (azahar-android-vanilla-2127.0.1.apk)
+2026-11-28 10:12:57 Installed Cemu (DS) 0.5.2
+2026-11-28 10:13:04 Installed Citra (MMJ) 20251112 (Citra_MMJ_20251112.apk)
+2026-11-28 10:13:27 Installed Dolphin (dolphin-2609b.apk)
+2026-11-28 10:13:38 Installed DuckStation (duckstation-android.apk)
+2026-11-28 10:13:46 Installed Eden (Eden-Android-v0.2.1-standard.apk)
+2026-11-28 10:13:58 Installed Flycast v2.7 (flycast-2.7.apk)
+2026-11-28 10:14:11 Installed Gopher64 v1.2.2 (gopher64-android.apk)
+2026-11-28 10:14:15 Installed Hakux v1.3.0 (hakuX-1.3.0.apk)
+2026-11-28 10:14:23 Installed MelonDS 2.0.1
+2026-11-28 10:14:25 NetherSX2: using the copy you already have (/storage/emulated/0/Download/NetherSX2-v2.2n-4248(1).apk)
+2026-11-28 10:14:26 Installed NetherSX2 2.2n (NetherSX2-v2.2n-4248.apk)
+2026-11-28 10:14:46   Downloading NetherSX2-Turnip (18/44): 100 of 105 MB (95 %)
+2026-11-28 10:14:47 Installed NetherSX2-Turnip v0.7 (NetherSX2-v2.2n-4248-Turnip-v0.7.apk)
+2026-11-28 10:15:11   Downloading NetherSX2-Turnip Classic 3668 (19/44): 100 of 103 MB (97 %)
+2026-11-28 10:15:12 Installed NetherSX2-Turnip Classic 3668 v0.7 (NetherSX2-Classic-v2.2n-3668-Turnip-v0.7.apk)
+2026-11-28 10:15:23 Installed PICO-8 1.6.6 (pico8-frontend.apk)
+2026-11-28 10:15:35 Installed Play! (Play-release.apk)
+2026-11-28 10:15:42 Installed PPSSPP (ppsspp.apk)
+2026-11-28 10:15:58   Downloading RetroArch (25/44): 100 of 175 MB (57 %)
+2026-11-28 10:16:08 Installed RetroArch (RetroArch_aarch64.apk)
+2026-11-28 10:16:13 Installed RPCSX v20250425 (rpcsx-release.apk)
+2026-11-28 10:17:12   Downloading ScummVM (27/44): 100 of 123 MB (81 %)
+2026-11-28 10:17:32 Installed ScummVM (scummvm-2026.3.0-android-arm64-v8a.apk)
+2026-11-28 10:17:38 Installed Vita3K 4454 (vita3k-4454-6f8e4e23-android.apk)
+2026-11-28 10:17:45 Installed WatermelonDS 0.8.0 (WatermelonDS-0.8.0.apk)
+2026-11-28 10:17:49 Installed X1 Box 1.3.4 (X1BOX-1.3.4-35-release.apk)
+2026-11-28 10:17:54 Installed Xendroid XenDroid-0b11201 (XenDroid_Release_0b11201.apk)
+2026-11-28 10:18:01 Installed Argosy v3.1.1 (argosy-v3.1.1-arm64.apk)
+2026-11-28 10:18:16   Downloading Cannoli (35/44): 100 of 285 MB (35 %)
+2026-11-28 10:18:30   Downloading Cannoli (35/44): 200 of 285 MB (70 %)
+2026-11-28 10:18:43 Installed Cannoli v1.9.1 (cannoli-1.9.1-5baa96b.apk)
+2026-11-28 10:18:44 ERROR Cocoon FE: couldn't download or install (GitHub's hourly limit reached)
+2026-11-28 10:18:56 Installed Console Launcher v2.0.0-beta.8.9 (ConsoleLauncher-v2.0.0-beta.8.9.apk)
+2026-11-28 10:19:02 Installed Daijishō v1.5.0
+2026-11-28 10:19:02 Installed ES-DE (paid: choose your own APK) 
+2026-11-28 10:19:18   Downloading iiSU (40/44): 100 of 123 MB (81 %)
+2026-11-28 10:19:22 Installed iiSU 0.0.7.5 (iiSU-Alpha-7.5.apk)
+2026-11-28 10:19:32 Installed NeoStation v1.0.0-rc.2+3002 (neostation-android-arm64-v8a-1.0.0-rc.2+3002.apk)
+2026-11-28 10:19:38 Installed Pegasus weekly_2024w38 (pegasus-fe_alpha16-82-gc3462e68_android64.apk)
+2026-11-28 10:19:46 Installed RetroHrai v0.6.0 (RetroHrai-v0.6.0.apk)
+2026-11-28 10:19:56 Installed Obtainium v1.7.5
+2026-11-28 10:19:56 Google's scan of installed apps is back on (after the last install)
+2026-11-28 10:20:06 Opened RetroArch once
+2026-11-28 10:20:13 Opened Citra (MMJ) once
+2026-11-28 10:20:19 Opened Azahar once
+2026-11-28 10:20:25 Opened Flycast once
+2026-11-28 10:20:31 Opened DuckStation once
+2026-11-28 10:20:37 Opened ARMSX1 once
+2026-11-28 10:20:43 Opened NetherSX2 once
+2026-11-28 10:20:49 Opened NetherSX2-Turnip Classic 3668 once
+2026-11-28 10:20:56 Opened NetherSX2-Turnip 4248 once
+2026-11-28 10:21:02 Opened ARMSX2 once
+2026-11-28 10:21:08 Opened Dolphin once
+2026-11-28 10:21:14 Opened Eden once
+2026-11-28 10:21:20 Opened Vita3K once
+2026-11-28 10:21:26 Opened Cemu (DS) once
+2026-11-28 10:21:32 Opened aPS3e once
+2026-11-28 10:21:38 Opened ARMSX3 once
+2026-11-28 10:21:45 Opened Hakux once
+2026-11-28 10:21:51 Opened X1 Box once
+2026-11-28 10:21:57 Opened Xendroid once
+2026-11-28 10:22:03 Opened Gopher64 once
+2026-11-28 10:22:03 RetroArch: using the card's BIOS folder /storage/ABCD-0001/bios (nothing copied to the handheld)
+2026-11-28 10:22:03 DuckStation: copied 4 BIOS file(s)
+2026-11-28 10:22:03 ARMSX1: copied 4 BIOS file(s)
+2026-11-28 10:22:04 NetherSX2: copied 1 BIOS file(s)
+2026-11-28 10:22:04 NetherSX2-Turnip Classic 3668: copied 1 BIOS file(s)
+2026-11-28 10:22:04 NetherSX2-Turnip 4248: copied 1 BIOS file(s)
+2026-11-28 10:22:04 ARMSX2: copied 1 BIOS file(s)
+2026-11-28 10:22:04 Eden: installed prod.keys
+2026-11-28 10:22:04 Eden: installed title.keys
+2026-11-28 10:22:18 Eden: installed firmware from Firmware.22.5.0.zip (238 files)
+2026-11-28 10:22:18 Cemu: set up controls for Retroid Pocket Controller (Wii U Pro Controller)
+2026-11-28 10:22:18 Dolphin: set up GameCube and Wii (Wii Remote + Nunchuk) controls for Retroid Pocket Controller
+2026-11-28 10:22:18 YabaSanshiro: its first start (terms page) comes with the in-app steps, then its BIOS is copied
+2026-11-28 10:22:18 RetroArch: no saved settings on the card yet
+2026-11-28 10:22:18 PPSSPP: no saved settings on the card yet
+2026-11-28 10:22:18 Citra (MMJ): no saved settings on the card yet
+2026-11-28 10:22:18 Azahar: no saved settings on the card yet
+2026-11-28 10:22:18 Flycast: no saved settings on the card yet
+2026-11-28 10:22:18 DuckStation: no saved settings on the card yet
+2026-11-28 10:22:18 ARMSX1: no saved settings on the card yet
+2026-11-28 10:22:18 NetherSX2: no saved settings on the card yet
+2026-11-28 10:22:18 NetherSX2-Turnip Classic 3668: no saved settings on the card yet
+2026-11-28 10:22:18 NetherSX2-Turnip 4248: no saved settings on the card yet
+2026-11-28 10:22:18 ARMSX2: no saved settings on the card yet
+2026-11-28 10:22:18 Dolphin: no saved settings on the card yet
+2026-11-28 10:22:18 Eden: no saved settings on the card yet
+2026-11-28 10:22:18 Vita3K: no saved settings on the card yet
+2026-11-28 10:22:18 Cemu (DS): no saved settings on the card yet
+2026-11-28 10:22:18 aPS3e: no saved settings on the card yet
+2026-11-28 10:22:18 ARMSX3: no saved settings on the card yet
+2026-11-28 10:22:18 Hakux: no saved settings on the card yet
+2026-11-28 10:22:18 X1 Box: no saved settings on the card yet
+2026-11-28 10:22:18 Xendroid: no saved settings on the card yet
+2026-11-28 10:22:18 Gopher64: no saved settings on the card yet
+2026-11-28 10:22:18 ES-DE: no saved settings on the card yet
+2026-11-28 10:22:18 NeoStation: no saved settings on the card yet
+2026-11-28 10:22:18 iiSU: no saved settings on the card yet
+2026-11-28 10:22:25 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-11-28 10:30:02 ERROR The last run was cut off (Android closed RGF Setup part-way (often because the handheld was short of memory)). Its log is on the card: AutoSetup/setup-log-live.txt. Continue does what is left
+2026-11-28 10:30:02 This handheld: Retroid Pocket 6, Snapdragon 8 Gen 2 (Very strong power)
+2026-11-28 10:30:03 Still to do by hand:
+2026-11-28 10:30:03   - Azahar: Only if the tap helper was off: open Azahar, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications.
+2026-11-28 10:30:03   - Flycast: Open Flycast, tap Add Game Folder and choose the SD card's Roms/dreamcast folder.
+2026-11-28 10:30:03   - Vita3K: Point Vita3K at its firmware: open Vita3K, choose Install Firmware, and pick /storage/ABCD-0001/bios/PSVUPDAT.PUP. Then install the font package /storage/ABCD-0001/bios/PSP2UPDAT.PUP the same way.
+2026-11-28 10:30:03   - aPS3e: Point aPS3e at the PS3 firmware: open aPS3e, choose Install firmware, and pick /storage/ABCD-0001/bios/PS3UPDAT.PUP.
+2026-11-28 10:30:03   - ARMSX3: Point ARMSX3 at the PS3 firmware: open ARMSX3, choose Install firmware, and pick /storage/ABCD-0001/bios/PS3UPDAT.PUP.
+2026-11-28 10:30:03   - Gopher64: Open Gopher64 > Open ROM > pick a game from your n64 folder.
+2026-11-28 10:30:03   - ES-DE: On first launch, choose an ES-DE folder on the SD card (e.g. the card's ES-DE folder) as ES-DE's data folder, so everything, media included, stays on the card.
+2026-11-28 10:30:03   - Obtainium: Open Obtainium, the settings cog, Import/Export, then Obtainium import, and pick the Emulation Pack file in Download (obtainium-emulation-pack-v….json, from github.com/RJNY/Obtainium-Emulation-Pack/releases). It then keeps every emulator updated.
+2026-11-28 10:30:03   - MelonDS: In MelonDS settings, set the BIOS folder to the SD card's BIOS folder.
+2026-11-28 10:30:03   - WatermelonDS: In WatermelonDS settings, set the BIOS folder to the SD card's BIOS folder.
+2026-11-28 10:30:03   - GameNative: Installed. Open it and follow its own first-run pages.
+2026-11-28 10:30:03   - Mupen64Plus FZ Pro: Open Mupen64Plus FZ. Allow file access.
+2026-11-28 10:30:03   - Mupen64Plus FZ Pro: Menu > Select folder > your n64 folder.
+2026-11-28 10:30:03   - YabaSanshiro 2 Pro: This is a paid app. Open it. If Google Play asks you to buy it, sign in with the account that owns it, or buy it.
+2026-11-28 10:30:03   - YabaSanshiro 2 Pro: Then choose your saturn games folder. Your Saturn BIOS is already in your bios folder.
+2026-11-28 10:30:03   - Play!: Open Play!. Menu > Add Folder > your ps2 folder > Use this folder > Allow.
+2026-11-28 10:30:03   - ScummVM: Open ScummVM. OK. Add Game > double-tap '<Add a new folder>' > your scummvm folder > Use this folder > Allow > Choose.
+2026-11-28 10:30:03   - PICO-8: PICO-8 needs your own PICO-8 Raspberry Pi zip. Open the app, press Grant, then pick your pico-8 zip.
+2026-11-28 10:30:03   - RPCSX: Installed. Open it and follow its own first-run pages.
+2026-11-28 10:30:03   - Starboard: Installed. Open it and follow its own first-run pages.
+2026-11-28 10:30:03   - Argosy: Installed. Open it and follow its own first-run pages.
+2026-11-28 10:30:03   - Console Launcher: Open Console Launcher > Start > Not right now > Skip > Continue > Next > Next > Add game folder > Choose folder > your games folder. Skip the sign-in pages.
+2026-11-28 10:30:03   - Pegasus: Open Pegasus and allow file access. Add your games folders in its settings.
+2026-11-28 10:30:03   - Azahar: Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay.
+2026-11-28 10:30:03   - ARMSX3: Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes).
+2026-11-28 10:30:03   - Xendroid: Set game folder > your storage > ROMs > xbox360 > Use this folder.
+2026-11-28 10:30:03   - ES-DE: Theme: menu > UI Settings > Theme downloader.
+2026-11-28 10:30:03   - WatermelonDS: Open the app > Set ROM directory > your nds folder. Settings > System > Custom BIOS and firmware > DS BIOS directory > your bios folder.
+2026-11-28 10:30:03   - iiSU: Open iiSU. Press R1 to move on. On Games Folder press A and choose your games folder (the one whose system folders hold the games). Wait for 'Indexing finished', then R1 to the end.
+2026-11-28 10:30:03   - Daijishō: If a system is missing: Library > Download platforms > tick it > Import > Paths > Add more > its folder > Sync.
+2026-11-28 10:30:03   - Cannoli: Copy the games you want into Cannoli/Roms yourself.
+2026-11-28 10:30:03   - Dolphin for Handheld: Press +, choose your gc folder, Use this folder, Allow.
+2026-11-28 10:30:03   - RetroAchievements: Sign in once on RGF Setup's RetroAchievements card, then run Set Up again; it signs in RetroArch, DuckStation, PPSSPP, PPSSPP Gold, Dolphin, Flycast, ARMSX2, ARMSX1, ARMSX3, MelonDS, WatermelonDS
+2026-11-28 10:30:03   - GameNative (Steam): Sign in yourself (the app never types that password)
+2026-11-28 10:30:14 Continuing with the answers you gave before
+2026-11-28 10:30:15 Got the newest app list: obtainium-emulation-pack-v8.0.1.json
+2026-11-28 10:30:16 Games on internal storage: n3ds
+2026-11-28 10:30:16 Wi-Fi: on 2.4 GHz, signal -53 dBm
+2026-11-28 10:30:16 === SET UP FROM SCRATCH on SD Card ((card)) as Moorechip_Retroid_Pocket_6 ===
+2026-11-28 10:30:16 storage /storage/emulated/0: games /storage/emulated/0/Roms (18 games) | bios none | Download yes
+2026-11-28 10:30:16 storage /storage/ABCD-0001: games /storage/ABCD-0001/Roms (18 games) | bios /storage/ABCD-0001/bios | Download no
+2026-11-28 10:30:16 folders used: games /storage/ABCD-0001/Roms | BIOS /storage/ABCD-0001/bios | keys and firmware found where they are
+2026-11-28 10:30:16 input "fts_ts": gamepad false, face 0, shoulders 0, start/select 0, d-pad true, axes none, external false
+2026-11-28 10:30:16 input "Retroid Pocket Controller": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+2026-11-28 10:30:16 model Retroid Pocket 6: D-pad only false (table false, answer none)
+2026-11-28 10:30:17 Tap helper: running through Wireless debugging
+2026-11-28 10:30:17 All folders already in place
+2026-11-28 10:30:18 BIOS looked for in: /storage/ABCD-0001/bios, /storage/emulated/0/Download
+2026-11-28 10:30:18 RetroArch: fetching its files in the background
+2026-11-28 10:30:18 Google's scan of installed apps paused for the installs, as you chose (it's turned back on straight after; safety timer set: on again within 120 minutes at the latest)
+2026-11-28 10:32:34   Downloading Cocoon FE (36/44): 100 of 208 MB (48 %)
+2026-11-28 10:35:35   Downloading Cocoon FE (36/44): 200 of 208 MB (96 %)
+2026-11-28 10:35:44 Installed Cocoon FE beta-3.12 (cocoon-312.apk)
+2026-11-28 10:35:44 Google's scan of installed apps is back on (after the last install)
+2026-11-28 10:35:49 RetroArch: using the card's BIOS folder /storage/ABCD-0001/bios (nothing copied to the handheld)
+2026-11-28 10:35:51 Eden: already has firmware (238 files), left as it is
+2026-11-28 10:35:51 YabaSanshiro: its first start (terms page) comes with the in-app steps, then its BIOS is copied
+2026-11-28 10:35:51 RetroArch: no saved settings on the card yet
+2026-11-28 10:35:51 PPSSPP: no saved settings on the card yet
+2026-11-28 10:35:51 Citra (MMJ): no saved settings on the card yet
+2026-11-28 10:35:51 Azahar: no saved settings on the card yet
+2026-11-28 10:35:51 Flycast: no saved settings on the card yet
+2026-11-28 10:35:51 DuckStation: no saved settings on the card yet
+2026-11-28 10:35:51 ARMSX1: no saved settings on the card yet
+2026-11-28 10:35:51 NetherSX2: no saved settings on the card yet
+2026-11-28 10:35:51 NetherSX2-Turnip Classic 3668: no saved settings on the card yet
+2026-11-28 10:35:51 NetherSX2-Turnip 4248: no saved settings on the card yet
+2026-11-28 10:35:51 ARMSX2: no saved settings on the card yet
+2026-11-28 10:35:51 Dolphin: no saved settings on the card yet
+2026-11-28 10:35:51 Eden: no saved settings on the card yet
+2026-11-28 10:35:51 Vita3K: no saved settings on the card yet
+2026-11-28 10:35:51 Cemu (DS): no saved settings on the card yet
+2026-11-28 10:35:51 aPS3e: no saved settings on the card yet
+2026-11-28 10:35:51 ARMSX3: no saved settings on the card yet
+2026-11-28 10:35:51 Hakux: no saved settings on the card yet
+2026-11-28 10:35:51 X1 Box: no saved settings on the card yet
+2026-11-28 10:35:51 Xendroid: no saved settings on the card yet
+2026-11-28 10:35:51 Gopher64: no saved settings on the card yet
+2026-11-28 10:35:51 ES-DE: no saved settings on the card yet
+2026-11-28 10:35:51 NeoStation: no saved settings on the card yet
+2026-11-28 10:35:51 Cocoon FE: no saved settings on the card yet
+2026-11-28 10:35:51 iiSU: no saved settings on the card yet
+2026-11-28 10:35:54 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-11-28 10:36:05   picked ABCD-0001:Roms/psx
+2026-11-28 10:36:17 DuckStation: renderer Vulkan (read back)
+2026-11-28 10:36:30 DuckStation controls: mapped to Retroid Pocket Controller (games folder: ABCD-0001:Roms/psx)
+2026-11-28 10:36:40   picked ABCD-0001:Roms/Ps2
+2026-11-28 10:36:52 NetherSX2: renderer Vulkan (read back)
+2026-11-28 10:37:04 NetherSX2 controls: mapped to Retroid Pocket Controller (games folder: ABCD-0001:Roms/Ps2)
+2026-11-28 10:37:15   picked ABCD-0001:Roms/Ps2
+2026-11-28 10:37:25 NetherSX2-Turnip 4248: renderer Vulkan (already Vulkan, read back)
+2026-11-28 10:37:37 NetherSX2-Turnip 4248 controls: mapped to Retroid Pocket Controller (games folder: ABCD-0001:Roms/Ps2)
+2026-11-28 10:37:47   picked ABCD-0001:Roms/Ps2
+2026-11-28 10:37:57 NetherSX2-Turnip Classic 3668: renderer Vulkan (already Vulkan, read back)
+2026-11-28 10:38:10 NetherSX2-Turnip Classic 3668 controls: mapped to Retroid Pocket Controller (games folder: ABCD-0001:Roms/Ps2)
+2026-11-28 10:38:19   picked ABCD-0001:Azahar
+2026-11-28 10:38:47   picker: walked again from the top of internal storage ("Disk")
+2026-11-28 10:39:07 ERROR Azahar controls: stopped (couldn't find folder "3ds" on internal storage (it shows "")), set it by hand
+2026-11-28 10:39:07 Vita3K: data folder (saves, firmware, games) moved to /storage/ABCD-0001/Vita3K
+2026-11-28 10:39:10 Turnip: Newest Mr Purple Turnip vturnip_mrpurple_T30-toasted.adpkg ready (turnip_mrpurple_T30-toasted.adpkg.zip in Download)
+2026-11-28 10:39:10 YabaSanshiro 2 Pro: installed; its setup steps are under To do by hand in this version
+2026-11-28 10:39:12 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-11-28 10:43:26 ERROR Cannoli setup: stopped ("^SETTINGS$" didn't appear), set it by hand
+2026-11-28 10:43:26   on screen: (redacted for the sample)
+Without this, Cannoli cannot do anything. | Location | disk | /storage/ABCD-0001/Cannoli/ | CONTINUE | B | QUIT
+2026-11-28 10:43:46 Vita3K firmware: done (firmware installed, data on the card)
+2026-11-28 10:45:10   picked ABCD-0001:Roms/ps3
+2026-11-28 10:45:27 aPS3e: custom driver lines in config.yml (read back)
+2026-11-28 10:45:29 aPS3e firmware: done (PS3 firmware installed; Games folder empty: add PS3 games to /storage/ABCD-0001/Roms/ps3)
+2026-11-28 10:45:30 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+2026-11-28 10:45:30 Tip: Wi-Fi switched band. For setup, connect this handheld to one band only (for example your 5 GHz network's own name), so Wireless debugging stays on
+2026-11-28 10:45:51 ERROR Wireless debugging dropped during ARMSX3 setup: waiting up to 10 minutes for it to come back
+2026-11-28 10:45:51 ERROR Android turned Wireless debugging off: asked for it to be turned on again
+2026-11-28 10:55:51 ERROR Wireless debugging didn't come back within 10 minutes
+2026-11-28 10:55:51 ERROR ARMSX3 setup: stopped (Wireless debugging disconnected), set it by hand
+2026-11-28 10:55:51 ERROR Wireless debugging dropped during Set Up: waiting up to 10 minutes for it to come back
+2026-11-28 10:55:51 ERROR Android turned Wireless debugging off: asked for it to be turned on again
+2026-11-28 11:02:41 Wireless debugging is on again: connecting
+2026-11-28 11:02:52 Wireless debugging is back: carrying on with Set Up
+2026-11-28 11:03:06   picked ABCD-0001:bios
+2026-11-28 11:03:27   picked ABCD-0001:Roms/Ps2
+2026-11-28 11:03:34 ARMSX2: its data is in its own storage on this handheld, not on the card
+2026-11-28 11:03:39 ARMSX2 setup: done (PCSX2-Android.ini in its own folder (Internal); games folder: ABCD-0001:Roms/Ps2)
+2026-11-28 11:03:54   picked ABCD-0001:bios
+2026-11-28 11:04:10   picked ABCD-0001:Roms/psx
+2026-11-28 11:04:14 ARMSX1 setup: done (armsx2-settings.json in its own folder (Internal); games folder: ABCD-0001:Roms/psx)
+2026-11-28 11:04:24   picked ABCD-0001:ES-DE
+2026-11-28 11:04:35   picked ABCD-0001:Roms
+2026-11-28 11:04:49 ES-DE setup: done (settings on the card; its games folder is kept inside the app)
+2026-11-28 11:05:05   picked ABCD-0001:PSP
+2026-11-28 11:05:14 PPSSPP setup: done (data folder on the card)
+2026-11-28 11:05:21   picked ABCD-0001:Roms/Gc
+2026-11-28 11:05:37   picked ABCD-0001:Roms/wii
+2026-11-28 11:05:47 Dolphin setup: done (games folder set)
+2026-11-28 11:05:59   picked ABCD-0001:Roms/Switch
+2026-11-28 11:06:02 Eden: Deep scan ticked in its Add game folder box (read back)
+2026-11-28 11:06:19 Eden: deep_scan=true in config.ini (read back)
+2026-11-28 11:06:23 Eden: its main screen lists games
+2026-11-28 11:06:25 Eden setup: done (games folder: ABCD-0001:Roms/Switch; whether games start can't be checked)
+2026-11-28 11:06:51   picked ABCD-0001:Roms/dreamcast
+2026-11-28 11:07:02 Flycast setup: done (games folder set)
+2026-11-28 11:07:13   picked ABCD-0001:Roms/nds
+2026-11-28 11:07:27   picked ABCD-0001:bios
+2026-11-28 11:07:37 MelonDS setup: done (games folder: ABCD-0001:Roms/nds)
+2026-11-28 11:07:47   picked ABCD-0001:Roms/nds
+2026-11-28 11:08:02   picked ABCD-0001:bios
+2026-11-28 11:08:12 WatermelonDS setup: done (games folder: ABCD-0001:Roms/nds)
+2026-11-28 11:08:36 Xendroid setup: done (can't be checked)
+2026-11-28 11:08:49   picked ABCD-0001:Roms/Xbox
+2026-11-28 11:08:56 hakuX setup: done (games folder: ABCD-0001:Roms/Xbox)
+2026-11-28 11:10:07 X1 Box: MCPX and flash BIOS set (it keeps its own copies)
+2026-11-28 11:10:25   picked ABCD-0001:Roms/Xbox
+2026-11-28 11:10:28 X1 Box: games folder set (Xbox); its Game Library shows
+2026-11-28 11:10:30 X1 Box setup: done (games folder: ABCD-0001:Roms/Xbox; MCPX and flash BIOS copied into X1 Box)
+2026-11-28 11:10:48   picked ABCD-0001:Roms
+2026-11-28 11:10:58   picked ABCD-0001:ES-DE
+2026-11-28 11:11:59 NeoStation setup: done (games folder: ABCD-0001:Roms)
+2026-11-28 11:12:42 RetroHrai setup: done (games folder: ABCD-0001:ROMs)
+2026-11-28 11:12:54 Citra MMJ setup: done (games folder: /storage;/storage/emulated/0/Roms/3ds;)
+2026-11-28 11:13:12   picked ABCD-0001:Roms/wiiu
+2026-11-28 11:13:21 Cemu: <Entry> in settings.xml after Home (read back)
+2026-11-28 11:13:23 Cemu setup: done (games folder and controls set)
+2026-11-28 11:13:25 Got the newest app list: obtainium-emulation-pack-v8.0.1.json
+2026-11-28 11:13:25 Obtainium: downloaded the Emulation Pack's newest release file (69 apps) to Download/obtainium-emulation-pack-v8.0.1.json
+2026-11-28 11:13:50 Obtainium import: done (can't be checked)
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Arcade (FinalBurn Neo) games to /storage/ABCD-0001/Roms/arcade, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Arcade (MAME) games to /storage/ABCD-0001/Roms/mame, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Atomiswave games to /storage/ABCD-0001/Roms/atomiswave, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Neo Geo games to /storage/ABCD-0001/Roms/neogeo, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Nintendo Entertainment System games to /storage/ABCD-0001/Roms/nes, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Nintendo - Game Boy games to /storage/ABCD-0001/Roms/gb, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Nintendo - Game Boy Advance games to /storage/ABCD-0001/Roms/gba, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Nintendo - Game Boy Color games to /storage/ABCD-0001/Roms/gbc, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Nintendo - SNES games to /storage/ABCD-0001/Roms/snes, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add ScummVM games to /storage/ABCD-0001/Roms/scummvm, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Sega CD games to /storage/ABCD-0001/Roms/segacd, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Sega Genesis games to /storage/ABCD-0001/Roms/genesis, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Sega Naomi games to /storage/ABCD-0001/Roms/naomi, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Sony PS Vita games to /storage/ABCD-0001/Roms/psvita, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Sony PlayStation 3 games to /storage/ABCD-0001/Roms/ps3, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add TurboGrafx-16 games to /storage/ABCD-0001/Roms/pcengine, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add TurboGrafx-CD games to /storage/ABCD-0001/Roms/pcenginecd, then run Set Up again
+2026-11-28 11:13:52 Daijisho: Games folder empty: add Windows games to /storage/ABCD-0001/Roms/Pc, then run Set Up again
+2026-11-28 11:14:24 Daijishō: folder 1 of 14 (3DS)
+2026-11-28 11:14:50   folder picker took 24 s for Roms/3ds: one step up, 18 s to get there
+2026-11-28 11:14:50   picked primary:Roms/3ds
+2026-11-28 11:15:01   picked ABCD-0001:Roms/n3ds
+2026-11-28 11:15:04 Daijishō: folder 2 of 14 (DREAMCAST)
+2026-11-28 11:15:11   picked ABCD-0001:Roms/dreamcast
+2026-11-28 11:15:14 Daijishō: folder 3 of 14 (GC)
+2026-11-28 11:15:21   picked ABCD-0001:Roms/Gc
+2026-11-28 11:15:24 Daijishō: folder 4 of 14 (N64)
+2026-11-28 11:15:33   picked ABCD-0001:Roms/n64
+2026-11-28 11:15:36 Daijishō: folder 5 of 14 (NDS)
+2026-11-28 11:15:44   picked ABCD-0001:Roms/nds
+2026-11-28 11:15:48 Daijishō: folder 6 of 14 (PS2)
+2026-11-28 11:15:57   picked ABCD-0001:Roms/Ps2
+2026-11-28 11:16:00 Daijishō: folder 7 of 14 (PSP)
+2026-11-28 11:16:11   picked ABCD-0001:Roms/psp
+2026-11-28 11:16:14 Daijishō: folder 8 of 14 (PSX)
+2026-11-28 11:16:24   picked ABCD-0001:Roms/psx
+2026-11-28 11:16:27 Daijishō: folder 9 of 14 (SATURN)
+2026-11-28 11:16:38   picked ABCD-0001:Roms/saturn
+2026-11-28 11:16:41 Daijishō: folder 10 of 14 (SWITCH)
+2026-11-28 11:16:53   picked ABCD-0001:Roms/Switch
+2026-11-28 11:17:02   picked primary:Roms/Switch
+2026-11-28 11:17:06 Daijishō: folder 11 of 14 (WII)
+2026-11-28 11:17:20   picked ABCD-0001:Roms/wii
+2026-11-28 11:17:23 Daijishō: folder 12 of 14 (WIIU)
+2026-11-28 11:17:37   picked ABCD-0001:Roms/wiiu
+2026-11-28 11:17:40 Daijishō: folder 13 of 14 (XBOX)
+2026-11-28 11:17:54   picked ABCD-0001:Roms/Xbox
+2026-11-28 11:17:58 Daijishō: folder 14 of 14 (XBOX360)
+2026-11-28 11:18:11   picked ABCD-0001:Roms/Xbox360
+2026-11-28 11:18:19 Daijisho setup: done (15 system folder(s) added)
+2026-11-28 11:19:14   picked ABCD-0001:Cocoon
+2026-11-28 11:19:59   picked ABCD-0001:Roms
+2026-11-28 11:20:45 Cocoon FE setup: done (15 games in its library)
+2026-11-28 11:20:49 iiSU page: Welcome to iiSU
+2026-11-28 11:20:54 iiSU page: 2\.1 WiiSU mode
+2026-11-28 11:20:58 iiSU page: Choose how iiSU looks
+2026-11-28 11:21:02 iiSU page: Exploration Style
+2026-11-28 11:21:06 iiSU page: Asset Storage
+2026-11-28 11:21:13 iiSU page: Preparing Assets
+2026-11-28 11:21:16 iiSU: indexing finished after 3 s (LB / LT, RB / RT, 0 / 0 console groups)
+2026-11-28 11:21:20 iiSU page: Optional Setup
+2026-11-28 11:21:26 iiSU All Set page: LB / LT | Back | 10 All Set | RB / RT | Enter iiSU | A | Select | 10 | All Set | Home style | Standard | System theme | Library | 0 consoles | No ROM folder selected | Quick access | 0 | Selected home page apps | RetroAchievements | Skipped | No RA hashes yet | Scraper services | 0 | Connected accounts
+2026-11-28 11:21:27 ERROR iiSU setup: stopped (iiSU found 0 consoles in its games folder (Roms). Open iiSU and check its games folder, then run Set Up again), set it by hand
+2026-11-28 11:21:27   on screen: (redacted for the sample)
+2026-11-28 11:21:59 ES-DE theme: Art Book Next downloaded from github.com/anthonycaccese/art-book-next-es-de into /storage/emulated/0/Android/data/org.es_de.frontend/files/themes/art-book-next-es-de
+2026-11-28 11:21:59 ES-DE theme: ES-DE set to Art Book Next (ThemeVariant gamelist-list-metadata-cover, ThemeColorScheme dark-screenshots, ThemeAspectRatio automatic, ThemeFontSize medium, ThemeTransitions automatic, ThemeLanguage none)
+2026-11-28 11:22:00 ES-DE alternative emulator: xbox360: X360 Mobile isn't installed
+2026-11-28 11:22:00 ES-DE alternative emulators: switch Eden (Standalone) (read back), xbox hakuX (Standalone) (read back)
+2026-11-28 11:22:00 Dolphin: on-screen touch controls turned off (the handheld's buttons are mapped)
+2026-11-28 11:22:00 Dolphin: video backend set to Vulkan
+2026-11-28 11:22:00 Dolphin: Dolphin.ini [Android] ShowInputOverlay = False, [Core] GFXBackend = Vulkan (read back)
+2026-11-28 11:22:04 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-11-28 11:22:18 DuckStation covers: done
+2026-11-28 11:22:32 NetherSX2 covers: done
+2026-11-28 11:22:45 NetherSX2-Turnip Classic 3668 covers: done
+2026-11-28 11:22:59 NetherSX2-Turnip 4248 covers: done
+2026-11-28 11:23:02 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-11-28 11:23:05 Eden: GPU driver turnip_mrpurple_T30-toasted.adpkg.zip set in config.ini (read back)
+2026-11-28 11:23:11 Eden Turnip: done
+2026-11-28 11:23:11 Azahar Turnip: skipped (Azahar isn't set up yet: couldn't find folder "3ds" on internal storage (it shows ""))
+2026-11-28 11:23:33 Dolphin Turnip: done
+2026-11-28 11:23:33 Flycast: renderer Vulkan (pvr.rend = 4, read back)
+2026-11-28 11:23:34 RetroArch: using controller profile Retroid_Pocket_5.cfg for hotkeys
+2026-11-28 11:23:34 RetroArch: its per-core settings were already in place
+2026-11-28 11:23:34 RetroArch: kept your existing saves folder /storage/emulated/0/RetroArch/saves (28 file(s))
+2026-11-28 11:23:34 RetroArch: kept your existing save states folder /storage/emulated/0/RetroArch/states (1 file(s))
+2026-11-28 11:23:34 RetroArch: set 30 setting(s) in retroarch.cfg (old copy in retroarch)
+2026-11-28 11:23:41 RetroArch folder allowed: Set Up can now install cores
+2026-11-28 11:23:42 RetroArch cores: 21 wanted (the guide's 21)
+2026-11-28 11:23:49 RetroArch: installed core fbneo
+2026-11-28 11:23:49 RetroArch: installed core mame2003_plus
+2026-11-28 11:23:49 RetroArch: installed core puae
+2026-11-28 11:23:49 RetroArch: installed core dosbox_pure
+2026-11-28 11:23:49 RetroArch: installed core mednafen_pce
+2026-11-28 11:23:49 RetroArch: installed core gambatte
+2026-11-28 11:23:49 RetroArch: installed core mgba
+2026-11-28 11:23:49 RetroArch: installed core mednafen_vb
+2026-11-28 11:23:49 RetroArch: installed core melonds
+2026-11-28 11:23:49 RetroArch: installed core nestopia
+2026-11-28 11:23:49 RetroArch: installed core snes9x
+2026-11-28 11:23:49 RetroArch: installed core parallel_n64
+2026-11-28 11:23:49 RetroArch: installed core mupen64plus_next_gles3
+2026-11-28 11:23:52 RetroArch: installed core scummvm
+2026-11-28 11:23:52 RetroArch: installed core genesis_plus_gx
+2026-11-28 11:23:52 RetroArch: installed core picodrive
+2026-11-28 11:23:52 RetroArch: installed core mednafen_saturn
+2026-11-28 11:23:52 RetroArch: installed core yabasanshiro
+2026-11-28 11:23:52 RetroArch: installed core flycast
+2026-11-28 11:23:52 RetroArch: installed core mednafen_psx_hw
+2026-11-28 11:23:52 RetroArch: installed core swanstation
+2026-11-28 11:23:52 RetroArch cores: 0 updated
+2026-11-28 11:23:53 Still to do by hand:
+2026-11-28 11:23:53   - Azahar: Only if the tap helper was off: open Azahar, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications.
+2026-11-28 11:23:53   - ARMSX3: Point ARMSX3 at the PS3 firmware: open ARMSX3, choose Install firmware, and pick /storage/ABCD-0001/bios/PS3UPDAT.PUP.
+2026-11-28 11:23:53   - Gopher64: Open Gopher64 > Open ROM > pick a game from your n64 folder.
+2026-11-28 11:23:53   - YabaSanshiro 2 Pro: This is a paid app. Open it. If Google Play asks you to buy it, sign in with the account that owns it, or buy it.
+2026-11-28 11:23:53   - YabaSanshiro 2 Pro: Then choose your saturn games folder. Your Saturn BIOS is already in your bios folder.
+2026-11-28 11:23:53   - Play!: Open Play!. Menu > Add Folder > your ps2 folder > Use this folder > Allow.
+2026-11-28 11:23:53   - ScummVM: Open ScummVM. OK. Add Game > double-tap '<Add a new folder>' > your scummvm folder > Use this folder > Allow > Choose.
+2026-11-28 11:23:53   - PICO-8: PICO-8 needs your own PICO-8 Raspberry Pi zip. Open the app, press Grant, then pick your pico-8 zip.
+2026-11-28 11:23:53   - RPCSX: Installed. Open it and follow its own first-run pages.
+2026-11-28 11:23:53   - Starboard: Installed. Open it and follow its own first-run pages.
+2026-11-28 11:23:53   - Argosy: Installed. Open it and follow its own first-run pages.
+2026-11-28 11:23:53   - Console Launcher: Open Console Launcher > Start > Not right now > Skip > Continue > Next > Next > Add game folder > Choose folder > your games folder. Skip the sign-in pages.
+2026-11-28 11:23:53   - Pegasus: Open Pegasus and allow file access. Add your games folders in its settings.
+2026-11-28 11:23:53   - Azahar: Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay.
+2026-11-28 11:23:53   - ARMSX3: Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes).
+2026-11-28 11:23:53   - Xendroid: Set game folder > your storage > ROMs > xbox360 > Use this folder.
+2026-11-28 11:23:53   - ES-DE: Theme: menu > UI Settings > Theme downloader.
+2026-11-28 11:23:53   - iiSU: Open iiSU. Press R1 to move on. On Games Folder press A and choose your games folder (the one whose system folders hold the games). Wait for 'Indexing finished', then R1 to the end.
+2026-11-28 11:23:53   - Cannoli: Copy the games you want into Cannoli/Roms yourself.
+2026-11-28 11:23:53   - Dolphin for Handheld: Press +, choose your gc folder, Use this folder, Allow.
+2026-11-28 11:23:53   - RetroAchievements: Sign in once on RGF Setup's RetroAchievements card, then run Set Up again; it signs in RetroArch, DuckStation, PPSSPP, PPSSPP Gold, Dolphin, Flycast, ARMSX2, ARMSX1, ARMSX3, MelonDS, WatermelonDS
+2026-11-28 11:23:53   - GameNative (Steam): Sign in yourself (the app never types that password)
+2026-11-28 11:23:53 Update to default settings (you said yes before Start): Redream, Dolphin for Handheld, YabaSanshiro 2 Pro
+2026-11-28 11:23:53 Redream: open it once, then run this again
+2026-11-28 11:23:54 Dolphin for Handheld: games folders already listed; GameCube pad 1 mapped to Retroid Pocket Controller; usage statistics off
+2026-11-28 11:23:54 YabaSanshiro 2 Pro: open it once (press START on its first page), then run Set Up again
+2026-11-28 11:23:54 RGF Setup is in front
+2026-11-28 11:23:54 What this run did:
+2026-11-28 11:23:54   done: aPS3e, install (already installed)
+2026-11-28 11:23:54   done: ARMSX1, install (already installed)
+2026-11-28 11:23:54   done: ARMSX2, install (already installed)
+2026-11-28 11:23:54   done: ARMSX3, install (already installed)
+2026-11-28 11:23:54   done: Azahar, install (already installed)
+2026-11-28 11:23:54   done: Cemu (DS), install (already installed)
+2026-11-28 11:23:54   done: Citra (MMJ), install (already installed)
+2026-11-28 11:23:54   done: Dolphin, install (already installed)
+2026-11-28 11:23:54   done: Dolphin for Handheld, install (already installed)
+2026-11-28 11:23:54   done: DuckStation, install (already installed)
+2026-11-28 11:23:54   done: Eden, install (already installed)
+2026-11-28 11:23:54   done: Flycast, install (already installed)
+2026-11-28 11:23:54   done: Gopher64, install (already installed)
+2026-11-28 11:23:54   done: Hakux, install (already installed)
+2026-11-28 11:23:54   done: MelonDS, install (already installed)
+2026-11-28 11:23:54   done: NetherSX2, install (already installed)
+2026-11-28 11:23:54   done: NetherSX2-Turnip 4248, install (already installed)
+2026-11-28 11:23:54   done: NetherSX2-Turnip Classic 3668, install (already installed)
+2026-11-28 11:23:54   done: PICO-8, install (already installed)
+2026-11-28 11:23:54   done: Play!, install (already installed)
+2026-11-28 11:23:54   done: PPSSPP, install (already installed)
+2026-11-28 11:23:54   done: Redream Premium, install (already installed)
+2026-11-28 11:23:54   done: RetroArch, install (already installed)
+2026-11-28 11:23:54   done: RPCSX, install (already installed)
+2026-11-28 11:23:54   done: ScummVM, install (already installed)
+2026-11-28 11:23:54   done: Starboard, install (already installed)
+2026-11-28 11:23:54   done: Vita3K, install (already installed)
+2026-11-28 11:23:54   done: WatermelonDS, install (already installed)
+2026-11-28 11:23:54   done: X1 Box, install (already installed)
+2026-11-28 11:23:54   done: Xendroid, install (already installed)
+2026-11-28 11:23:54   done: YabaSanshiro 2 Pro, install (already installed)
+2026-11-28 11:23:54   done: Argosy, install (already installed)
+2026-11-28 11:23:54   done: Cannoli, install (already installed)
+2026-11-28 11:23:54   done: Cocoon FE, install (beta-3.12)
+2026-11-28 11:23:54   done: Console Launcher, install (already installed)
+2026-11-28 11:23:54   done: Daijishō, install (already installed)
+2026-11-28 11:23:54   done: ES-DE, install (already installed)
+2026-11-28 11:23:54   done: iiSU, install (already installed)
+2026-11-28 11:23:54   done: NeoStation, install (already installed)
+2026-11-28 11:23:54   done: Pegasus, install (already installed)
+2026-11-28 11:23:54   done: RetroHrai, install (already installed)
+2026-11-28 11:23:54   done: Obtainium, install (already installed)
+2026-11-28 11:23:54   done: Cemu, controls (already there)
+2026-11-28 11:23:54   done: Dolphin, controls (already mapped)
+2026-11-28 11:23:54   done: ES-DE theme, theme (Art Book Next)
+2026-11-28 11:23:54   done: ES-DE, alternative emulators (switch Eden (Standalone) (read back); xbox hakuX (Standalone) (read back); xbox360: X360 Mobile isn't installed)
+2026-11-28 11:23:54   done: DuckStation, covers
+2026-11-28 11:23:54   done: NetherSX2, covers
+2026-11-28 11:23:54   done: NetherSX2-Turnip Classic 3668, covers
+2026-11-28 11:23:54   done: NetherSX2-Turnip 4248, covers
+2026-11-28 11:23:54   done: Eden, Turnip (Eden: GPU driver turnip_mrpurple_T30-toasted.adpkg.zip set in config.ini (read back))
+2026-11-28 11:23:54   done: Dolphin, Turnip
+2026-11-28 11:23:54   done: Flycast, renderer (Vulkan (read back))
+2026-11-28 11:23:54   done: RetroArch, RetroArch packs (0 updated, 30 setting(s))
+2026-11-28 11:23:54   done: RetroArch, cores (21 installed, 0 updated, 0 already there, 0 failed)
+2026-11-28 11:23:54   done: Dolphin for Handheld, default settings (games folders already listed; GameCube pad 1 mapped to Retroid Pocket Controller; usage statistics off)
+2026-11-28 11:23:54   checked: DuckStation, controls (games folder: ABCD-0001:Roms/psx; DuckStation: renderer Vulkan (read back))
+2026-11-28 11:23:54   checked: NetherSX2, controls (games folder: ABCD-0001:Roms/Ps2; NetherSX2: renderer Vulkan (read back))
+2026-11-28 11:23:54   checked: NetherSX2-Turnip 4248, controls (games folder: ABCD-0001:Roms/Ps2; NetherSX2-Turnip 4248: renderer Vulkan (already Vulkan, read back))
+2026-11-28 11:23:54   checked: NetherSX2-Turnip Classic 3668, controls (games folder: ABCD-0001:Roms/Ps2; NetherSX2-Turnip Classic 3668: renderer Vulkan (already Vulkan, read back))
+2026-11-28 11:23:54   checked: Vita3K, setup (firmware installed, data on the card)
+2026-11-28 11:23:54   checked: aPS3e, setup (PS3 firmware installed; Games folder empty: add PS3 games to /storage/ABCD-0001/Roms/ps3; aPS3e: custom driver lines in config.yml (read back))
+2026-11-28 11:23:54   checked: ARMSX2, setup (PCSX2-Android.ini in its own folder (Internal); games folder: ABCD-0001:Roms/Ps2; ARMSX2: its data is in its own storage on this handheld, not on the card)
+2026-11-28 11:23:54   checked: ARMSX1, setup (armsx2-settings.json in its own folder (Internal); games folder: ABCD-0001:Roms/psx)
+2026-11-28 11:23:54   checked: PPSSPP, setup (data folder on the card)
+2026-11-28 11:23:54   checked: Dolphin, setup (games folder set)
+2026-11-28 11:23:54   checked: Flycast, setup (games folder set)
+2026-11-28 11:23:54   checked: MelonDS, setup (games folder: ABCD-0001:Roms/nds)
+2026-11-28 11:23:54   checked: WatermelonDS, setup (games folder: ABCD-0001:Roms/nds)
+2026-11-28 11:23:54   checked: Hakux, setup (games folder: ABCD-0001:Roms/Xbox)
+2026-11-28 11:23:54   checked: X1 Box, setup (games folder: ABCD-0001:Roms/Xbox; MCPX and flash BIOS copied into X1 Box; X1 Box: MCPX and flash BIOS set (it keeps its own copies); X1 Box: games folder set (Xbox); its Game Library shows)
+2026-11-28 11:23:54   checked: NeoStation, setup (games folder: ABCD-0001:Roms)
+2026-11-28 11:23:54   checked: RetroHrai, setup (games folder: ABCD-0001:ROMs)
+2026-11-28 11:23:54   checked: Citra (MMJ), setup (games folder: /storage;/storage/emulated/0/Roms/3ds;)
+2026-11-28 11:23:54   checked: Cemu (DS), setup (games folder and controls set; Cemu: <Entry> in settings.xml after Home (read back))
+2026-11-28 11:23:54   checked: Daijishō, setup (15 system folder(s) added; Daijisho: Games folder empty: add Arcade (FinalBurn Neo) games to /storage/ABCD-0001/Roms/arcade, then run Set Up again; Daijisho: Games folder empty: add Arcade (MAME) games to /storage/ABCD-0001/Roms/mame, then run Set Up again; Daijisho: Games folder empty: add Atomiswave games to /storage/ABCD-0001/Roms/atomiswave, then run Set Up again; Daijisho: Games folder empty: add Neo Geo games to /storage/ABCD-0001/Roms/neogeo, then run Set Up again; Daijisho: Games folder empty: add Nintendo Entertainment System games to /storage/ABCD-0001/Roms/nes, then run Set Up again; Daijisho: Games folder empty: add Nintendo - Game Boy games to /storage/ABCD-0001/Roms/gb, then run Set Up again; Daijisho: Games folder empty: add Nintendo - Game Boy Advance games to /storage/ABCD-0001/Roms/gba, then run Set Up again; Daijisho: Games folder empty: add Nintendo - Game Boy Color games to /storage/ABCD-0001/Roms/gbc, then run Set Up again; Daijisho: Games folder empty: add Nintendo - SNES games to /storage/ABCD-0001/Roms/snes, then run Set Up again; Daijisho: Games folder empty: add ScummVM games to /storage/ABCD-0001/Roms/scummvm, then run Set Up again; Daijisho: Games folder empty: add Sega CD games to /storage/ABCD-0001/Roms/segacd, then run Set Up again; Daijisho: Games folder empty: add Sega Genesis games to /storage/ABCD-0001/Roms/genesis, then run Set Up again; Daijisho: Games folder empty: add Sega Naomi games to /storage/ABCD-0001/Roms/naomi, then run Set Up again; Daijisho: Games folder empty: add Sony PS Vita games to /storage/ABCD-0001/Roms/psvita, then run Set Up again; Daijisho: Games folder empty: add Sony PlayStation 3 games to /storage/ABCD-0001/Roms/ps3, then run Set Up again; Daijisho: Games folder empty: add TurboGrafx-16 games to /storage/ABCD-0001/Roms/pcengine, then run Set Up again; Daijisho: Games folder empty: add TurboGrafx-CD games to /storage/ABCD-0001/Roms/pcenginecd, then run Set Up again; Daijisho: Games folder empty: add Windows games to /storage/ABCD-0001/Roms/Pc, then run Set Up again)
+2026-11-28 11:23:54   checked: Cocoon FE, setup (15 games in its library)
+2026-11-28 11:23:54   checked: RetroArch, check (folders set, 21 core(s) installed)
+2026-11-28 11:23:54   skipped: Azahar, Turnip (skipped (Azahar isn't set up yet: couldn't find folder "3ds" on internal storage (it shows "")))
+2026-11-28 11:23:54   skipped: YabaSanshiro 2 Pro, default settings (open it once (press START on its first page), then run Set Up again)
+2026-11-28 11:23:54   left alone: GameNative, app (not ticked for this run)
+2026-11-28 11:23:54   left alone: Mupen64Plus FZ Pro, app (you already had it)
+2026-11-28 11:23:54   left alone: PPSSPP Gold, app (you already had it)
+2026-11-28 11:23:54 ERROR   failed: Azahar, controls (couldn't find folder "3ds" on internal storage (it shows ""))
+2026-11-28 11:23:54 ERROR   failed: Cannoli, setup ("^SETTINGS$" didn't appear)
+2026-11-28 11:23:54 ERROR   failed: ARMSX3, setup (Wireless debugging disconnected)
+2026-11-28 11:23:54 ERROR   failed: iiSU, setup (iiSU found 0 consoles in its games folder (Roms). Open iiSU and check its games folder, then run Set Up again)
+2026-11-28 11:23:54   not checked: ES-DE, setup (settings on the card; its games folder is kept inside the app)
+2026-11-28 11:23:54   not checked: Eden, setup (games folder: ABCD-0001:Roms/Switch; whether games start can't be checked; Eden: Deep scan ticked in its Add game folder box (read back); Eden: deep_scan=true in config.ini (read back); Eden: its main screen lists games)
+2026-11-28 11:23:54   not checked: Xendroid, setup (can't be checked)
+2026-11-28 11:23:54   not checked: Obtainium, setup (can't be checked)
+2026-11-28 11:23:54 ERROR === SET UP STOPPED: the connection to this handheld dropped part-way, so some steps may have been missed. Continue does what is left ===

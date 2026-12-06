@@ -1,0 +1,2118 @@
+{
+ "_about": "Handhelds for tools/triage/triage.js --device. \"owned\" = devices we have (LESSONS_LEARNED.md section 2 and real log headers). \"known\" = catalog rows we do not own: unproven. No serials, addresses or account names belong in this file.",
+ "_sources": "LESSONS_LEARNED.md section 2; REMOTE_TRIAGE_TOOLKIT.md section 3.1; data/Controllers.kt MODELS; data/DeviceInfo.kt CHIPS; handheld-controls.json; retrocatalog-*.tsv (2 Dec 2026)",
+ "notOwned": "Anything on Android 10 or 11, any 640x480 or portrait screen, any Unisoc T820, any Dimensity other than the RG557's, any PowerVR, AYANEO's own models, Anbernic RG 406/476/477/556/Cube, Retroid Pocket 4/5/Mini (first one), any device set to a language other than English.",
+ "noMatchAdvice": "No handheld of ours stands in (Android 10/11, 640x480 or smaller, portrait, PowerVR, a language other than English): use the PC emulator at the user's resolution, density and font scale for RGF's own pages (wm size, wm density). It cannot run most emulators, so it only reproduces RGF's UI and picker behaviour. Say so in the reply.",
+ "owned": [
+  {
+   "name": "Retroid Pocket 6",
+   "models": [
+    "Retroid Pocket 6",
+    "Retroid_Pocket_6"
+   ],
+   "maker": "Retroid (reports \"Moorechip\")",
+   "os": "Stock Retroid",
+   "android": 13,
+   "sdk": 33,
+   "screen": "1920x1080",
+   "dpi": 369,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Snapdragon 8 Gen 2",
+   "gpu": "Adreno 740",
+   "gpuFamily": "adreno",
+   "board": "kalama",
+   "ramGb": 7,
+   "sticks": true,
+   "pad": "Retroid Pocket Controller",
+   "storage": "Card Roms + bios (card label \"disk\"); also internal Roms/3ds",
+   "standsFor": "Stock Retroid, card layout, games on both storages, low free memory (7 GB reported)",
+   "traps": [
+    "Low memory: Android killed RGF with DuckStation in front (LESSONS 6 G9)",
+    "Games on both storages: per-system storage answers can go stale (LESSONS 12 P7)",
+    "PC-side uiautomator returns \"null root node\" on stock Retroid; recents swipe force-stops apps (LESSONS 5)",
+    "Card is labelled \"disk\" in the picker (LESSONS 12 P1)"
+   ],
+   "lessons": [
+    "5 Stock Retroid",
+    "6 G9",
+    "12 P1, P7"
+   ]
+  },
+  {
+   "name": "Retroid Pocket Flip 2",
+   "models": [
+    "Retroid Pocket Flip2",
+    "Retroid Pocket Flip 2"
+   ],
+   "maker": "Retroid (reports \"Moorechip\")",
+   "os": "Stock Retroid",
+   "android": 13,
+   "sdk": 33,
+   "screen": "1920x1080",
+   "dpi": 360,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "gpuFamily": "adreno",
+   "board": "kona",
+   "ramGb": 7.5,
+   "sticks": true,
+   "pad": "Xbox Wireless Controller",
+   "storage": "Games on internal ROMs; BIOS on a second volume labelled \"disk\"",
+   "standsFor": "Games internal + BIOS elsewhere",
+   "traps": [
+    "Decide the picker root by where the games are, not by whether a second volume exists (LESSONS 12 P5)",
+    "Pad name is \"Xbox Wireless Controller\" (LESSONS 8 C4)",
+    "Retroid game assistant; PC uiautomator unreliable (LESSONS 5, 9)"
+   ],
+   "lessons": [
+    "5 Stock Retroid",
+    "12 P5",
+    "8 C4"
+   ]
+  },
+  {
+   "name": "Retroid Pocket Mini V2",
+   "models": [
+    "Retroid Pocket Mini V2",
+    "Retroid_Pocket_Mini_V2"
+   ],
+   "maker": "Retroid (reports \"Moorechip\")",
+   "os": "Stock Retroid",
+   "android": 13,
+   "sdk": 33,
+   "screen": "not recorded",
+   "dpi": null,
+   "font": null,
+   "secondScreen": null,
+   "chip": "Snapdragon 865",
+   "gpu": "not recorded",
+   "gpuFamily": "adreno",
+   "board": "kona",
+   "ramGb": null,
+   "sticks": true,
+   "pad": "not recorded",
+   "storage": "card",
+   "standsFor": "No \"Allow restricted settings\" menu",
+   "traps": [
+    "Firmware has no \"Allow restricted settings\" menu: the accessibility helper cannot be switched on, use Wireless debugging (LESSONS 4 A5)"
+   ],
+   "lessons": [
+    "4 A5",
+    "5 Stock Retroid"
+   ]
+  },
+  {
+   "name": "Retroid Pocket Duo",
+   "models": [
+    "Retroid Pocket Duo",
+    "Retroid_Pocket_Duo"
+   ],
+   "maker": "Retroid (reports \"Moorechip\")",
+   "os": "Stock Retroid",
+   "android": 16,
+   "sdk": 36,
+   "screen": "1920x1080",
+   "dpi": 369,
+   "font": 1,
+   "secondScreen": "1280x960 (display id 2)",
+   "chip": "Snapdragon 7-class (CQ7790S)",
+   "gpu": "Adreno 722",
+   "gpuFamily": "adreno",
+   "board": "sun",
+   "ramGb": 7.2,
+   "sticks": true,
+   "pad": "not recorded",
+   "storage": "Internal ROMs; card labelled \"128 GB\"",
+   "standsFor": "Two screens, Android 16, odd Adreno",
+   "traps": [
+    "Board \"sun\" is also the 8 Elite's board name: the chip is far weaker (LESSONS 6 G2)",
+    "Display ids are 0 and 2; two mCurrentFocus lines (LESSONS 7 D1, D3)",
+    "RGF on the second screen = wrong sizes (LESSONS 7 D4)",
+    "Adreno 722 takes \"Turnip Duo\", not the default Turnip (LESSONS 6 G5)",
+    "Lists report \"end\" too early (Dolphin \"GPU Driver\") (LESSONS 3 S7)",
+    "Android 16: UiAutomation needs a main looper (LESSONS 4 A9)",
+    "com.retroidpocket.dualscreen.assistant sits on screen 2 (LESSONS 5)",
+    "Some handhelds drop app logcat lines below error level (TOOLKIT 1.1)"
+   ],
+   "lessons": [
+    "7 (all)",
+    "6 G2, G5",
+    "4 A9"
+   ]
+  },
+  {
+   "name": "Retroid Pocket Classic",
+   "models": [
+    "Retroid Pocket Classic"
+   ],
+   "maker": "Retroid (reports \"Moorechip\")",
+   "os": "Stock Retroid",
+   "android": 14,
+   "sdk": 34,
+   "screen": "1240x1080",
+   "dpi": 320,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Snapdragon G1 Gen 2",
+   "gpu": "not recorded",
+   "gpuFamily": "adreno",
+   "board": "parrot",
+   "ramGb": 5.4,
+   "sticks": false,
+   "pad": "not recorded",
+   "storage": "No card: internal only",
+   "standsFor": "D-pad only, no card, unusual shape, Android 14",
+   "traps": [
+    "Android 14 stale Compose lists (Xendroid) (LESSONS 4 A7)",
+    "A press can be swallowed on Android 14 (LESSONS 12 P11)",
+    "D-pad only: D-pad doubling is not done for Azahar, Citra, Flycast, Eden (LESSONS 8 C10)",
+    "PICO-8's position press is unproven off 16:9 (LESSONS 3 S2)",
+    "Under 7.5 GB: tier capped at 3 (LESSONS 6 G1)"
+   ],
+   "lessons": [
+    "4 A7",
+    "8 C3, C10",
+    "3 S2"
+   ]
+  },
+  {
+   "name": "AYN Thor",
+   "models": [
+    "AYN Thor",
+    "Thor"
+   ],
+   "maker": "AYN",
+   "os": "AYN stock",
+   "android": 13,
+   "sdk": 33,
+   "screen": "1920x1080",
+   "dpi": 369,
+   "font": 1,
+   "secondScreen": "1240x1080 (display id 4)",
+   "chip": "Snapdragon 8 Gen 2",
+   "gpu": "Adreno 740",
+   "gpuFamily": "adreno",
+   "board": "kalama",
+   "ramGb": 14.9,
+   "sticks": true,
+   "pad": "not recorded",
+   "storage": "Card with nested Roms/roms (label \"Samsung SD card\"); internal ROMs too",
+   "standsFor": "Two screens, nested folders, games on both storages",
+   "traps": [
+    "Nested Roms/roms: top-level system folders are empty placeholders (LESSONS 12 P6)",
+    "Second screen is display 4; dumps have portrait bounds (LESSONS 7 D1; 3 S12)",
+    "uiautomator returns null root (LESSONS 5 AYN)",
+    "31 GB of installed games were lost here by an uninstall: measure Android/data first (LESSONS 14 rule 6)"
+   ],
+   "lessons": [
+    "7 (all)",
+    "12 P6, P7",
+    "5 AYN"
+   ]
+  },
+  {
+   "name": "AYN Odin 2 Portal",
+   "models": [
+    "Odin2 Portal",
+    "Odin 2 Portal"
+   ],
+   "maker": "AYN",
+   "os": "AYN stock (AOSP-like Settings)",
+   "android": 13,
+   "sdk": 33,
+   "screen": "1920x1080",
+   "dpi": 369,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Snapdragon 8 Gen 2",
+   "gpu": "Adreno 740",
+   "gpuFamily": "adreno",
+   "board": "kalama",
+   "ramGb": 14.9,
+   "sticks": true,
+   "pad": "not recorded",
+   "storage": "card",
+   "standsFor": "AYN stock, AOSP Settings routes",
+   "traps": [
+    "\"Open Wireless debugging\" has no fixed route on AOSP 13; not re-proven here (LESSONS 4 A11)",
+    "Odin launcher drops new icons when the home screen has one page (LESSONS 5 AYN)"
+   ],
+   "lessons": [
+    "4 A11",
+    "5 AYN, AOSP-like Settings"
+   ]
+  },
+  {
+   "name": "AYN Odin 3 Portal",
+   "models": [
+    "Odin3 Portal",
+    "Odin 3 Portal"
+   ],
+   "maker": "AYN",
+   "os": "AYN stock",
+   "android": 15,
+   "sdk": 35,
+   "screen": "1920x1080",
+   "dpi": 369,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Snapdragon 8 Elite",
+   "gpu": "not recorded (Adreno)",
+   "gpuFamily": "adreno",
+   "board": "sun",
+   "ramGb": 14.8,
+   "sticks": true,
+   "pad": "Xbox Wireless Controller",
+   "storage": "Card with nested Roms/roms",
+   "standsFor": "Android 15, game assistant overlay, newest app versions",
+   "traps": [
+    "com.odin.gameassistant overlay takes focus: \"no longer in front\" (PPSSPP), \"it didn't open\" (Flycast); fixed for short overlays in 74f (LESSONS 9)",
+    "ARMSX2 3.0 keeps PCSX2-Android.ini mode 600 (LESSONS 4 A4)",
+    "Files pushed by the shell are shell-owned: the app cannot read them until made readable (LESSONS 4 A3)",
+    "Keyboard covers \"Sign in\" in landscape (LESSONS 3 S9)",
+    "Model string is \"Odin3 Portal\""
+   ],
+   "lessons": [
+    "9",
+    "4 A3, A4",
+    "3 S9"
+   ]
+  },
+  {
+   "name": "Anbernic RG557",
+   "models": [
+    "RG557",
+    "RG 557"
+   ],
+   "maker": "Anbernic",
+   "os": "Anbernic stock",
+   "android": 14,
+   "sdk": 34,
+   "screen": "1920x1080",
+   "dpi": 380,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Dimensity 8300",
+   "gpu": "Mali",
+   "gpuFamily": "mali",
+   "board": "k6897v1_64",
+   "ramGb": 11.5,
+   "sticks": true,
+   "pad": "not recorded",
+   "storage": "No card: everything internal (internal label \"RG557\")",
+   "standsFor": "Mali, MediaTek, no card, Anbernic built-in apps with locked settings, Android 14",
+   "traps": [
+    "Built-in RetroArch and Dolphin under /product have locked settings: \"set them by hand\", not a failure (LESSONS 5 Anbernic)",
+    "No Turnip on Mali (LESSONS 6 G4)",
+    "Powers off after 30 idle minutes",
+    "Android 14 stale Compose lists; RGF frozen without the foreground service (LESSONS 4 A7, A12)",
+    "Built-in paid PPSSPP; Anbernic's Citra MMJ opens Android's picker"
+   ],
+   "lessons": [
+    "5 Anbernic",
+    "6 G4",
+    "4 A7, A12"
+   ]
+  },
+  {
+   "name": "Anbernic RG Rotate",
+   "models": [
+    "RG Rotate"
+   ],
+   "maker": "Anbernic",
+   "os": "Anbernic stock",
+   "android": 12,
+   "sdk": 31,
+   "screen": "720x720",
+   "dpi": 240,
+   "font": 1,
+   "secondScreen": null,
+   "chip": "Unisoc T618",
+   "gpu": "Mali",
+   "gpuFamily": "mali",
+   "board": "ums512_1h10",
+   "ramGb": 2.5,
+   "sticks": false,
+   "pad": "not recorded",
+   "storage": "Card ROMs, ROMs/bios (card label \"SanDisk SD card\")",
+   "standsFor": "Square small screen, Android 12, Unisoc, very low RAM, D-pad only",
+   "traps": [
+    "Rows below the fold at 720 px; the picker's card root is a 2-column grid (LESSONS 3 S4, S11)",
+    "Android 12 stale reads without clearCache (ES-DE pressed \"Begin setup\" 4 times) (LESSONS 4 A8)",
+    "APKs that need a newer Android: Gopher64, PPSSPP Gold (LESSONS 4 A17)",
+    "Slow full card: storage walks caused \"No SD card found\" (LESSONS 4 A18)",
+    "Breadcrumb pressed instead of the drawer row (Cocoon) (LESSONS 12 P3)"
+   ],
+   "lessons": [
+    "3 S4, S10, S11",
+    "4 A8, A17, A18"
+   ]
+  },
+  {
+   "name": "Konkr Pocket Block",
+   "models": [
+    "Pocket Block",
+    "Pocket BLOCK",
+    "Konkr Pocket Block"
+   ],
+   "maker": "Konkr / AYANEO",
+   "os": "Konkr stock",
+   "android": 12,
+   "sdk": 31,
+   "screen": "960x720",
+   "dpi": 280,
+   "font": 1.3,
+   "secondScreen": null,
+   "chip": "Helio G85",
+   "gpu": "Mali",
+   "gpuFamily": "mali",
+   "board": "m8695_bw01",
+   "ramGb": 2.9,
+   "sticks": false,
+   "pad": "not recorded",
+   "storage": "Card with 120 folders, labelled \"128 GB\"",
+   "standsFor": "Small 4:3 screen + big font, MediaTek, 60 s screen timeout, D-pad only",
+   "traps": [
+    "Font 1.3: the RetroAchievements login box is taller than the screen (LESSONS 3 S8)",
+    "Rows below the fold at 960x720 (LESSONS 3 S4)",
+    "60 s screen timeout: wake before every step (LESSONS 5 Konkr)",
+    "Wireless debugging once switched off 1 s after Start, unexplained (LESSONS 5, 15)",
+    "Eden crash box / low memory (LESSONS 9; 13 Eden)",
+    "PPSSPP Gold keeps its own PSP folder (Roms/PSP/PSP)"
+   ],
+   "lessons": [
+    "3 S4, S8, S10",
+    "5 Konkr / AYANEO"
+   ]
+  },
+  {
+   "name": "Konkr Pocket Advance",
+   "models": [
+    "GT78-VN",
+    "Konkr Pocket Advance",
+    "Pocket Advance"
+   ],
+   "maker": "Konkr / AYANEO (reports \"Arbor\")",
+   "os": "Konkr stock",
+   "android": 12,
+   "sdk": 31,
+   "screen": "960x640",
+   "dpi": 240,
+   "font": 1.15,
+   "secondScreen": null,
+   "chip": "Helio G90T-class (mt6785)",
+   "gpu": "Mali",
+   "gpuFamily": "mali",
+   "board": "k85v1_64",
+   "ramGb": 3.8,
+   "sticks": false,
+   "pad": "Microsoft X-box 360 pad (USB, \"external\"); built-in keypad mtk-kpd",
+   "storage": "Card labelled \"disk\"",
+   "standsFor": "Pad that is not \"built in\" (USB pad + keypad), 3:2 small screen",
+   "traps": [
+    "The built-in input device is a keypad (mtk-kpd); the real pad is USB and \"external\" (LESSONS 8 C1)",
+    "Its pad reports two sticks it does not have: D-pad only comes from the model table (LESSONS 8 C3)",
+    "iiSU shows no footer at 960x640 (LESSONS 13 iiSU)",
+    "Its log header said en-GB: English variants pass (LESSONS 10 L3)"
+   ],
+   "lessons": [
+    "8 C1, C2, C3",
+    "5 Konkr / AYANEO"
+   ]
+  },
+  {
+   "name": "Retroid Pocket Duo Lite (GammaOS)",
+   "models": [
+    "Retroid Pocket Duo Lite",
+    "Duo Lite"
+   ],
+   "maker": "Retroid",
+   "os": "GammaOS (LineageOS 21 GSI, root)",
+   "android": 14,
+   "sdk": 34,
+   "screen": "not recorded",
+   "dpi": null,
+   "font": null,
+   "secondScreen": "yes (size not recorded)",
+   "chip": "Snapdragon 665",
+   "gpu": "Adreno 610",
+   "gpuFamily": "adreno",
+   "board": "not recorded",
+   "ramGb": null,
+   "sticks": true,
+   "pad": "not recorded",
+   "storage": "card",
+   "gammaos": true,
+   "standsFor": "GammaOS, root, no SystemUI, old CPU level (ARMv8.0)",
+   "traps": [
+    "No notification shade: Wireless debugging pairing cannot work; public 1.0.x has no GammaOS code (LESSONS 5 GammaOS)",
+    "ARMv8.0: ARMSX2 (armv8.2) and ARMSX3 (armv8.1) builds do not run (LESSONS 6 G8)",
+    "Adreno 610 keeps the handheld's own driver, no Turnip (LESSONS 6 G5)",
+    "Never change a setting of an app GammaOS installed"
+   ],
+   "lessons": [
+    "5 GammaOS",
+    "6 G5, G8"
+   ]
+  },
+  {
+   "name": "Anbernic RG DS (GammaOS)",
+   "models": [
+    "RG DS",
+    "RGDS"
+   ],
+   "maker": "Anbernic",
+   "os": "GammaOS Dual-Stack",
+   "android": null,
+   "sdk": null,
+   "screen": "not recorded",
+   "dpi": null,
+   "font": null,
+   "secondScreen": "yes, same size as the main screen",
+   "chip": "Rockchip RK3568",
+   "gpu": "Mali",
+   "gpuFamily": "mali",
+   "board": "not recorded",
+   "ramGb": null,
+   "sticks": false,
+   "pad": "not recorded",
+   "storage": "card",
+   "gammaos": true,
+   "standsFor": "GammaOS Dual-Stack, two same-size screens, Rockchip",
+   "traps": [
+    "A Dual-Stack app closed RGF while being handed its folders; the per-app list has a 91-character limit (LESSONS 5 GammaOS)",
+    "An old prod.keys hid two games from Eden (LESSONS 12 P15)"
+   ],
+   "lessons": [
+    "5 GammaOS",
+    "7 D7"
+   ]
+  }
+ ],
+ "standIns": [
+  {
+   "trait": "smallSquare",
+   "when": "A screen at or under 720 px tall, or square",
+   "use": [
+    "Anbernic RG Rotate"
+   ],
+   "why": "Below-the-fold rows, 2-column picker",
+   "weight": 40
+  },
+  {
+   "trait": "small43",
+   "when": "4:3 or 3:2 around 960x720, or a big font",
+   "use": [
+    "Konkr Pocket Block",
+    "Konkr Pocket Advance"
+   ],
+   "why": "Font-scale layout breaks",
+   "weight": 40
+  },
+  {
+   "trait": "twoScreens",
+   "when": "Two screens",
+   "use": [
+    "Retroid Pocket Duo",
+    "AYN Thor"
+   ],
+   "why": "Focus, display ids, per-app second-screen pages",
+   "weight": 35
+  },
+  {
+   "trait": "android12",
+   "when": "Android 12 / 12L",
+   "use": [
+    "Anbernic RG Rotate",
+    "Konkr Pocket Block",
+    "Konkr Pocket Advance"
+   ],
+   "why": "Stale reads without clearCache",
+   "weight": 20
+  },
+  {
+   "trait": "android13",
+   "when": "Android 13",
+   "use": [
+    "Retroid Pocket 6",
+    "Retroid Pocket Flip 2",
+    "AYN Odin 2 Portal",
+    "AYN Thor"
+   ],
+   "why": "",
+   "weight": 20
+  },
+  {
+   "trait": "android14",
+   "when": "Android 14",
+   "use": [
+    "Anbernic RG557",
+    "Retroid Pocket Classic"
+   ],
+   "why": "Stale Compose lists",
+   "weight": 20
+  },
+  {
+   "trait": "android15",
+   "when": "Android 15",
+   "use": [
+    "AYN Odin 3 Portal"
+   ],
+   "why": "Private settings files",
+   "weight": 20
+  },
+  {
+   "trait": "android16",
+   "when": "Android 16",
+   "use": [
+    "Retroid Pocket Duo"
+   ],
+   "why": "",
+   "weight": 20
+  },
+  {
+   "trait": "maliOrMediatek",
+   "when": "Mali GPU, or MediaTek",
+   "use": [
+    "Anbernic RG557",
+    "Konkr Pocket Block"
+   ],
+   "why": "No Turnip; Vulkan default",
+   "weight": 15
+  },
+  {
+   "trait": "unisoc",
+   "when": "Unisoc",
+   "use": [
+    "Anbernic RG Rotate"
+   ],
+   "why": "Low RAM too",
+   "weight": 15
+  },
+  {
+   "trait": "noCard",
+   "when": "No SD card",
+   "use": [
+    "Anbernic RG557",
+    "Retroid Pocket Classic"
+   ],
+   "why": "Internal-only picker names",
+   "weight": 12
+  },
+  {
+   "trait": "gamesInternalBiosCard",
+   "when": "Games on internal + BIOS on a card",
+   "use": [
+    "Retroid Pocket Flip 2"
+   ],
+   "why": "",
+   "weight": 12
+  },
+  {
+   "trait": "gamesBoth",
+   "when": "Games on both storages",
+   "use": [
+    "Retroid Pocket 6",
+    "AYN Thor"
+   ],
+   "why": "Per-system storage answers",
+   "weight": 12
+  },
+  {
+   "trait": "nestedRoms",
+   "when": "Nested Roms/roms",
+   "use": [
+    "AYN Thor",
+    "AYN Odin 3 Portal"
+   ],
+   "why": "",
+   "weight": 12
+  },
+  {
+   "trait": "noSticks",
+   "when": "No sticks",
+   "use": [
+    "Retroid Pocket Classic",
+    "Anbernic RG Rotate",
+    "Konkr Pocket Block"
+   ],
+   "why": "",
+   "weight": 10
+  },
+  {
+   "trait": "externalPad",
+   "when": "Pad that is not \"built in\" / a keypad listed",
+   "use": [
+    "Konkr Pocket Advance"
+   ],
+   "why": "USB pad + keypad",
+   "weight": 12
+  },
+  {
+   "trait": "anbernic",
+   "when": "An Anbernic with built-in RetroArch/Dolphin",
+   "use": [
+    "Anbernic RG557"
+   ],
+   "why": "Locked settings",
+   "weight": 10
+  },
+  {
+   "trait": "ayn",
+   "when": "An AYN (game assistant)",
+   "use": [
+    "AYN Odin 3 Portal"
+   ],
+   "why": "Overlay focus",
+   "weight": 10
+  },
+  {
+   "trait": "retroid",
+   "when": "A stock Retroid",
+   "use": [
+    "Retroid Pocket 6",
+    "Retroid Pocket Flip 2"
+   ],
+   "why": "Recents swipe force-stops; Mini V2 has no \"Allow restricted settings\"",
+   "weight": 6
+  },
+  {
+   "trait": "lowRam",
+   "when": "Less than 8 GB RAM",
+   "use": [
+    "Retroid Pocket 6",
+    "Anbernic RG Rotate"
+   ],
+   "why": "Low-memory kills",
+   "weight": 10
+  },
+  {
+   "trait": "gammaos",
+   "when": "GammaOS",
+   "use": [
+    "Retroid Pocket Duo Lite (GammaOS)",
+    "Anbernic RG DS (GammaOS)"
+   ],
+   "why": "The gammaos session",
+   "weight": 50
+  }
+ ],
+ "chips": [
+  {
+   "match": "^sg8275",
+   "name": "Snapdragon G3x Gen 2",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^sg8175",
+   "name": "Snapdragon G3x Gen 1",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^sg4250",
+   "name": "Snapdragon G1 Gen 2",
+   "tier": 2,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8850|canoe)",
+   "name": "Snapdragon 8 Elite Gen 5",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^cq7790",
+   "name": "Snapdragon 7-class (CQ7790)",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8750|sun(?![0-9]))",
+   "name": "Snapdragon 8 Elite",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^sm8735",
+   "name": "Snapdragon 8s Gen 4",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8650|qcs8650)",
+   "name": "Snapdragon 8 Gen 3",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^pineapple",
+   "name": "Snapdragon 8 Gen 3 family (8 Gen 3 / G3 Gen 3 / G2 Gen 2)",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8635|cliffs)",
+   "name": "Snapdragon 8s Gen 3",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8550|qcs8550)",
+   "name": "Snapdragon 8 Gen 2",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^kalama",
+   "name": "Snapdragon 8 Gen 2 / G3x Gen 2",
+   "tier": 4,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8475|sm8450|taro)",
+   "name": "Snapdragon 8 Gen 1 / 8+ Gen 1",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8350|lahaina)",
+   "name": "Snapdragon 888",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8250|kona)",
+   "name": "Snapdragon 865/870",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm8150|msmnile)",
+   "name": "Snapdragon 855/860",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sdm845)",
+   "name": "Snapdragon 845",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^sm7675",
+   "name": "Snapdragon 7+ Gen 3",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^sm7475",
+   "name": "Snapdragon 7+ Gen 2",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^sm7550",
+   "name": "Snapdragon 7 Gen 3",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm7325|sm7450|yupik)",
+   "name": "Snapdragon 778 / 7 Gen 1",
+   "tier": 3,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm7435|sm6450|sm4450|parrot)",
+   "name": "Snapdragon 7s Gen 2 / 6 Gen 1 / G1 Gen 2 class",
+   "tier": 2,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm7125|sm7150|atoll|sm6150|sdm710|sdm712)",
+   "name": "Snapdragon 720G/730/710",
+   "tier": 2,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(sm6375|sm6225|sm6125|sm6115|sm4350|holi|bengal|trinket|sdm660|sdm665)",
+   "name": "Snapdragon 6xx",
+   "tier": 2,
+   "gpuFamily": "adreno"
+  },
+  {
+   "match": "^(mt|k)6991",
+   "name": "Dimensity 9400",
+   "tier": 4,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6989",
+   "name": "Dimensity 9300",
+   "tier": 4,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6985",
+   "name": "Dimensity 9200",
+   "tier": 4,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6983|mt8798)",
+   "name": "Dimensity 9000",
+   "tier": 4,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6899",
+   "name": "Dimensity 8400",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6897",
+   "name": "Dimensity 8300",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6896",
+   "name": "Dimensity 8200",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6895",
+   "name": "Dimensity 8000/8100",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6893|(mt|k)6891|mt8791)",
+   "name": "Dimensity 1100/1200",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6885|(mt|k)6889|(mt|k)6873|(mt|k)6875)",
+   "name": "Dimensity 1000/800",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6878",
+   "name": "Dimensity 7300",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(mt|k)6886",
+   "name": "Dimensity 7200",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6877|mt8797)",
+   "name": "Dimensity 900/920/1080",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6833|(mt|k)6853|(mt|k)6855)",
+   "name": "Dimensity 700/720/930",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6789|mt8781)",
+   "name": "Helio G99",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6785|(mt|k)6781)",
+   "name": "Helio G90T/G95/G96",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6768|(mt|k)6769|mt8786|mt8788)",
+   "name": "Helio G85",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6771|mt8183)",
+   "name": "Helio P60",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^mt8370",
+   "name": "MediaTek Genio 510",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^mt8365",
+   "name": "MediaTek Genio 350",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^((mt|k)6765|(mt|k)6762|(mt|k)6580)",
+   "name": "Helio G35/P22/MT6580",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(t820|t770|t760|ums9620)",
+   "name": "Unisoc T820",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(t618|t616|t612|t610|t606|ums512|ums9230)",
+   "name": "Unisoc T6xx",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(t310|ums312)",
+   "name": "Unisoc T310",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(sc9863|sp9863|ums9863)",
+   "name": "Unisoc SC9863A",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^rk3588",
+   "name": "Rockchip RK3588",
+   "tier": 3,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^rk3576",
+   "name": "Rockchip RK3576",
+   "tier": 2,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(rk3566|rk3568|rk356)",
+   "name": "Rockchip RK3566",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(rk3399|rk3326)",
+   "name": "Rockchip RK3399/RK3326",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(a527|a523|t527|sun55i)",
+   "name": "Allwinner A523/A527",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(a133|sun50iw10)",
+   "name": "Allwinner A133",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(h700|h616|h618|sun50i)",
+   "name": "Allwinner H700",
+   "tier": 1,
+   "gpuFamily": "mali"
+  },
+  {
+   "match": "^(s922|a311d|g12b)",
+   "name": "Amlogic S922X/A311D",
+   "tier": 1,
+   "gpuFamily": "mali"
+  }
+ ],
+ "known": [
+  {
+   "name": "Anbernic RG DDS",
+   "android": 16,
+   "screen": "1200x720, 960x720",
+   "secondScreen": true,
+   "chip": "Snapdragon G2 Gen 2",
+   "gpu": "Adreno A22",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "TRIMUI Brick Hammer Pro U",
+   "android": "?",
+   "screen": "1024x768",
+   "secondScreen": false,
+   "chip": "Snapdragon G2 Gen 1",
+   "gpu": "Adreno A21",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-55G1",
+   "android": 14,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G1 Gen 2",
+   "gpu": "Adreno A12",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Mangmi Air Y",
+   "android": 14,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Snapdragon 662",
+   "gpu": "Adreno 610",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Mangmi Air Y Pro",
+   "android": 13,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket Nova",
+   "android": 13,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Snapdragon 8 Gen 2",
+   "gpu": "Adreno 740",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "unknown"
+  },
+  {
+   "name": "Game Kiddy GKD 350H Ultra",
+   "android": 14,
+   "screen": "1600x1440",
+   "secondScreen": false,
+   "chip": "RK3576S",
+   "gpu": "Mali-G52 MC3",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket Micro 2",
+   "android": 13,
+   "screen": "960x640",
+   "secondScreen": false,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG Rotate (Metal)",
+   "android": 12,
+   "screen": "720x720",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": false,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "KT Pocket KT R2 3:2",
+   "android": 14,
+   "screen": "1620x1080",
+   "secondScreen": false,
+   "chip": "Dimensity 7300",
+   "gpu": "Mali-G615 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "KT Pocket KT R2 4:3",
+   "android": 14,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Dimensity 7300",
+   "gpu": "Mali-G615 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG Vita",
+   "android": 12,
+   "screen": "1280x720",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG Vita Pro",
+   "android": 14,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "RK3576",
+   "gpu": "Mali-G52 MC3",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "GAMEMT EX8",
+   "android": 14,
+   "screen": "1620x1080",
+   "secondScreen": false,
+   "chip": "Helio G99",
+   "gpu": "Mali-G57 MC2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "KinHank K59",
+   "android": 14,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Helio G99",
+   "gpu": "Mali-G57 MC2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket S Mini",
+   "android": 14,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Snapdragon G3x Gen 2",
+   "gpu": "Adreno A32",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Mangmi Pocket Max",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket Vert",
+   "android": 14,
+   "screen": "1600x1440",
+   "secondScreen": false,
+   "chip": "Snapdragon 8+ Gen 1",
+   "gpu": "Adreno 730",
+   "sticks": false,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "MagicX One 35",
+   "android": 12,
+   "screen": "960x640",
+   "secondScreen": false,
+   "chip": "Helio G85",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-477V",
+   "android": 14,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Dimensity 8300",
+   "gpu": "Mali-G615 MC6",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYN Odin 3",
+   "android": 15,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Dragonwing Q8",
+   "gpu": "Adreno 830",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket Air Mini",
+   "android": 11,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Helio G90T",
+   "gpu": "Mali-G76 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "KONKR Pocket Fit",
+   "android": 14,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G3 Gen 3",
+   "gpu": "Adreno A33",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "KONKR Pocket Fit Elite",
+   "android": 16,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 8 Elite",
+   "gpu": "Adreno 830",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket G2",
+   "android": 15,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G2 Gen 2",
+   "gpu": "Adreno A22",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket DS",
+   "android": 13,
+   "screen": "1920x1080, 1024x768",
+   "secondScreen": true,
+   "chip": "Snapdragon G3x Gen 2",
+   "gpu": "Adreno A32",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Mangmi Air X",
+   "android": 14,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 662",
+   "gpu": "Adreno 610",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYN Thor Lite",
+   "android": 13,
+   "screen": "1920x1080, 1240x1080",
+   "secondScreen": true,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "ONEXSUGAR SUGAR 1",
+   "android": 14,
+   "screen": "2160x1080, 1240x1080",
+   "secondScreen": true,
+   "chip": "Snapdragon G3 Gen 3",
+   "gpu": "Adreno A33",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-476H",
+   "android": 13,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Unisoc T820",
+   "gpu": "Mali-G57 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "MagicX XU20 V32",
+   "android": 10,
+   "screen": "1024x768",
+   "secondScreen": false,
+   "chip": "Allwinner A133 Plus",
+   "gpu": "PowerVR GE8300",
+   "sticks": false,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-477M",
+   "android": 14,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Dimensity 8300",
+   "gpu": "Mali-G615 MC6",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket S2",
+   "android": 14,
+   "screen": "2560x1440",
+   "secondScreen": false,
+   "chip": "Snapdragon G3 Gen 3",
+   "gpu": "Adreno A33",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "GAMEMT E5 Ultra",
+   "android": 14,
+   "screen": "1280x720",
+   "secondScreen": false,
+   "chip": "Unisoc T620",
+   "gpu": "Mali G57 MP1",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "MagicX Zero 40",
+   "android": 10,
+   "screen": "480x800",
+   "secondScreen": false,
+   "chip": "Allwinner A133 Plus",
+   "gpu": "PowerVR GE8300",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG Slide",
+   "android": 13,
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Unisoc T820",
+   "gpu": "Mali-G57 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Abxylute One Pro",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Genio 510",
+   "gpu": "Mali-G57 MC2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket ACE",
+   "android": 13,
+   "screen": "1620x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G3x Gen 2",
+   "gpu": "Adreno A32",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "KinHank K56",
+   "android": 14,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Unisoc T620",
+   "gpu": "Mali G57 MP1",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket Flip 2 D1100",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Dimensity 1100",
+   "gpu": "Mali-G77 MC9",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket Flip 2 SD865",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket Micro Classic",
+   "android": 13,
+   "screen": "960x640",
+   "secondScreen": false,
+   "chip": "Helio G99",
+   "gpu": "Mali-G57 MC2",
+   "sticks": false,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "GAMEMT E6 Max",
+   "android": 13,
+   "screen": "1280x720",
+   "secondScreen": false,
+   "chip": "Allwinner A527",
+   "gpu": "Mali-G57 MC1",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "MagicX Mini Zero 28",
+   "android": 10,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "Allwinner A133 Plus",
+   "gpu": "PowerVR GE8300",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket DMG",
+   "android": 13,
+   "screen": "1240x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G3x Gen 2",
+   "gpu": "Adreno A32",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-406H",
+   "android": 13,
+   "screen": "960x720",
+   "secondScreen": false,
+   "chip": "Unisoc T820",
+   "gpu": "Mali-G57 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket EVO",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G3x Gen 2",
+   "gpu": "Adreno A32",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Retroid Pocket 5",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Retroid Pocket Mini",
+   "android": "10->13",
+   "screen": "1280x960",
+   "secondScreen": false,
+   "chip": "Snapdragon 865",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket Micro",
+   "android": 13,
+   "screen": "960x640",
+   "secondScreen": false,
+   "chip": "Helio G99",
+   "gpu": "Mali-G57 MC2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": true,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Anbernic RG-406V",
+   "android": 13,
+   "screen": "960x720",
+   "secondScreen": false,
+   "chip": "Unisoc T820",
+   "gpu": "Mali-G57 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "TJD T80",
+   "android": 14,
+   "screen": "2048x1536",
+   "secondScreen": false,
+   "chip": "Allwinner A523",
+   "gpu": "Mali-G57 MC01",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Z-Pocket Game ZPG A1 Unicorn",
+   "android": 13,
+   "screen": "720x720",
+   "secondScreen": false,
+   "chip": "Helio G99",
+   "gpu": "Mali-G57 MC2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYN Odin 2 Mini",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 8 Gen 2",
+   "gpu": "Adreno 740",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "GAMEMT E6 Plus",
+   "android": 11,
+   "screen": "1280x720",
+   "secondScreen": false,
+   "chip": "RK3566",
+   "gpu": "Mali-G52 2EE",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG Cube",
+   "android": 13,
+   "screen": "720x720",
+   "secondScreen": false,
+   "chip": "Unisoc T820",
+   "gpu": "Mali-G57 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "AYANEO Pocket S",
+   "android": 13,
+   "screen": "2560x1440 or 1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G3x Gen 2",
+   "gpu": "Adreno A32",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Anbernic RG-556",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Unisoc T820",
+   "gpu": "Mali-G57 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "GameForce ACE",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "RK3588S",
+   "gpu": "Mali-G610 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket 4",
+   "android": 11,
+   "screen": "1334x750",
+   "secondScreen": false,
+   "chip": "Dimensity 900",
+   "gpu": "Mali-G68 MC4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket 4 Pro",
+   "android": 13,
+   "screen": "1334x750",
+   "secondScreen": false,
+   "chip": "Dimensity 1100",
+   "gpu": "Mali-G77 MC9",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "GAMEMT E6",
+   "android": 8.1,
+   "screen": "854x480",
+   "secondScreen": false,
+   "chip": "RK3326",
+   "gpu": "Mali-G31 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG ARC-D",
+   "android": 11,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "RK3566",
+   "gpu": "Mali-G52 2EE",
+   "sticks": false,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": true,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "AYN Odin 2",
+   "android": 13,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 8 Gen 2",
+   "gpu": "Adreno 740",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYANEO Pocket Air",
+   "android": 12,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Dimensity 1200",
+   "gpu": "Mali-G77 MC9",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Anbernic RG-405V",
+   "android": 12,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Retroid Pocket 2S",
+   "android": 11,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "Unisoc T610",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Abxylute Cloud",
+   "android": 12,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "MT8365",
+   "gpu": "Mali-G52 MC1",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "KT Pocket KT-R1",
+   "android": 12,
+   "screen": "1620x1080",
+   "secondScreen": false,
+   "chip": "Helio G99",
+   "gpu": "Mali-G57 MC2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "PowKiddy RGB10 Max 3 Pro",
+   "android": "?",
+   "screen": "854x480",
+   "secondScreen": false,
+   "chip": "Amlogic A311D",
+   "gpu": "Mali-G52 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Pimax Portal",
+   "android": 10,
+   "screen": "3840x2160",
+   "secondScreen": false,
+   "chip": "Snapdragon XR2",
+   "gpu": "Adreno 650",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Funny Playing Retro Pixel Pocket",
+   "android": 7.1,
+   "screen": "720x720",
+   "secondScreen": false,
+   "chip": "Allwinner A64",
+   "gpu": "Mali-400 MP2",
+   "sticks": false,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "D-007",
+   "android": "?",
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "RK3326",
+   "gpu": "Mali-G31 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "PowKiddy X28",
+   "android": 11,
+   "screen": "1280x720",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket Flip",
+   "android": 11,
+   "screen": "1334x750",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-405M",
+   "android": 12,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Razer Edge 5G",
+   "android": 12,
+   "screen": "2400x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon G3x Gen 1",
+   "gpu": "Adreno 660",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-505",
+   "android": 12,
+   "screen": "960x544",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "likely"
+  },
+  {
+   "name": "Retroid Pocket 3 Plus",
+   "android": 11,
+   "screen": "1334x750",
+   "secondScreen": false,
+   "chip": "Unisoc T618",
+   "gpu": "Mali-G52 MP2",
+   "sticks": true,
+   "models": [
+    "Retroid_Pocket_3_Plus",
+    "ums512_1h10"
+   ],
+   "source": "catalog",
+   "dpadOnly": false,
+   "controlsConfidence": "confirmed"
+  },
+  {
+   "name": "Anbernic RG-353M",
+   "android": 11,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "RK3566",
+   "gpu": "Mali-G52 2EE",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Logitech G CLOUD",
+   "android": 11,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 720G",
+   "gpu": "Adreno 618",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-353V",
+   "android": 11,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "RK3566",
+   "gpu": "Mali-G52 2EE",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket 3",
+   "android": 11,
+   "screen": "1334x750",
+   "secondScreen": false,
+   "chip": "Unisoc T310",
+   "gpu": "PowerVR GE8300",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "GPD XP Plus",
+   "android": 11,
+   "screen": "2400x1080",
+   "secondScreen": false,
+   "chip": "Dimensity 1200",
+   "gpu": "Mali-G77 MC9",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYN Odin Lite",
+   "android": 11,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Dimensity 900",
+   "gpu": "Mali-G68 MC4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-353P",
+   "android": 11,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "RK3566",
+   "gpu": "Mali-G52 2EE",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "PowKiddy RGB10S",
+   "android": 11,
+   "screen": "480x320",
+   "secondScreen": false,
+   "chip": "RK3326",
+   "gpu": "Mali-G31 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "AYN Odin",
+   "android": 10,
+   "screen": "1920x1080",
+   "secondScreen": false,
+   "chip": "Snapdragon 845",
+   "gpu": "Adreno 630",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Digi Dock 2",
+   "android": "?",
+   "screen": "1920x1080 or 1080x720",
+   "secondScreen": false,
+   "chip": "core dependent",
+   "gpu": "core dependent",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG-552",
+   "android": 11,
+   "screen": "1920x1152",
+   "secondScreen": false,
+   "chip": "RK3399",
+   "gpu": "Mali-T860 MP4",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket 2",
+   "android": 8.1,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "MT6580A",
+   "gpu": "Mali-400 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Retroid Pocket",
+   "android": 6,
+   "screen": "640x480",
+   "secondScreen": false,
+   "chip": "MT6580A",
+   "gpu": "Mali-400 MP2",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Sony Ericsson Xperia Play",
+   "android": "2.3.7",
+   "screen": "854x480",
+   "secondScreen": false,
+   "chip": "Snapdragon S2",
+   "gpu": "Adreno 205",
+   "sticks": true,
+   "models": [],
+   "source": "catalog"
+  },
+  {
+   "name": "Anbernic RG ARC-S",
+   "android": null,
+   "screen": null,
+   "secondScreen": false,
+   "chip": null,
+   "gpu": null,
+   "sticks": null,
+   "models": [],
+   "source": "controls table",
+   "dpadOnly": true,
+   "controlsConfidence": "unknown"
+  }
+ ]
+}

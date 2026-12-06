@@ -58,7 +58,7 @@ class Build72bTest {
             f.readLines().mapIndexedNotNull { i, line ->
                 val code = line.substringBefore("//").trim()
                 if (code.startsWith("*") || code.startsWith("/*")) null
-                else Regex("\"[^\"]*xemu[^\"]*\"", RegexOption.IGNORE_CASE).find(code)?.let { "${f.name}:${i + 1}" }
+                else Regex("\"[^\"]*(?<!ms)xemu[^\"]*\"", RegexOption.IGNORE_CASE) /* 76p: not MSX.emu's package com.explusalpha.MsxEmu */.find(code)?.let { "${f.name}:${i + 1}" }
             }
         }.filterNot { it.startsWith("Build72bRules.kt") }.toList()
         assertTrue(hits.joinToString(), hits.isEmpty())

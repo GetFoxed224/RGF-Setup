@@ -131,6 +131,21 @@ object TapScripts {
     @Volatile var lastParked: Parked? = null
     const val PARKED = "left running"
 
+    /**
+     * Test 74v (RP4 Pro V1.0.0.167, 3 Dec 2026): this firmware marks every permission of a sideloaded app REVIEW_REQUIRED, so
+     * the app's first launch shows Android's "Choose what to allow <app> to access" screen (permissioncontroller
+     * ReviewPermissionsActivity). Nothing answered it, so it stayed in front and the next 8 apps "didn't open". The flag is
+     * cleared before RGF opens an app (pm clear-permission-flags ... review-required): grants are left as Android set them.
+     */
+    fun clearPermissionReview(pkg: String) {
+        val p = ShizukuShell.q(pkg)
+        ShizukuShell.run(Build72cRules.clearReviewCommand(p))
+    }
+    /** Test 74r (D2a, owner 2 Dec): Daijishō's restored data was cleared; its setup is run once more from the start. */
+    const val RERUN = "cleared, run it again"
+    /** Test 74r: apps whose restored data this run cleared (once each per run). */
+    val clearedThisRun: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
     /** The handheld's built-in controller: its name, and the key code of its east (right) face button. */
     data class Pad(
         val name: String,
@@ -180,6 +195,8 @@ object TapScripts {
         val sensitive: Boolean = false,
         /** Why there is nothing for it to do on this card (the app isn't opened then), or null. */
         val skip: (pad: Pad) -> String? = { null },
+        /** 76o: file/database writes only; the app is never opened (its [Step.Do] steps run, nothing else). */
+        val noOpen: Boolean = false,
         val steps: (pad: Pad) -> List<Step>
     )
 
@@ -286,6 +303,23 @@ object TapScripts {
     }
 
     /** A games list that is still empty (DuckStation, NetherSX2): add the card's folder for [system]. Nothing to do once it has one. */
+    /**
+     * DuckStation (App Settings > Game List > +): adds [system]'s games folder from its game list screen, also when the list is
+     * not empty. 75u2 (Classic 75t: DuckStation kept an old primary:ROMs/psx entry, so the card's Roms/Psx with the games was never added).
+     */
+    private fun fabAdd(system: String): List<Step> = listOf(
+        Step.Press("Navigate up", scroll = false), Step.Pause(1_500),
+        Step.Press("App Settings"), Step.WaitFor("^Interface$|^Game List$", 10_000), Step.Pause(1_000),
+        Step.PressTab("Game List"), Step.Pause(1_500),
+        Step.PressId(":id/fab"),
+        Step.PickRomFolder(system),
+        Step.Pause(2_500),
+        Step.IfShown("^(Yes|Scan recursively)$", listOf(Step.Press("Yes|Scan recursively", scroll = false))),
+        Step.Pause(1_500),
+        Step.GamepadKey(4), Step.Pause(2_000),
+        Step.WaitFor("^All Games$", 15_000)
+    )
+
     private fun addGames(pad: Pad, system: String, name: String, app: String): List<Step> {
         val dir = RomFolders.find(pad.cardRoot, system)
         if (dir == null) {
@@ -332,9 +366,19 @@ object TapScripts {
     /** DuckStation: Port 1 = Analog Controller (DualShock) (Retro Game Corps), automatic mapping. */
     val DUCKSTATION_CONTROLS = Script("DuckStation controls", "com.github.stenzek.duckstation", grantLabel = "DuckStation") { pad ->
         // Analog Controller (DualShock) on every handheld, sticks or not (owner, 23 Nov): its D-pad works as normal.
-        DUCK_FIRST_RUN + addGames(pad, "psx", "PlayStation", "DuckStation") + vulkanSteps("DuckStation") +
+        DUCK_FIRST_RUN + addGames(pad, "psx", "PlayStation", "DuckStation") +
+            listOf(Step.IfNoGrant("psx", listOf(Step.Try(fabAdd("psx"))))) + // 75u2: an old primary:ROMs/psx entry must not hide the card's folder
+            vulkanSteps("DuckStation") +
             autoMap("Port 1", "Analog Controller \\(DualShock\\)", "Perform Automatic Mapping")(pad)
     }
+
+    /** One more try at opening NetherSX2's menu: a fresh read, "Navigate up" again if it shows, a wait for the menu. */
+    private fun menuRetry(): List<Step> = listOf(
+        Step.Do { TapHelper.freshen(); null }, Step.Pause(1_500),
+        Step.IfShown("Navigate up", listOf(Step.Press("Navigate up", scroll = false))),
+        Step.Pause(1_000), Step.Do { TapHelper.freshen(); null },
+        Step.WaitFor("Start BIOS|Start File", 4_000, optional = true)
+    )
 
     /**
      * Build 72 (BUILD72_SPEC 3; owner rule: Vulkan always, never asked): from the game list, drawer > "App Settings" > tab
@@ -348,6 +392,13 @@ object TapScripts {
     private fun vulkanSteps(app: String): List<Step> = listOf(
         Step.WaitFor("Navigate up|Start BIOS|Start File", 15_000, why = "couldn't find its game list for the renderer"),
         Step.IfNotShown("Start BIOS|Start File", listOf(Step.Press("Navigate up", scroll = false), Step.Pause(1_000))),
+        // 75u (Classic 75t, D-pad only, Android 14: after the wizard's folder pick the list was still loading and the stale tree kept
+        // "Navigate up" on show, so the one press never opened the menu; 3 times): up to 3 more rounds, each with a fresh read first.
+        Step.Do { TapHelper.freshen(); null },
+        Step.WaitFor("Start BIOS|Start File", 4_000, optional = true),
+        Step.IfNotShown("Start BIOS|Start File", menuRetry()),
+        Step.IfNotShown("Start BIOS|Start File", menuRetry()),
+        Step.IfNotShown("Start BIOS|Start File", menuRetry()),
         Step.WaitFor("Start BIOS|Start File", 10_000, why = "its menu didn't open for the renderer"),
         Step.Press("App Settings"),
         Step.WaitGone("Start BIOS|Start File", 10_000),
@@ -398,7 +449,9 @@ object TapScripts {
      * Complete: Finish > All Games. Skipped when it opens on its game list.
      */
     private val DUCK_FIRST_RUN = listOf(
-        Step.WaitFor("Navigate up|^All Games$|^Add Game Directory$|Welcome to DuckStation", 15_000, optional = true),
+        Step.WaitFor("Navigate up|^All Games$|^Add Game Directory$|Welcome to DuckStation|MUST migrate your save data", 15_000, optional = true),
+        // 75w (RG405V: the stock 0.1-4196 updated to 0.1-8969): its one-time box about moving the old save data. No = nothing is touched; its importer stays in the side menu.
+        Step.IfShown("MUST migrate your save data", listOf(Step.Press("^No$", scroll = false), Step.Pause(1_500), Step.WaitFor("Navigate up|^All Games$|^Add Game Directory$|Welcome to DuckStation", 15_000, optional = true))),
         Step.IfShown("Welcome to DuckStation", listOf(
             Step.Press("^Next$", scroll = false),
             Step.WaitFor("^GPU Renderer$"),
@@ -500,7 +553,7 @@ object TapScripts {
     }
 
     val NETHERSX2_CONTROLS = Script("NetherSX2 controls", "xyz.aethersx2.android", grantLabel = "NetherSX2",
-        steps = { pad -> autoMap("Controller Port 1", "DualShock 2", "Automatic Mapping", netherGames(pad, "NetherSX2") + vulkanSteps("NetherSX2"))(pad) })
+        steps = { pad -> autoMap("Controller Port 1|^Port 1$", "DualShock 2", "Automatic Mapping", netherGames(pad, "NetherSX2") + vulkanSteps("NetherSX2"))(pad) }) // 75w: the stock 1.4-2953 names the tab "Port 1"
     val NETHERSX2_TURNIP_CONTROLS = Script("NetherSX2-Turnip 4248 controls", "xyz.aethersx2.tturnip", grantLabel = "NetherSX2",
         steps = { pad -> autoMap("Controller Port 1", "DualShock 2", "Automatic Mapping", netherGames(pad, "NetherSX2-Turnip 4248") + vulkanSteps("NetherSX2-Turnip 4248"))(pad) })
 
@@ -508,9 +561,30 @@ object TapScripts {
      * Azahar: Options -> Settings -> Gamepad -> Auto-Map Controller, which asks for the A button
      * (the east face button) to be pressed so it can tell Nintendo- from Xbox-style layouts.
      */
-    val AZAHAR_CONTROLS = Script("Azahar controls", "org.azahar_emu.azahar", grantLabel = "Azahar", cardFolders = listOf("Azahar")) { pad ->
+    const val AZAHAR_RF = "io.github.rfandango.azahar"
+    val AZAHAR_CONTROLS = azaharControls("org.azahar_emu.azahar", "Azahar")
+    /**
+     * 1.0.1 (owner, 1 Dec; from the GammaOS fork): Azahar RF (github.com/rfandango/azahar-rf) gets Azahar's own setup. Its GPU
+     * driver is the Turnip it ships with (its default), so it has no Turnip script.
+     */
+    val AZAHAR_RF_CONTROLS = azaharControls(AZAHAR_RF, "Azahar RF")
+    /** 75p: Azahar 2123.x installed under its old Lime3DS package id (owner device): the same setup as Azahar, an older version, not a new app. */
+    const val AZAHAR_LIME = "io.github.lime3ds.android"
+    // NOT in CONTROLS: the id also carries the Google Play build (2127.0.1-googleplay on the Thor), which opens on "Download the latest version to continue using this app", so the wizard script cannot run there (75p, MEASURED n=1). Add it to CONTROLS once an Obtainium 2123.x wizard has been walked.
+    val AZAHAR_LIME_CONTROLS = azaharControls(AZAHAR_LIME, "Azahar (older)")
+
+    private fun azaharControls(pkg: String, name: String) = Script("$name controls", pkg, grantLabel = "Azahar", cardFolders = listOf("Azahar")) { pad ->
         listOf(
-            Step.WaitFor("Options|Get started"),
+            Step.WaitFor("Options|Get started|lost write permissions"),
+            // 75v (RG 55G1, Anbernic's own Azahar 2125.1.2): after an update Azahar asks to re-select its user folder before anything else.
+            // OK opens the folder picker: the card's Azahar folder, as in the first-run wizard, then the normal steps go on.
+            Step.IfShown("lost write permissions", listOf(
+                Step.Press("OK", scroll = false),
+                Step.PickFolder(listOf("Azahar")),
+                Step.Pause(2_000),
+                Step.IfShown("^OK$", listOf(Step.Press("OK", scroll = false), Step.Pause(1_500))),
+                Step.WaitFor("Options|Get started", 15_000)
+            )),
             // Fresh install: first-run wizard. User folder (saves, states, nand, config) = card "Azahar"
             // (owner rule: combined data folder on the SD card, outside the ROM folders); Applications = card Roms/n3ds.
             Step.IfShown("Get started", listOf(
@@ -567,14 +641,34 @@ object TapScripts {
      * RetroAchievements typed logins, for emulators that don't take a token in their settings.
      * Mapped on the Flip 2, 23 Nov: DuckStation App Settings > Achievements > Login.
      */
+    /** Opens DuckStation's / NetherSX2's side menu from the game list (Navigate up), waiting and retrying as [Build75tRules.menuAction] says. */
+    private fun duckOpenMenu(): String? {
+        val pkg = runningPkg
+        val began = System.currentTimeMillis()
+        var back = false
+        var pressedNav = 0
+        while (true) {
+            if (RunControl.stopRequested) return STOPPED
+            TapHelper.freshen()
+            val menu = TapHelper.sees("Start BIOS|Start File", pkg)
+            val nav = TapHelper.sees("^Navigate up$", pkg) || TapHelper.sees("Navigate up", pkg)
+            when (Build75tRules.menuAction(menu, nav, System.currentTimeMillis() - began, back)) {
+                Build75tRules.MenuAction.DONE -> return null
+                Build75tRules.MenuAction.PRESS_NAVIGATE_UP -> { if (pressedNav++ >= 2) return null; TapHelper.press("Navigate up", pkg = pkg); Thread.sleep(1_000) }
+                Build75tRules.MenuAction.WAIT -> Thread.sleep(600)
+                Build75tRules.MenuAction.PRESS_BACK -> { back = true; MainScreen.input("keyevent 4"); Thread.sleep(1_500) }
+                Build75tRules.MenuAction.GIVE_UP -> return "couldn't find \"Navigate up\""
+            }
+        }
+    }
+
     private fun stenzekRaLogin(name: String, pkg: String, first: List<Step> = emptyList()) = Script("$name RetroAchievements", pkg, sensitive = true) { _ ->
         // App Settings > Achievements tab, from the game list.
         val openAchievements = listOf(
             // The game list (menu button), or its side menu still open. "App Settings" is also the settings
             // page's own title, so only the menu's Start BIOS/Start File rows mean the menu is open.
-            Step.WaitFor("Navigate up|Start BIOS|Start File", 15_000),
-            Step.IfNotShown("Start BIOS|Start File", listOf(Step.Press("Navigate up"), Step.Pause(1_000))),
-            Step.IfNotShown("Start BIOS|Start File", listOf(Step.Press("Navigate up"), Step.Pause(1_000))),
+            // 76k (Odin 3 76g, once: "couldn't find Navigate up"): fresh reads for up to 10 s, then Back once and look again, before giving up.
+            Step.Do { duckOpenMenu() },
             Step.WaitFor("Start BIOS|Start File", 10_000),
             Step.Press("App Settings"),
             Step.WaitGone("Start BIOS|Start File", 10_000),
@@ -637,7 +731,7 @@ object TapScripts {
     private fun openOverflow(pkg: String? = runningPkg): String? {
         if (TapHelper.press("^More options$", exact = true, scroll = false)) return null
         // Review finding 21: the corner taps only while the script's own app is in front.
-        if (pkg != null && TapHelper.screen(pkg).isEmpty() && !inFront(pkg)) return "it is no longer in front"
+        if (pkg != null && TapHelper.screen(pkg).isEmpty() && !stillInFront(pkg)) return "it is no longer in front (${whatIsInFront()} is)"
         // No name on the ⋮ (melonDS Nightly, Compose), and its icons can't be read either (Duo, 20:12). Material top bars keep ⋮ 28 dp in
         // from the right edge, level with the bar (its title, if readable; else 52 dp down: status bar + half a 56-64 dp bar).
         val m = MainScreen.size()
@@ -689,9 +783,49 @@ object TapScripts {
     val WATERMELONDS_RA = melonRaLogin("WatermelonDS", "me.magnum.melondualds", WATERMELON_SETTINGS, "Enable RetroAchievements",
         listOf(Step.SetSwitch("Enable RetroAchievements", true, absentOk = true)))
 
-    val RA_LOGINS = listOf(DUCKSTATION_RA, NETHERSX2_RA, NETHERSX2_TURNIP_RA, NETHERSX2_CLASSIC_TURNIP_RA, MELONDS_RA, WATERMELONDS_RA)
+    /**
+     * 1.0.1 (owner, 1 Dec: "ARMSX2 should just work"; Odin 3 Portal, ARMSX2 3.0): 3.0 keeps PCSX2-Android.ini private
+     * (mode 600 in its own folder), so the file route can't sign it in. Its menu has a RetroAchievements page instead
+     * (Library > menu > RetroAchievements: "Sign in to RetroAchievements", two boxes reading "Username (A to type)" and
+     * "Password (A to type)", a "Sign in" button; Compose, no view ids, so the boxes are found by their words). Older
+     * versions keep the file route ([Build72cRules.armsx2SignsInInApp]).
+     */
+    val ARMSX2_RA = Script("ARMSX2 RetroAchievements", "com.armsx2", sensitive = true,
+        skip = { if (Build72cRules.armsx2SignsInInApp(installedVersion("com.armsx2"))) null else "signed in through its settings file instead" }) { _ ->
+        listOf(
+            Step.WaitFor("^Library$|^RetroAchievements$|Sign in to RetroAchievements", 20_000),
+            Step.IfNotShown("^RetroAchievements$|Sign in to RetroAchievements", listOf(
+                Step.Press("Open navigation", scroll = false), // the ☰ button at the top left (its description) opens the side menu
+                Step.WaitFor("^RetroAchievements$", 10_000),
+                Step.Press("^RetroAchievements$", scroll = false)
+            )),
+            // Signed in (Odin, 1 Dec 22:17): the page shows the account, "Library progress" and a "Web API key" box instead.
+            Step.WaitFor("Sign in to RetroAchievements|Library progress|Web API key|Sign ?out|Log ?out|Signed in", 10_000),
+            Step.IfShown("Sign in to RetroAchievements", listOf(
+                Step.FillRaLogin("label:^Username", "label:^Password"),
+                // Odin 3 Portal test 74i: after typing, the keyboard covered "Sign in" (couldn't find it): let the row finder bring it up.
+                // FillRaLogin leaves the keyboard open after the password box (its finally only un-hides it); on the Odin it covers
+                // everything below the boxes, Sign in too. Close it first (over Wireless debugging: the IME's own key or Back, only while it shows).
+                Step.Do { TapHelper.hideKeyboard(true); null },
+                Step.Pause(1_000),
+                Step.Press("^Sign in$", scroll = true),
+                Step.WaitGone("Sign in to RetroAchievements", 30_000, why = "the RetroAchievements sign-in didn't go through"),
+                Step.Pause(1_500)
+            )),
+            Step.Try(listOf(Step.SetSwitch("Hardcore Mode|Hardcore mode|Hardcore", raHardcore, absentOk = true))),
+            Step.Dump,
+            Step.GamepadKey(4), Step.Pause(1_000)
+        )
+    }
 
-    val CONTROLS = listOf(DUCKSTATION_CONTROLS, NETHERSX2_CONTROLS, NETHERSX2_TURNIP_CONTROLS, NETHERSX2_CLASSIC_TURNIP_CONTROLS, AZAHAR_CONTROLS)
+    /** The installed version of [pkg] (dumpsys), or "". */
+    private fun installedVersion(pkg: String): String = try {
+        String(ShizukuShell.run("dumpsys package $pkg | grep -m1 versionName").out).substringAfter("versionName=").trim()
+    } catch (_: Exception) { "" }
+
+    val RA_LOGINS = listOf(DUCKSTATION_RA, NETHERSX2_RA, NETHERSX2_TURNIP_RA, NETHERSX2_CLASSIC_TURNIP_RA, MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA)
+
+    val CONTROLS = listOf(DUCKSTATION_CONTROLS, NETHERSX2_CONTROLS, NETHERSX2_TURNIP_CONTROLS, NETHERSX2_CLASSIC_TURNIP_CONTROLS, AZAHAR_CONTROLS, AZAHAR_RF_CONTROLS)
 
     @Volatile private var cardLabel: String = ""
     @Volatile private var removableLabels: List<String> = emptyList()
@@ -1095,7 +1229,9 @@ object TapScripts {
             if (compiling) {
                 val count = seen.firstNotNullOfOrNull { COMPILE_COUNT.find(it)?.value }.orEmpty()
                 // Every number on its screen (the count, a module's own progress): the 4-minute rule is on all of them.
-                val all = seen.filter { t -> t.length in 1..80 && t.any { it.isDigit() } }.distinct().joinToString(" | ")
+                val all = seen.filter { t -> t.length in 1..80 && t.any { it.isDigit() } }.distinct().joinToString(" | ") +
+                    (if (pkg == "com.armsx3") Build75pRules.armsx3Progress(armsx3Log()).let { if (it.isEmpty()) "" else " | log $it" } else "")
+                if (pkg == "com.armsx3" && Build75pRules.armsx3CompileDone(armsx3Log())) return null // 75p: its own log says finished
                 if (count != last || all != digits) { last = count; digits = all; moved = now }
                 // Owner (27 Nov, Duo): the compile works, only slowly. Once it is counting, ARMSX3 is parked: the other apps are
                 // set up meanwhile and it is looked at again until its library shows (Set Up's parked-app wait).
@@ -1153,7 +1289,14 @@ object TapScripts {
     /** The "done" of a parked ARMSX3 compile: its library shows and nothing says Compiling (checked twice, 3 s apart). */
     internal const val ARMSX3_COMPILED = "armsx3:compiled"
 
+    /** 75p: ARMSX3's own log (read-only grep on the handheld; the data folder may be on the card), only the lines the rules read. */
+    private fun armsx3Log(): String = try {
+        String(ShizukuShell.run("f=\$(ls -t /storage/*/Android/data/com.armsx3/files/cache/ARMSX3.log /sdcard/Android/data/com.armsx3/files/cache/ARMSX3.log 2>/dev/null | head -1); " +
+            "[ -n \"\$f\" ] && grep -E '${Build75pRules.ARMSX3_LOG_LINES}' \"\$f\"").out)
+    } catch (_: Exception) { "" }
+
     private fun armsx3Compiled(pkg: String): Boolean {
+        if (Build75pRules.armsx3CompileDone(armsx3Log())) { Log.i(TAG, "ARMSX3: its own log says the compile finished"); return true }
         fun now(): Boolean {
             TapHelper.freshen()
             val seen = TapHelper.screen(pkg).map { it.text.trim() }
@@ -1246,33 +1389,69 @@ object TapScripts {
         val dir = (listOf(pad.cardRoot.trimEnd('/')) + rel.dropLast(1)).joinToString("/")
         fun row(name: String) = "^\\s*(\\S{1,2}\\s+)?" + Regex.escape(name) + "\\s*$"
         // Build 72c P5 (Rotate 72b run 2): ".." from the card lands on "/storage" itself, which counts as a place too (walked back down).
-        fun path(): String? = TapHelper.screen(pkg).map { it.text.trim() }.firstOrNull { Build72cRules.armsxBrowserPath(it) }
-        fun waitPath(old: String?): String? {
-            val end = System.currentTimeMillis() + 8_000
+        // 75x (RG 55G1, Android 14, ARMSX3 1.7.6: the folder had opened (picture) but the path was read from the old tree): every read is fresh.
+        fun texts(): List<String> { TapHelper.freshen(); return TapHelper.screen(pkg).map { it.text.trim() } }
+        fun path(): String? = texts().firstOrNull { Build72cRules.armsxBrowserPath(it) }
+        fun waitPath(old: String?, ms: Long = 8_000): String? {
+            val end = System.currentTimeMillis() + ms
             while (System.currentTimeMillis() < end) { val p = path(); if (p != null && p != old) { Thread.sleep(600); return path() }; Thread.sleep(250) }
             return path()
         }
         var p = path() ?: run { Thread.sleep(1_500); path() } ?: return "its firmware browser didn't show where it is"
         // A storage button for the card's storage, when the browser has them and the path is on another storage.
-        val storage = if (RomFolders.isInternal(pad.cardRoot)) "Internal" else java.io.File(pad.cardRoot).name
-        if (!p.startsWith(pad.cardRoot.trimEnd('/')) && TapHelper.sees("^\\s*" + Regex.escape(storage) + "\\s*$", pkg)) {
+        // 75v (RG 55G1, ARMSX3 1.7.6: chips "Internal" / "F929-FA97", ".." does nothing at /storage/emulated/0/Download): the chip is
+        // pressed, and when the path doesn't move it is tapped with a finger; a chip row can be plain text with no click action.
+        val storage = Build75vRules.storageChip(pad.cardRoot, RomFolders.isInternal(pad.cardRoot))
+        val chip = "^\\s*" + Regex.escape(storage) + "\\s*$"
+        fun switchStorage(from: String): String? {
+            TapHelper.freshen()
+            if (!TapHelper.sees(chip, pkg)) return null
             TapHelper.press(Regex.escape(storage), exact = true, pkg = pkg, scroll = false)
-            p = waitPath(p) ?: p
+            var q = waitPath(from, 3_000)
+            if (q != null && q != from) return q
+            tapLabel(chip, pkg)
+            q = waitPath(from, 4_000)
+            return if (q != null && q != from) q else null
         }
+        if (!p.startsWith(pad.cardRoot.trimEnd('/'))) p = switchStorage(p) ?: p
         for (step in 1..12) {
             if (RunControl.stopRequested) return STOPPED
             if (p.trimEnd('/') == dir) break
             val next = if (dir.startsWith(p.trimEnd('/') + "/")) dir.removePrefix(p.trimEnd('/') + "/").substringBefore('/') else ".."
+            TapHelper.freshen()
             if (next != ".." && !findRow(row(next), pkg, 40)) return "couldn't find the folder \"$next\" in its firmware browser (in $p)"
+            TapHelper.freshen()
             if (!TapHelper.press(if (next == "..") "\\S{0,2}\\s*\\.\\." else row(next), exact = false, pkg = pkg, scroll = false)) return "couldn't open \"$next\" in its firmware browser (in $p)"
             Log.i(TAG, "ARMSX3 firmware browser: $p -> $next")
-            val q = waitPath(p) ?: return "its firmware browser closed"
-            if (q == p) return "its firmware browser stayed in $p after pressing \"$next\""
+            var q = waitPath(p, if (next == "..") 8_000 else 3_000) ?: return "its firmware browser closed"
+            // 75x: judged from a fresh read (path line, or the pressed row gone with ".." listed = we are inside it).
+            if (q == p) q = Build75xRules.armsxBrowserNow(p, next, texts()) ?: p
+            // 75w (RG 55G1, ARMSX3 1.7.6: the accessibility press on the "Emulator APKs" row did nothing): a finger tap on the row, twice.
+            // 75x: only from a fresh read where the row is still listed, so a stale spot is never tapped.
+            if (q == p && next != "..") {
+                for (attempt in 1..2) {
+                    if (RunControl.stopRequested) return STOPPED
+                    val now = Build75xRules.armsxBrowserNow(p, next, texts())
+                    if (now != null) { q = now; break }
+                    tapLabel(row(next), pkg)
+                    q = waitPath(p, 4_000) ?: return "its firmware browser closed"
+                    if (q == p) q = Build75xRules.armsxBrowserNow(p, next, texts()) ?: p
+                    if (q != p) break
+                }
+            }
+            if (q == p) {
+                // 75v: ".." stops at the storage root of this browser: the card chip is the way out (RG 55G1).
+                val moved = if (next == "..") switchStorage(p) else null
+                if (moved == null) return "its firmware browser stayed in $p after pressing \"$next\""
+                p = moved; continue
+            }
             p = q
         }
         if (p.trimEnd('/') != dir) return "couldn't get to $dir in its firmware browser (in $p)"
         val file = rel.last()
+        TapHelper.freshen()
         if (!findRow(row(file), pkg, 60)) return "couldn't find $file in $dir"
+        TapHelper.freshen()
         if (!TapHelper.press(row(file), exact = false, pkg = pkg, scroll = false)) return "couldn't press $file"
         return null
     }
@@ -1386,8 +1565,8 @@ object TapScripts {
         val ini = String(ShizukuShell.run("cat /sdcard/Android/data/org.dolphinemu.dolphinemu/files/Config/Dolphin.ini").out)
         val listed = ini.lines().filter { it.startsWith("ISOPath") && it.contains("/") }
         val mayAdd = listed.isEmpty() || listed.any { it.contains(java.io.File(pad.cardRoot).name) || it.contains("primary") }
-        val missing = if (!mayAdd) emptyList() else listOfNotNull(gc, wii).distinct().filter { d ->
-            listed.none { it.trim().endsWith("%2F" + android.net.Uri.encode(d.name)) } }
+        // 75u: whole folders, not last names (75t: internal ROMs/Gc hid the card's Roms/Gc).
+        val missing = if (!mayAdd) emptyList() else Build75uRules.dolphinMissing(listed, listOfNotNull(gc, wii).map { it.absolutePath }).map { java.io.File(it) }
         listOf(
             Step.WaitFor("usage statistics|^Add Games$|^Dolphin Emulator$", 20_000, optional = true),
             Step.IfShown("usage statistics", listOf(Step.PressId("android:id/button2"), Step.Pause(1_000))),
@@ -1487,7 +1666,8 @@ object TapScripts {
         var btn: TapHelper.Item? = null
         val bottom = MainScreen.size().height
         gcWalk { rows ->
-            val r = rows.firstOrNull { it.key == key && it.name.bounds.height() >= 30 && it.name.bounds.bottom < bottom - 20 } ?: return@gcWalk false
+            // 76f (RG405V, 160 dpi: a row name is 22 px tall, so the old 30 px floor rejected every row): the floor is low enough for 160 dpi, still above a clipped row.
+            val r = rows.firstOrNull { it.key == key && it.name.bounds.height() >= Build75xRules.MIN_ROW_NAME_PX && it.name.bounds.bottom < bottom - 20 } ?: return@gcWalk false
             val b = TapHelper.screen(DOLPHIN_PKG).filter { it.viewId.endsWith("button_advanced_settings") }
                 .filter { it.bounds.top <= r.name.bounds.bottom + 40 && it.bounds.bottom >= r.name.bounds.top - 40 }
                 .minByOrNull { kotlin.math.abs(it.bounds.centerY() - r.name.bounds.centerY()) } ?: return@gcWalk false
@@ -1542,9 +1722,39 @@ object TapScripts {
             if (i == 3) return "its GameCube Controller 1 mapping page didn't open"
         }
         Thread.sleep(800)
-        val shown = gcRead()
-        val device = shown["/Device"].orEmpty()
-        Log.i(TAG, "Dolphin controls: page shows " + shown.entries.joinToString { "${it.key}=${it.value}" })
+        var shown = gcRead()
+        var device = shown["/Device"].orEmpty()
+        // 75w (RG405V: Dolphin updated from the stock 5.0 to 2609b): its old controller settings are refused ("Press Default to start over") and the
+        // device is the touchscreen. Default (this controller only), then the handheld's own pad from the Device list, then the usual rows.
+        // 76b: only Dolphin's own default (the touchscreen, or nothing) is replaced; a real pad the user chose is left untouched.
+        if (padName.isNotEmpty() && !device.endsWith(padName) && Build75xRules.replaceableDolphinDevice(device)) {
+            // gcRead scrolled the page down: back to the top so the Device and Default rows are on screen.
+            TapHelper.scrollAllToStart(DOLPHIN_PKG, 30); Thread.sleep(600); TapHelper.freshen()
+            for (i in 1..6) { if (TapHelper.sees("^Device$", DOLPHIN_PKG)) break; TapHelper.swipeDown(DOLPHIN_PKG); Thread.sleep(600); TapHelper.freshen() }
+            // A finger tap on the setting's own name row (Dolphin's rows are plain text in a list item); what is on screen is logged when it is not found.
+            fun tapSetting(name: String): Boolean {
+                TapHelper.freshen()
+                val hit = TapHelper.screen(DOLPHIN_PKG).firstOrNull { it.viewId.endsWith("text_setting_name") && it.text.trim() == name }
+                if (hit == null) { Log.i(TAG, "Dolphin controls: no \"$name\" row; on screen: " + TapHelper.screen(DOLPHIN_PKG).joinToString(" | ") { it.text.trim() }.take(300)); return false }
+                return TapHelper.tapAt(hit.bounds.exactCenterX(), hit.bounds.exactCenterY())
+            }
+            if (TapHelper.sees("from an old version of Dolphin", DOLPHIN_PKG)) {
+                tapSetting("Default")
+                // Dolphin asks "Are you sure? Your current controller settings will be deleted." (this controller only, which it refuses anyway): OK.
+                if (waitFor("Are you sure", 5_000, DOLPHIN_PKG)) { TapHelper.press("^OK$", exact = true, pkg = DOLPHIN_PKG, scroll = false); Thread.sleep(1_500) }
+                TapHelper.freshen()
+            }
+            val opened = tapSetting("Device")
+            val listed = opened && waitFor("/" + Regex.escape(padName) + "$", 6_000, DOLPHIN_PKG)
+            Log.i(TAG, "Dolphin controls: device box opened=$opened pad listed=$listed")
+            if (listed) {
+                if (!TapHelper.press("/" + Regex.escape(padName) + "$", exact = false, pkg = DOLPHIN_PKG, scroll = false)) TapHelper.press("^Cancel$", exact = true, pkg = DOLPHIN_PKG, scroll = false)
+                Thread.sleep(1_500)
+            } else if (opened) TapHelper.press("^Cancel$", exact = true, pkg = DOLPHIN_PKG, scroll = false)
+            shown = gcRead(); device = shown["/Device"].orEmpty()
+            Log.i(TAG, "Dolphin controls: device now \"$device\"")
+            if (device.endsWith(padName)) note("Dolphin: Controller 1 was on its touchscreen default and is now on $padName (read back)", problem = false)
+        }
         if (padName.isNotEmpty() && device.isNotEmpty() && !device.endsWith(padName))
             return "its Controller 1 uses \"$device\", not $padName, so it was left as it is (set it by hand)"
         val diff = DolphinMapping.differences(shown, want)
@@ -1616,6 +1826,20 @@ object TapScripts {
                 Step.WaitGone("Setup Emulator Data", 10_000), Step.Pause(1_500)
             )),
             Step.IfShown("^Done$", listOf(Step.Press("Get started", scroll = false), Step.WaitFor("Search games|No files were found", 20_000))),
+            // 76l (Duo 76k: Eden listed a folder on a card that is gone, so its setup page never came back and its library said "No files were found"):
+            // an empty library with games in the card's Switch folder gets the card's folder added from the main screen (Folder button, :id/add_directory),
+            // the same Add game folder box as the first run (Deep scan), and the library is read back.
+            Step.IfShown("No files were found", (if (roms == null || sw == null || noSwitchGames(sw)) emptyList() else listOf(
+                Step.Do { if (TapHelper.pressId(":id/add_directory", EDEN_PKG) || TapHelper.press("(?i)^(Folder|Add folder|Add game folder|Add Games?)$", exact = false, pkg = EDEN_PKG, scroll = false)) null else "couldn't find Eden's Folder button on its main screen" },
+                pickIn(sw),
+                Step.WaitFor("Add game folder", 20_000),
+                Step.Pause(800),
+                Step.IfNotChecked(":id/deep_scan_switch", listOf(Step.PressId(":id/deep_scan_switch"), Step.Pause(800))),
+                Step.Do { edenBoxTicked() },
+                Step.PressId("android:id/button1"),
+                Step.Pause(2_000),
+                Step.WaitGone("No files were found", 40_000, why = "its library still says No files were found after the card's Switch folder was added")
+            ))),
             // Controls: auto-map the built-in pad to Player 1. Konkr test 61: Eden crashed after its games folder was added
             // ("Application Error" dialog, nothing readable, Controls never came): the dialog is closed and Eden opened again.
             Step.Do { edenSettings() },
@@ -1697,9 +1921,12 @@ object TapScripts {
             // Build 72c C17 (Rotate: a false ERROR with no Switch games on the card): only a problem when the games folder holds games.
             if (TapHelper.sees("No files were found", EDEN_PKG)) {
                 val dir = RomFolders.find(lastPad?.cardRoot.orEmpty(), "switch")
-                val n = Build72cRules.switchGameCount(dir)
+                // test 74o (E2; Flip 2: an update-only .nsp was "1 Switch game file" and a red line): only base games count.
+                val files = Build72cRules.switchFiles(dir)
+                val n = files.count { it.second == Build72cRules.SwitchKind.GAME }
                 val where = dir?.absolutePath ?: "its games folder" // a /storage/<id>/ path keeps its storage id in the logs (C14)
-                if (n == 0) note("Eden: no Switch games in $where yet", problem = false)
+                if (n == 0 && files.isNotEmpty()) note(Build72cRules.edenAddOnsOnly(where, files.map { it.first.name to it.second }), problem = false)
+                else if (n == 0) note("Eden: no Switch games in $where yet", problem = false)
                 else note("Eden: its main screen still says \"No files were found\" although $where holds $n Switch game file(s)")
             }
             else if (deepScan) note("Eden: its main screen lists games", problem = false)
@@ -1714,6 +1941,11 @@ object TapScripts {
 
     /** Build 72c: packages whose script read its own proof this run (Swiff Home, Console Launcher Library count, RPCSX fw.json): checked. */
     val proven: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    /** 76l: true when the Switch folder (looked at up to 3 levels down) holds no game file Eden would list. */
+    private fun noSwitchGames(sw: java.io.File): Boolean = try {
+        sw.walkTopDown().maxDepth(3).none { it.isFile && it.extension.lowercase() in setOf("nsp", "xci", "nsz", "xcz", "nro") }
+    } catch (_: Exception) { true }
 
     /** Eden's main screen > its Settings page (Controls showing), closing a crash dialog and opening Eden again if needed. */
     private fun edenSettings(): String? {
@@ -1868,7 +2100,7 @@ object TapScripts {
             b?.recycle()
             if (at != null) {
                 // Review finding 21: the long-press only lands on Flycast.
-                if (TapHelper.screen("com.flycast.emulator").isEmpty() && !inFront("com.flycast.emulator")) return "it is no longer in front"
+                if (TapHelper.screen("com.flycast.emulator").isEmpty() && !stillInFront("com.flycast.emulator")) return "it is no longer in front (${whatIsInFront()} is)"
                 MainScreen.input("swipe ${at.first} ${at.second} ${at.first} ${at.second} 200")
                 if (TapHelper.waitFor("Use this folder", 8_000, PICKER)) return null
                 why = NO_PICKER
@@ -1932,30 +2164,50 @@ object TapScripts {
         "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"),
         skip = { noFolder(it, "n3ds", "3DS") }) { pad ->
         val n3ds = RomFolders.find(pad.cardRoot, "n3ds")
-        if (n3ds == null) emptyList() else listOf(
+        if (n3ds == null) emptyList() else if (Build75xRules.citraFolderAlreadyAdded(emptyList(), n3ds.name, citraMarkerSet(pad))) listOf(
             Step.WaitFor("Add Folder to Library|More options", 20_000),
-            // RG557 (test 57, Anbernic's own Citra 3932): ":id/menu_current_directory" never came. Owner, 27 Nov: don't rely on that
-            // id; its menu is the top right (white ⋮ on the yellow bar). citraFolderPicker: Add Folder to Library (name or id,
-            // pressed until a picker shows), else ⋮ (More options / end-most top-bar button / the corner) and a folder entry in it.
-            Step.Do { citraFolderPicker() },
-            Step.Pause(1_500),
-            // Its own folder browser (nnf): the pencil ("Current Directory") takes the path typed in.
-            Step.IfShown("^Current Directory$", listOf(
-                Step.PressId(":id/menu_current_directory"),
-                Step.Pause(2_000), // "Current Directory" is also the pencil's own label, so wait for the box itself
-                Step.SetText("", n3ds.absolutePath),
-                Step.PressId("android:id/button1"),
+            Step.Do { note("Citra MMJ: its 3DS folder was added on an earlier run on this handheld, so it is not added again", problem = false); null }
+        ) else listOf(
+            Step.WaitFor("Add Folder to Library|More options", 20_000),
+            // 76h (RG 55G1: Citra MMJ crashed on every open after this step added the same folder on a second run): the folder is added once.
+            // Skipped when a tab named like the folder is on screen, or this handheld's marker for this Citra version is set (Citra's own list is private).
+            Step.IfNotShown("(?i)^" + Regex.escape(n3ds.name) + "$", listOf(
+                // RG557 (test 57, Anbernic's own Citra 3932): ":id/menu_current_directory" never came. Owner, 27 Nov: don't rely on that
+                // id; its menu is the top right (white ⋮ on the yellow bar). citraFolderPicker: Add Folder to Library (name or id,
+                // pressed until a picker shows), else ⋮ (More options / end-most top-bar button / the corner) and a folder entry in it.
+                Step.Do { citraFolderPicker() },
                 Step.Pause(1_500),
-                Step.PressId(":id/nnf_button_ok"),
-                Step.Pause(2_000)
-            ), inPkg = CITRA),
-            // Android's folder picker instead: card (or internal) > Roms > 3DS folder > Use this folder.
-            Step.IfShown("Use this folder|Show roots", listOf(Step.PickRomFolder("n3ds"), Step.Pause(2_000)), inPkg = PICKER),
+                // Its own folder browser (nnf): the pencil ("Current Directory") takes the path typed in.
+                Step.IfShown("^Current Directory$", listOf(
+                    Step.PressId(":id/menu_current_directory"),
+                    Step.Pause(2_000), // "Current Directory" is also the pencil's own label, so wait for the box itself
+                    Step.SetText("", n3ds.absolutePath),
+                    Step.PressId("android:id/button1"),
+                    Step.Pause(1_500),
+                    Step.PressId(":id/nnf_button_ok"),
+                    Step.Pause(2_000)
+                ), inPkg = CITRA),
+                // Android's folder picker instead: card (or internal) > Roms > 3DS folder > Use this folder.
+                Step.IfShown("Use this folder|Show roots", listOf(Step.PickRomFolder("n3ds"), Step.Pause(2_000)), inPkg = PICKER),
+                Step.Do { citraMarkAdded(pad); null }
+            )),
             Step.Dump
         )
     }
 
     private const val CITRA = "org.citra.emu"
+
+    private fun citraMarkerFile(pad: Pad): java.io.File {
+        val version = try { Regex("versionName=(\\S+)").find(String(ShizukuShell.run("dumpsys package org.citra.emu").out))?.groupValues?.get(1).orEmpty() } catch (_: Exception) { "" }
+        return java.io.File(java.io.File(pad.cardRoot, "AutoSetup"), Build75xRules.citraAddedMarker(android.os.Build.MODEL, version))
+    }
+
+    /** 76h: whether the 3DS folder was already added to Citra on this handheld and this Citra version (Citra's own list is private). */
+    private fun citraMarkerSet(pad: Pad): Boolean = try { pad.cardRoot.isNotBlank() && citraMarkerFile(pad).isFile } catch (_: Exception) { false }
+
+    private fun citraMarkAdded(pad: Pad) {
+        try { if (pad.cardRoot.isNotBlank()) citraMarkerFile(pad).apply { parentFile?.mkdirs(); writeText("added " + System.currentTimeMillis()) } } catch (_: Exception) { }
+    }
 
     /** Null once a folder picker is up (Citra's own nnf browser or Android's), else why not. */
     private fun citraFolderPicker(): String? {
@@ -2577,13 +2829,14 @@ object TapScripts {
                 // 72r (Thor-72q: a stray Roms/roms path from a wrong pick was kept for Atari 7800): any other saved path is
                 // clicked off first (its box says "Click to remove"), and the paths are read again after the picks.
                 // 72x (owner, 29 Nov): add-only; other paths are left as they are and noted.
-                listOf<Step>(Step.Do { daijishoNoteExtra(wanted, short); null }) + dirs.zip(wanted).map { (d, shown) ->
+                // test 74o (D1): a listed path Daijishō has no permission for = no pick and no SYNC; FINISH and stop.
+                listOf<Step>(Step.Do { daijishoDeadStop(short) }, Step.Do { daijishoNoteExtra(wanted, short); null }) + dirs.zip(wanted).map { (d, shown) ->
                 Step.Do { if (daijishoPaths().any { Regex(shown).matches(it.text.trim()) }) null else runSteps(listOf(
                     Step.PressId("android:id/button3"),
                     pickIn(d),
                     Step.WaitFor("Synchronization paths", 20_000)
                 ), DJ_PKG) }
-            } + Step.Do { daijishoPathsCheck(wanted, short) } } + listOf(
+            } + Step.Do { daijishoPathsCheck(wanted, short) } + Step.Do { daijishoDeadStop(short) } } + listOf(
                 Step.PressId("android:id/button1"),
                 Step.WaitGone("Synchronization paths", 30_000),
                 Step.Pause(1_500)
@@ -2603,6 +2856,33 @@ object TapScripts {
         val ok = wanted.map { Regex(it) }
         daijishoPaths().map { it.text.trim() }.filter { Build72cRules.strayPath(it, ok) }
             .forEach { note("Daijishō: $short also lists $it (left as it is; your games folder is added beside it)", problem = false) }
+    }
+
+    /**
+     * test 74o (D1; FLIP2_DAIJISHO_EDEN_DIAG.md): with the "Synchronization paths" box open, any listed path Daijishō holds no
+     * folder permission for (dumpsys activity permissions, read fresh) means SYNC must not be pressed: Daijishō 1.5.0 retries a
+     * denied folder about 500 times a second until it runs out of memory. The box is left with FINISH and the script stops with
+     * what to do. Nothing is cleared or removed. Permissions unreadable (null) = unknown, carry on as before.
+     */
+    private fun daijishoDeadStop(short: String): String? {
+        val listed = daijishoPaths().map { it.text.trim() }
+        if (listed.isEmpty()) return null
+        PostChecks.invalidate()
+        val grants = PostChecks.treeGrantsOf(DJ_PKG) ?: return null
+        val dead = Build72cRules.deadPaths(listed, grants)
+        if (dead.isEmpty()) return null
+        runSteps(listOf(Step.PressId("android:id/button2"), Step.WaitGone("Synchronization paths", 10_000)), DJ_PKG) // FINISH, never SYNC
+        // Test 74r (D2a, owner 2 Dec: "if none of it is game saves then yes clear it first"): Daijishō is a launcher and keeps
+        // no game saves, so its restored data is cleared once and its setup starts again from a fresh app.
+        if (clearedThisRun.add(DJ_PKG)) {
+            ShizukuShell.run("am force-stop $DJ_PKG")
+            val r = ShizukuShell.run("pm clear $DJ_PKG")
+            if (r.ok && r.text.contains("Success")) {
+                note(Build72cRules.daijishoClearedLine(dead), problem = false)
+                return RERUN
+            }
+        }
+        return Build72cRules.daijishoDeadLine(short, dead)
     }
 
     /** 72r: after the picks, the box must list every wanted path and nothing else (read back). */
@@ -2789,19 +3069,52 @@ object TapScripts {
      * and firmware -> DS BIOS directory -> card bios/ (bios7/bios9/firmware.bin). Controls: already
      * mapped to any gamepad by default (DS A/B/X/Y by position, D-pad on hat and left stick).
      */
-    private fun melonds(pkg: String, label: String) = Script("$label setup", pkg, grantLabel = "melon") { pad ->
+    private fun melonds(pkg: String, label: String, skipBios: Boolean = false) = Script("$label setup", pkg, grantLabel = "melon") { pad ->
         val root = java.io.File(pad.cardRoot)
         val roms = RomFolders.romsRoot(root.path)
         val nds = RomFolders.find(pad.cardRoot, "nds")
-        val bios = BiosFolders.dir(root) // build 71 (M1)
+        // 75s: melonDS has its own built-in BIOS (FreeBIOS), so a skipBios app gets only the games folder (the BIOS step failed on the RP5 in 75r).
+        val bios = if (skipBios) null else BiosFolders.dir(root) // build 71 (M1)
+        if (skipBios) note(Build75sRules.MELON_BIOS_TODO.replace("%s", label), problem = false)
         noteNoFolder(pad, "nds", "DS", label)
         // 72p (Flip 2 72o): no BIOS folder on any storage is info with what to do, not a problem; it runs again next time.
-        if (bios == null) note("$label: " + Build72cRules.missingLine("a DS BIOS (bios7.bin, bios9.bin, firmware.bin)", "a bios folder", lookedIn(root)), problem = false)
+        if (bios == null && !skipBios) note("$label: " + Build72cRules.missingLine("a DS BIOS (bios7.bin, bios9.bin, firmware.bin)", "a bios folder", lookedIn(root)), problem = false)
         listOf(Step.WaitFor("(?i)^SET ROM DIRECTORY$|No ROMs found|Search ROMs", 20_000, optional = true)) +
         (if (roms == null || nds == null) emptyList() else listOf(
             // 72p (Flip 2 72o melonDS: the branch read 51 ms after "No ROMs found", before its button was drawn): when its empty
             // list shows, its button is waited for itself before the branch.
             Step.IfShown("No ROMs found", listOf(Step.WaitFor("(?i)^SET ROM DIRECTORY$", 10_000, optional = true))),
+            // 76k (Duo 76g, WatermelonDS 0.8.0): "Android restored the ROM list without restoring folder access. Re-add your ROM folder in Settings to
+            // authorize it again." covers the whole app and made the menu presses fail. SETTINGS (its android:id/button1) goes to Settings > ROMs >
+            // Search directory, the card's Roms/nds is picked there, and the list is back as in the other branches.
+            Step.IfShown(Build75tRules.RESTORED_DIALOG, listOf(
+                Step.Do { note("$label: Android restored its ROM list without the folder access, so its Search directory is picked again", problem = false); null },
+                Step.Do { if (TapHelper.pressId("android:id/button1", pkg) || TapHelper.press("(?i)^settings$", exact = true, pkg = pkg, scroll = false)) null else "couldn't press SETTINGS in its folder-access box" },
+                Step.WaitFor("(?i)^ROMs$|^Search directory$|Manage ROM directories|^ADD DIRECTORY$", 10_000),
+                // 76l (Duo: SETTINGS lands on "Manage ROM directories" listing the dead /storage/191C-1A43/Roms/NDS with CANCEL / ADD DIRECTORY): add the card's
+                // folder there (the dead entry has no control RGF has seen; it is left and the card's is added), then back to the list.
+                Step.IfShown("(?i)^ADD DIRECTORY$", listOf(
+                    Step.Press("(?i)^ADD DIRECTORY$", scroll = false),
+                    pickIn(nds),
+                    Step.Pause(2_000),
+                    Step.IfShown("Manage ROM directories", listOf(Step.GamepadKey(4), Step.Pause(1_500))),
+                    Step.GamepadKey(4), Step.Pause(1_500)
+                )),
+                Step.IfShown("^ROMs$|^Search directory$", listOf(
+                    Step.IfShown("^ROMs$", listOf(Step.Press("^ROMs$"))),
+                    Step.WaitFor("^Search directory$", 8_000),
+                    Step.Press("^Search directory$"),
+                    // 76m (Duo, WatermelonDS 0.8.0, seen by hand): Search directory opens "Manage ROM directories" (CANCEL / ADD DIRECTORY),
+                    // not the picker; ADD DIRECTORY opens the system folder picker.
+                    Step.WaitFor("(?i)Manage ROM directories|^ADD DIRECTORY$|Use this folder|Files on", 8_000, optional = true),
+                    Step.IfShown("(?i)^ADD DIRECTORY$", listOf(Step.Press("(?i)^ADD DIRECTORY$", scroll = false))),
+                    pickIn(nds),
+                    Step.Pause(1_500),
+                    Step.IfShown("Manage ROM directories", listOf(Step.GamepadKey(4), Step.Pause(1_500))),
+                    Step.WaitFor("^Search directory$", 20_000),
+                    Step.GamepadKey(4), Step.Pause(1_000), Step.GamepadKey(4), Step.Pause(1_500)
+                ))
+            )),
             Step.IfShown("(?i)^SET ROM DIRECTORY$", listOf(
                 // melonDS: the button's id; melonDS Nightly (Compose): its text only.
                 Step.Do { if (TapHelper.pressId(":id/buttonAction", pkg) || TapHelper.press("(?i)^set rom directory$", exact = true, pkg = pkg)) null else "couldn't find \"Set ROM directory\"" },
@@ -2855,7 +3168,7 @@ object TapScripts {
             Step.GamepadKey(4), Step.Pause(1_000), Step.GamepadKey(4), Step.Pause(1_000), Step.GamepadKey(4), Step.Pause(1_500)
         ))
     }
-    val MELONDS_SETUP = melonds("me.magnum.melonds", "MelonDS")
+    val MELONDS_SETUP = melonds("me.magnum.melonds", "MelonDS", skipBios = Build75sRules.MELON_SKIP_BIOS)
     val WATERMELONDS_SETUP = melonds("me.magnum.melondualds", "WatermelonDS")
     /** melonDS's test builds: the same app under its own package. */
     /** Not used since test 67 (melonDS Nightly is never listed; review finding 29). */
@@ -3106,12 +3419,206 @@ object TapScripts {
         )
     }
 
-    // Also on an Obtainium the owner already had (owner, 27 Nov: the import is automatic, never a by-hand line).
-    val OBTAINIUM_SETUP = Script("Obtainium import", "dev.imranr.obtainium") { _ ->
+    // ---- test 74q: JamesDSP speaker EQ (Retroid Pocket 5 and Flip 2 only; opt-in). See [SpeakerEq]. ----
+
+    private val speakerHandheld: SpeakerEq.Handheld? get() = SpeakerEq.handheld(android.os.Build.MODEL)
+
+    private fun sh(cmd: String): String = try { ShizukuShell.run(cmd).text } catch (_: Exception) { "" }
+    private fun flinger(): String = sh("dumpsys media.audio_flinger")
+
+    /** Why there is nothing to do here: not one of the two handhelds, or a firmware without Retroid's root service. */
+    private fun speakerEqSkip(): String? = when {
+        speakerHandheld == null -> "only for the Retroid Pocket 5 and Retroid Pocket Flip 2"
+        !sh("service list").contains(SpeakerEq.ROOT_SERVICE) -> "this firmware has no ${SpeakerEq.ROOT_SERVICE} service (Retroid's own), so JamesDSP can't be switched on here"
+        else -> null
+    }
+
+    /** "Enable JDSP" (the app's own root step), only when its sound files aren't mounted yet; read back from `mount` and the sound service. */
+    private fun speakerEqEnable(): String? {
+        if (SpeakerEq.mounted(sh("mount")) && SpeakerEq.libraryLoaded(flinger())) {
+            note("$SPK: JDSP already enabled (its sound files are mounted, read back)", problem = false); return null
+        }
+        if (!TapHelper.press("^Enable JDSP$", exact = true, pkg = SpeakerEq.PACKAGE, scroll = false)) return "couldn't find Enable JDSP"
+        // The app remounts the sound files and restarts Android's sound service: a few seconds.
+        val end = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < end) {
+            Thread.sleep(1_500)
+            if (SpeakerEq.mounted(sh("mount")) && SpeakerEq.libraryLoaded(flinger())) {
+                note("$SPK: Enable JDSP pressed; its sound files are mounted and Android loaded JamesDSP's library (read back)", problem = false); return null
+            }
+        }
+        return "Enable JDSP was pressed, but JamesDSP's sound files didn't mount (" + sh("tail -n 2 /sdcard/Android/data/${SpeakerEq.PACKAGE}/files/lastlog.txt").replace('\n', ' ').take(160).ifBlank { "no log from the app" } + ")"
+    }
+
+    /** The app's one switch, "Enable JamesDSP at boot?" (no label of its own: the only tick box on the page). Read, set, read back. */
+    private fun speakerEqBoot(): String? {
+        fun box() = TapHelper.screen(SpeakerEq.PACKAGE).firstOrNull { it.checked != null }
+        if (!TapHelper.waitFor("^Enable JamesDSP at boot\\?$", 10_000, SpeakerEq.PACKAGE)) return "its start-at-boot switch didn't show"
+        val b = box() ?: return "its start-at-boot switch didn't show"
+        if (b.checked == true) { note("$SPK: start at boot already on (read back)", problem = false); return null }
+        TapHelper.tapAt(b.bounds.exactCenterX(), b.bounds.exactCenterY()); Thread.sleep(1_200)
+        TapHelper.freshen()
+        if (box()?.checked == true) { note("$SPK: start at boot switched on (read back)", problem = false); return null }
+        return "its start-at-boot switch didn't turn on"
+    }
+
+    /** JamesDSP Manager from inside Jdsp4rp5's APK (the file its "Install bundled JamesDSP..." button installs), by the shell: no installer boxes. */
+    private fun speakerEqInstallJamesDsp(): String? {
+        if (sh("pm path ${SpeakerEq.JAMESDSP}").contains("package:")) return null
+        val apk = sh("pm path ${SpeakerEq.PACKAGE}").lines().map { it.trim() }.firstOrNull { it.startsWith("package:") && it.endsWith("base.apk") }?.removePrefix("package:")
+            ?: return "couldn't find Jdsp4rp5's own APK to take JamesDSP from"
+        val tmp = "/data/local/tmp/rgf_jamesdsp.apk"
+        val out = sh("unzip -p ${ShizukuShell.q(apk)} ${SpeakerEq.BUNDLED_APK} > $tmp && pm install -r $tmp 2>&1; rm -f $tmp")
+        if (!sh("pm path ${SpeakerEq.JAMESDSP}").contains("package:")) return "JamesDSP didn't install from Jdsp4rp5's APK (${out.lines().lastOrNull { it.isNotBlank() }.orEmpty().take(120)})"
+        note("$SPK: JamesDSP ${installedVersion(SpeakerEq.JAMESDSP)} installed from Jdsp4rp5's own APK", problem = false)
+        return null
+    }
+
+    private fun speakerEqOpenJamesDsp(): Boolean {
+        sh("pm grant ${SpeakerEq.JAMESDSP} android.permission.POST_NOTIFICATIONS")
+        val launcher = launcherOf(SpeakerEq.JAMESDSP)
+        if (launcher != null) MainScreen.start("-n $launcher") else ShizukuShell.run("monkey -p ${SpeakerEq.JAMESDSP} -c android.intent.category.LAUNCHER 1")
+        // With Legacy mode off, JamesDSP asks for Android's "Let app always run in background?" every time it opens (Flip 2,
+        // maps/james.dsp/crawl-flip2 42, 53, 55: Android Settings' own box, DENY / ALLOW). Deny: nothing on the handheld changes,
+        // and Legacy mode (switched on below) doesn't need it.
+        val end = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < end) {
+            TapHelper.freshen()
+            if (TapHelper.sees(SpeakerEq.BACKGROUND_BOX, SpeakerEq.SETTINGS_PKG)) {
+                if (TapHelper.press("^Deny$", exact = true, pkg = SpeakerEq.SETTINGS_PKG, scroll = false)) note("$SPK: JamesDSP asked to always run in the background; answered Deny (nothing changed)", problem = false)
+                Thread.sleep(1_000); continue
+            }
+            if (TapHelper.sees("^Toggle audio processing$", SpeakerEq.JAMESDSP)) return true
+            Thread.sleep(400)
+        }
+        return false
+    }
+
+    /** JamesDSP's main page read from its top down (the values, the equalizer switch, its node count): reads only. */
+    private fun speakerEqRead(): SpeakerEq.Reading {
+        val pkg = SpeakerEq.JAMESDSP
+        TapHelper.scrollAllToStart(pkg); TapHelper.settle(pkg, 900)
+        var r = SpeakerEq.Reading()
+        // Paged with the list's own scroll action only: never a finger on a page full of sliders.
+        repeat(10) {
+            TapHelper.freshen()
+            r = r.plus(SpeakerEq.read(TapHelper.screen(pkg).map { SpeakerEq.Seen(it.text, it.viewId, it.bounds.top, it.bounds.bottom, it.checked) }))
+            if (r.complete) return r
+            if (TapHelper.pageDown(pkg) != 1) return r
+            TapHelper.settle(pkg, 900)
+        }
+        return r
+    }
+
+    /** Whether JamesDSP's effect is in Android's sound chain and enabled, waiting a little for it to attach. */
+    private fun speakerEqEffect(waitMs: Long = 6_000): SpeakerEq.Effect {
+        val end = System.currentTimeMillis() + waitMs
+        var e = SpeakerEq.effect(flinger())
+        while (e != SpeakerEq.Effect.PROCESSING && System.currentTimeMillis() < end) { Thread.sleep(1_000); e = SpeakerEq.effect(flinger()) }
+        return e
+    }
+
+    /** JamesDSP closed and opened again (its data kept): with Legacy mode on it attaches to session 0 as it starts. */
+    private fun speakerEqRestartJamesDsp(): Boolean {
+        MainScreen.input("keyevent 3"); Thread.sleep(800)
+        ShizukuShell.run("am force-stop ${SpeakerEq.JAMESDSP}"); Thread.sleep(1_000)
+        return speakerEqOpenJamesDsp()
+    }
+
+    /**
+     * JamesDSP: installed, its preset file put in its Presets folder, loaded with More options > Presets > its name only when
+     * the page doesn't already show the values, read back, then Android's sound service asked whether JamesDSP is processing.
+     * Its "New update available" banner is never pressed (the effect library Jdsp4rp5 mounts belongs to this version), nor
+     * is "Reset to defaults".
+     */
+    private fun speakerEqJamesDsp(): String? {
+        val h = speakerHandheld ?: return "only for the Retroid Pocket 5 and Retroid Pocket Flip 2"
+        val pkg = SpeakerEq.JAMESDSP
+        speakerEqInstallJamesDsp()?.let { return it }
+        MainScreen.input("keyevent 3"); Thread.sleep(800)
+        if (!speakerEqOpenJamesDsp()) return "JamesDSP didn't open (${whatIsInFront()} is in front)"
+        var r = speakerEqRead()
+        if (SpeakerEq.asWanted(r, h)) note("$SPK: JamesDSP already has ${h.label}'s settings ($r; read back), nothing changed", problem = false)
+        else {
+            // Its Presets folder is made by JamesDSP itself when it first opens; the file goes in through the shell.
+            val path = SpeakerEq.presetPath(h)
+            val put = try { ShizukuShell.run("mkdir -p ${ShizukuShell.q(path.substringBeforeLast('/'))} && cat > ${ShizukuShell.q(path)}", java.io.ByteArrayInputStream(SpeakerEq.presetTar(h))).ok } catch (_: Exception) { false }
+            if (!put || sh("ls ${ShizukuShell.q(path)}").isBlank()) return "couldn't put its preset file in JamesDSP's Presets folder"
+            if (!TapHelper.press("^More options$", exact = true, pkg = pkg, scroll = false)) return "couldn't find JamesDSP's More options button"
+            if (!TapHelper.waitFor("^Presets$", 6_000, pkg)) return "JamesDSP's menu didn't open"
+            if (!TapHelper.press("^Presets$", exact = true, pkg = pkg, scroll = false)) return "couldn't press Presets"
+            val name = "^" + Regex.escape(h.preset) + "$"
+            if (!TapHelper.waitFor(name, 8_000, pkg)) {
+                TapHelper.press("^Close$", exact = true, pkg = pkg, scroll = false)
+                return "JamesDSP's Presets list doesn't show ${h.preset}"
+            }
+            if (!TapHelper.press(name, exact = true, pkg = pkg)) return "couldn't press the preset ${h.preset}"
+            Thread.sleep(1_500)
+            if (TapHelper.sees("^Tap and hold any item for more options$", pkg)) TapHelper.press("^Close$", exact = true, pkg = pkg, scroll = false)
+            Thread.sleep(800)
+            val was = r
+            r = speakerEqRead()
+            if (!SpeakerEq.asWanted(r, h)) return "the preset ${h.preset} was pressed, but JamesDSP shows $r"
+            note("$SPK: ${h.label} preset loaded from ${h.preset}.tar (it had: $was). Now: $r (read back)", problem = false)
+        }
+        // Is it really in the sound chain? No chain: JamesDSP started again (Legacy mode attaches as it starts), then
+        // Settings > Audio processing > Legacy mode read and switched on if it is off. Off: its power button.
+        var e = speakerEqEffect()
+        if (e == SpeakerEq.Effect.OFF) {
+            TapHelper.pressId(":id/power_toggle", pkg); e = speakerEqEffect()
+            if (e == SpeakerEq.Effect.PROCESSING) note("$SPK: JamesDSP's power button switched on", problem = false)
+        }
+        if (e == SpeakerEq.Effect.ABSENT) { if (!speakerEqRestartJamesDsp()) return "JamesDSP didn't open again"; e = speakerEqEffect() }
+        if (e == SpeakerEq.Effect.ABSENT) {
+            if (TapHelper.press("^Settings$", exact = true, pkg = pkg, scroll = false) && TapHelper.waitFor("^Audio processing$", 8_000, pkg) &&
+                TapHelper.press("^Audio processing$", exact = true, pkg = pkg) && TapHelper.waitFor("^Legacy mode$", 8_000, pkg)) {
+                if (TapHelper.switchState("Legacy mode", pkg) == "off") {
+                    TapHelper.setSwitch("Legacy mode", true, pkg); Thread.sleep(1_500)
+                    note("$SPK: Legacy mode was off; switched on (now ${TapHelper.switchState("Legacy mode", pkg).ifEmpty { "unread" }})", problem = false)
+                }
+                e = speakerEqEffect()
+            }
+            // Opening that page for the first time makes JamesDSP drop its sessions (seen on the Flip 2): started again.
+            if (e != SpeakerEq.Effect.PROCESSING) { if (!speakerEqRestartJamesDsp()) return "JamesDSP didn't open again"; e = speakerEqEffect() }
+        }
+        if (e == SpeakerEq.Effect.OFF) { TapHelper.pressId(":id/power_toggle", pkg); e = speakerEqEffect() }
+        if (e != SpeakerEq.Effect.PROCESSING) return "its settings are in, but Android's sound service doesn't show JamesDSP processing (${if (e == SpeakerEq.Effect.OFF) "its effect is there but off" else "its effect is in no sound chain"})"
+        note("$SPK: JamesDSP is processing sound: its effect is enabled on audio session ${SpeakerEq.effectSession(flinger()) ?: "?"} (Android's sound service, read back)", problem = false)
+        proven += SpeakerEq.PACKAGE
+        // Left with Home (never closed): JamesDSP has to keep running to process sound.
+        MainScreen.input("keyevent 3"); Thread.sleep(800)
+        return null
+    }
+
+    private const val SPK = "Speaker EQ"
+
+    /**
+     * Jdsp4rp5 0.3 + its bundled JamesDSP 1.6.8, crawled by hand on the Flip 2 (2 Dec): maps/it.kokoko3k.jdsp4rp5/crawl-0.3-flip2
+     * (02_main, 03_after_enable_state, 06_boot_switch_on) and maps/james.dsp/crawl-flip2 (02_main_top, 20_main_geq_set,
+     * 23_more_options, 37_presets_dialog_two_presets, 38_after_tap_test_preset, 22/42/44 Legacy mode, 35/40 sound service).
+     * Every step reads first and changes only what isn't set, so a second run changes nothing.
+     */
+    val SPEAKER_EQ_SETUP = Script(SpeakerEq.NAME, SpeakerEq.PACKAGE, permissions = listOf("POST_NOTIFICATIONS"), skip = { _ -> speakerEqSkip() }) { _ ->
         listOf(
-            Step.WaitFor("^Welcome$|^Note$|^Apps$", 20_000, optional = true),
-            Step.IfShown("^Welcome$", listOf(Step.Press("Okay", scroll = false), Step.Pause(1_500))),
-            Step.IfShown("^Note$", listOf(Step.Press("Okay", scroll = false), Step.Pause(1_500))),
+            // Neither app is force-stopped by the run from here on: a stopped app gets no boot signal (its start at boot),
+            // and JamesDSP only processes sound while it runs.
+            Step.Do { keepRunning += SpeakerEq.PACKAGE; keepRunning += SpeakerEq.JAMESDSP; null },
+            Step.WaitFor("^Enable JDSP$", 20_000, why = "Jdsp4rp5 didn't open"),
+            Step.Do { speakerEqEnable() },
+            Step.Do { speakerEqBoot() },
+            Step.Do { speakerEqJamesDsp() }
+        )
+    }
+
+    // Also on an Obtainium the owner already had (owner, 27 Nov: the import is automatic, never a by-hand line).
+    val OBTAINIUM_SETUP =Script("Obtainium import", "dev.imranr.obtainium") { _ ->
+        listOf(
+            Step.WaitFor("^Welcome$|^Note$|^Apps$|Some errors occurred", 20_000, optional = true),
+            // 75k (RP5 75g, Obtainium 1.2.5 then 1.7.5): over the Apps page come, in any order, "Welcome", "Note" and "Some errors occurred ..."
+            // boxes (its start-up update check: no network / GitHub rate limit). Each is logged and answered until "Apps" shows.
+            // 75t (AYANEO Pocket Air Mini, Obtainium 1.7.5): there the Welcome box hides the Apps tab, so "Apps" was waited for before the
+            // box was answered and never showed. The boxes are answered first, then "Apps" is waited for.
+            Step.Do { obtainiumClearBoxes() },
             Step.WaitFor("^Apps$", 15_000),
             // Owner's flow (27 Nov): the settings cog (top right) > Import/Export > "Obtainium import" > the JSON file, which
             // Set Up has just downloaded: the Emulation Pack's latest release JSON, saved in Download under its own name (obtainiumFile).
@@ -3146,6 +3653,35 @@ object TapScripts {
 
     /** The Emulation Pack file in Download/ that Obtainium imports: RJNY's own release JSON under its own name (set by Set Up). */
     @Volatile var obtainiumFile: String = "obtainium-emulation-pack.json"
+
+    /**
+     * 75k: Obtainium's start-up boxes over its Apps page, in any order ("Welcome", "Note", "Some errors occurred ..." with Okay /
+     * Dismiss), are logged and answered until "Apps" shows (up to 40 s). Always returns null (the next WaitFor judges).
+     */
+    private fun obtainiumClearBoxes(): String? {
+        val end = System.currentTimeMillis() + 40_000
+        var quiet = 0
+        while (System.currentTimeMillis() < end && !RunControl.stopRequested) {
+            TapHelper.freshen()
+            val error = TapHelper.sees("Some errors occurred", OBTAINIUM)
+            val box = error || TapHelper.sees("^(Welcome|Note)$", OBTAINIUM)
+            if (box) {
+                quiet = 0
+                if (error) {
+                    val t = TapHelper.screen(OBTAINIUM).map { it.text.trim() }.filter { it.isNotBlank() }.distinct().take(20).joinToString(" | ")
+                    Log.i(TAG, "Obtainium error box: $t")
+                    note("Obtainium showed a box (dismissed): ${t.take(400)}", problem = false)
+                }
+                if (!TapHelper.press("^Okay$", exact = true, pkg = OBTAINIUM, scroll = false)) TapHelper.press("^Dismiss$", exact = true, pkg = OBTAINIUM, scroll = false)
+                Thread.sleep(2_000)
+            } else if (TapHelper.sees("^Apps$", OBTAINIUM)) {
+                if (++quiet >= 2) return null // seen twice, 1.5 s apart: no box is about to come
+                Thread.sleep(1_500)
+            } else Thread.sleep(1_000)
+        }
+        return null
+    }
+
 
     /** Logs what Obtainium shows (its import answer or errors), for the next look. */
     private fun obtainiumSaid(where: String) {
@@ -3194,17 +3730,38 @@ object TapScripts {
             Step.IfShown("^Install alternative drivers", listOf(Step.Press("GPU Driver Manager", scroll = false), Step.Pause(2_500))),
             Step.WaitGone("^Install alternative drivers", 10_000),
             Step.WaitFor("System GPU driver", 10_000),
-            Step.IfNotShown(Regex.escape(turnipVersionHint(pad.turnipZip)), listOf(
-                Step.PressId(":id/button_install"),
-                Step.PickDownload(pad.turnipZip),
-                Step.WaitFor(Regex.escape(turnipVersionHint(pad.turnipZip)), 30_000)
+            // 76c (RG 55G1, Azahar 2127.1): leaving its GPU Driver Manager for the file picker while the list holds only the system driver crashes
+            // Azahar itself (DriverViewModel.onCloseDriverManager, index -1). A stop here is not an error: the outcome below says what happened.
+            Step.Try(listOf(
+                Step.IfNotShown(Regex.escape(turnipVersionHint(pad.turnipZip)), listOf(
+                    Step.PressId(":id/button_install"),
+                    Step.PickDownload(pad.turnipZip),
+                    Step.WaitFor(Regex.escape(turnipVersionHint(pad.turnipZip)), 30_000)
+                ))
             )),
             // Build 72 (BUILD72_SPEC 8.1; owner's route, maps/org.azahar_emu.azahar/crawl-2127.0.1-duo/gpu-route/08-after-zip-pick.xml,
             // 09-select-turnip.xml): the new driver card's radio must be the checked one, not "System GPU driver".
             Step.Pause(1_500),
-            Step.Do { azaharDriverSelected() },
-            Step.GamepadKey(4), Step.Pause(1_500)
+            Step.Do { azaharTurnipOutcome(turnipVersionHint(pad.turnipZip)) }
         )
+    }
+
+    /**
+     * 76c: after the install attempt. Azahar's driver manager on screen with the driver selected = done (read back, then Back). Azahar gone or
+     * not on its driver manager (its own crash) = a plain note (the driver is left to the user), never an error, nothing left half-done.
+     */
+    private fun azaharTurnipOutcome(hint: String): String? {
+        val pkg = "org.azahar_emu.azahar"
+        TapHelper.freshen()
+        val onManager = TapHelper.sees("System GPU driver", pkg)
+        val has = TapHelper.sees(Regex.escape(hint), pkg)
+        if (!Build75xRules.azaharTurnipUsable(onManager, has)) {
+            note("Azahar: Turnip was not set. " + Build75xRules.AZAHAR_TURNIP_CRASH_NOTE, problem = false)
+            return null
+        }
+        azaharDriverSelected()?.let { return it }
+        MainScreen.input("keyevent 4"); Thread.sleep(1_500)
+        return null
     }
 
     /** The checked :id/radio_button is a driver card's (pressed once if none is), by [DriverRules]; its name logged as the proof. */
@@ -3263,6 +3820,336 @@ object TapScripts {
 
     /** Cocoon 3.12 first page's button, by any of the usual labels (RG557, test 57: not read in time). */
     private const val COCOON_GO = "OK|Next|Get started|Let.s go!?|Continue|Start|Begin|Go"
+
+    // ---------------- Beacon Game Launcher (owner, 3 Dec) ----------------
+
+    const val BEACON = "com.radikal.gamelauncher"
+
+    /**
+     * Beacon's platform types (its "Platform type" list, 1.8.15, mapped on the Powkiddy X55, 3 Dec), the games folder each uses,
+     * and its players, first installed wins. "RA:<core>" = RetroArch with that core. Arcade has no type of its own in Beacon
+     * (only "Custom", which needs a typed name), so it is left out.
+     */
+    private val BEACON_PLATFORMS = listOf(
+        Triple("Nintendo - 3DS", "n3ds", listOf("org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "org.citra.emu")),
+        Triple("Nintendo - 64", "n64", listOf("org.mupen64plusae.v3.fzurita.pro", "RA:mupen64plus_next_gles3")),
+        Triple("Nintendo - DS", "nds", listOf("me.magnum.melonds", "me.magnum.melondualds", "com.dsemu.drastic", "RA:melonds")),
+        Triple("Nintendo - Game Boy", "gb", listOf("RA:gambatte")),
+        Triple("Nintendo - Game Boy Color", "gbc", listOf("RA:gambatte")),
+        Triple("Nintendo - Game Boy Advance", "gba", listOf("RA:mgba")),
+        Triple("Nintendo - GameCube", "gc", listOf("org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "org.dolphinemu.mmjr")),
+        Triple("Nintendo - Wii", "wii", listOf("org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "org.dolphinemu.mmjr")),
+        Triple("Nintendo - Wii U", "wiiu", listOf("info.cemu.cemu")),
+        Triple("Nintendo - Switch", "switch", listOf("dev.eden.eden_emulator")),
+        Triple("Nintendo Entertainment System", "nes", listOf("RA:nestopia")),
+        Triple("Super Nintendo Entertainment System", "snes", listOf("RA:snes9x")),
+        Triple("Sega 32X", "sega32x", listOf("RA:picodrive")),
+        Triple("Sega CD", "segacd", listOf("RA:genesis_plus_gx")),
+        Triple("Sega Dreamcast", "dreamcast", listOf("io.recompiled.redream", "com.flycast.emulator", "RA:flycast")),
+        Triple("Sega Game Gear", "gamegear", listOf("RA:genesis_plus_gx")),
+        Triple("Sega Genesis", "genesis", listOf("RA:genesis_plus_gx")),
+        Triple("Sega Master System", "mastersystem", listOf("RA:genesis_plus_gx")),
+        Triple("Sega Saturn", "saturn", listOf("org.devmiyax.yabasanshioro2.pro", "RA:yabasanshiro")),
+        Triple("Sony - PlayStation", "psx", listOf("com.github.stenzek.duckstation", "com.nanodata.armsx", "RA:swanstation")),
+        Triple("Sony - PlayStation 2", "ps2", listOf("xyz.aethersx2.android", "xyz.aethersx2.cturnip", "com.armsx2")),
+        Triple("Sony - PlayStation Portable", "psp", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp")),
+        Triple("Sony - Playstation Vita", "psvita", listOf("org.vita3k.emulator")),
+        Triple("TurboGrafx 16", "pcengine", listOf("RA:mednafen_pce_fast", "RA:mednafen_pce")),
+        Triple("TurboGrafx CD", "pcenginecd", listOf("RA:mednafen_pce_fast", "RA:mednafen_pce")),
+        Triple("Neo Geo", "neogeo", listOf("RA:fbneo")),
+        Triple("Neo Geo Pocket", "ngp", listOf("RA:mednafen_ngp")),
+        Triple("Neo Geo Pocket Color", "ngpc", listOf("RA:mednafen_ngp"))
+    )
+
+    private fun installedSet(): Set<String> = try {
+        ShizukuShell.run("pm list packages").text.lines().map { it.trim().removePrefix("package:") }.filter { it.isNotEmpty() }.toSet()
+    } catch (_: Exception) { emptySet() }
+
+    /** (Beacon type, games folder, player) for every system with games and an installed player. */
+    fun beaconPlatforms(cardRoot: String): List<Triple<String, java.io.File, String>> {
+        val have = installedSet()
+        return BEACON_PLATFORMS.mapNotNull { (type, system, players) ->
+            val dir = RomFolders.find(cardRoot, system)?.takeIf { hasGame(it) } ?: return@mapNotNull null
+            val player = players.firstOrNull { p -> if (p.startsWith("RA:")) "com.retroarch.aarch64" in have else p in have } ?: return@mapNotNull null
+            Triple(type, dir, player)
+        }
+    }
+
+    /** Changes when the platforms Beacon would get change: a new system or player runs its setup again. */
+    fun beaconKey(cardRoot: String): String = Integer.toHexString(
+        beaconPlatforms(cardRoot).map { it.first + "=" + it.second.name + "=" + it.third }.sorted().joinToString("|").hashCode())
+
+    /** Beacon draws its "add" buttons without a label: the clickable item with no text nearest the bottom-right corner. */
+    private fun beaconPlus(): String? {
+        TapHelper.freshen()
+        val sz = MainScreen.size(); val w = sz.width; val h = sz.height
+        // Only a small, roughly square button (X55: 77x77): with six platforms listed, a list row was taken for it and the
+        // GBA platform's edit page opened (X55, 3 Dec; nothing was saved).
+        val small = w / 8
+        val hit = TapHelper.screen(BEACON).filter { it.clickable && it.text.isBlank() && it.bounds.centerX() > w / 2 && it.bounds.centerY() > h / 2 &&
+                it.bounds.width() in 20..small && it.bounds.height() in 20..small && it.bounds.width() <= it.bounds.height() * 3 / 2 }
+            .maxByOrNull { it.bounds.centerX() + it.bounds.centerY() } ?: return "its + button wasn't found"
+        TapHelper.tapAt(hit.bounds.exactCenterX(), hit.bounds.exactCenterY())
+        return null
+    }
+
+    /** True on a platform's edit page (it has Delete and Save), which must never be changed: Back, nothing saved. */
+    private fun beaconLeaveEditPage(): String? {
+        TapHelper.freshen()
+        if (!TapHelper.screen(BEACON).any { it.text.trim().equals("Delete", true) }) return null
+        MainScreen.input("keyevent 4")
+        Thread.sleep(1_500)
+        return "its + button opened a platform's edit page instead; left it unchanged"
+    }
+
+    /** The lowest item reading [regex] (Beacon's "Add Platform" is both the page title and the button at its foot). */
+    private fun beaconTapLowest(regex: String): String? {
+        TapHelper.freshen()
+        val re = Regex(regex, RegexOption.IGNORE_CASE)
+        val hit = TapHelper.screen(BEACON).filter { re.matches(it.text.trim()) }.maxByOrNull { it.bounds.top } ?: return "\"$regex\" wasn't on screen"
+        TapHelper.tapAt(hit.bounds.exactCenterX(), hit.bounds.exactCenterY())
+        return null
+    }
+
+    /** The platforms Beacon already has (Settings > Platforms lists them by type name). */
+    // A longer list scrolls (X55: six rows fill the pane), so the row finder looks down it too.
+    private fun beaconHas(type: String): Boolean = TapHelper.screen(BEACON).any { it.text.trim().equals(type, ignoreCase = true) } ||
+        try { findRow("^" + Regex.escape(type) + "$", BEACON, 8) } catch (_: Exception) { false }
+
+    /**
+     * Beacon (closed source, paid; mapped on the Powkiddy X55, 3 Dec, Beacon 1.8.15). It has no import: each platform is added by
+     * hand, Settings (Y) > Platforms > + (bottom right, no label) > Platform type (a list; choosing one clears the player) >
+     * Player app (every installed app, its package name under its name) > ROMs folder (Android's folder picker) > Add Platform.
+     * One platform per system with games and an installed player. A platform it already lists is left as it is.
+     */
+    val BEACON_SETUP = Script("Beacon setup", BEACON, grantLabel = "Beacon",
+        skip = { pad -> if (RomFolders.romsRoot(pad.cardRoot) == null) NO_ROMS else if (beaconPlatforms(pad.cardRoot).isEmpty()) "no system with games has a player installed yet" else null }) { pad ->
+        val list = beaconPlatforms(pad.cardRoot)
+        listOf(
+            // Its first screen (empty home, or the library) shows the Y > Settings hint at the foot.
+            // A notice box over its first screen (X55, 3 Dec: a box with only Close and a link) is closed, never its link.
+            Step.WaitFor("^Settings$|^Platforms$|^Close$", 60_000),
+            Step.Pause(1_500),
+            Step.IfShown("^Close$", listOf(Step.Press("^Close$", scroll = false), Step.WaitFor("^Settings$|^Platforms$", 20_000))),
+            Step.Pause(1_000),
+            Step.IfNotShown("^Platforms$", listOf(Step.Press("^Settings$", scroll = false), Step.WaitFor("^Platforms$", 10_000))),
+            Step.Press("^Platforms$", scroll = false),
+            Step.Pause(2_000)
+        ) + list.mapIndexed { i, p -> i to p }.flatMap { (i, p) ->
+            val (type, dir, player) = p
+            val ra = player.startsWith("RA:")
+            val pkgName = if (ra) "com.retroarch.aarch64" else player
+            listOf(Step.Do {
+                onNote?.invoke("Beacon: platform ${i + 1} of ${list.size} ($type)", false)
+                if (beaconHas(type)) { Log.i(TAG, "Beacon already has $type"); return@Do null }
+                runSteps(listOf(
+                    Step.Do { beaconPlus() },
+                    Step.Pause(1_500),
+                    Step.Do { beaconLeaveEditPage() },
+                    Step.WaitFor("^Platform type$", 10_000),
+                    Step.Pause(800),
+                    Step.Press("^Platform type$", scroll = false),
+                    Step.Pause(1_200),
+                    Step.Find("^" + Regex.escape(type) + "$", maxSwipes = 20),
+                    Step.Pause(1_200),
+                    Step.WaitFor("^Player app$", 10_000),
+                    Step.Press("^Player app$", scroll = false),
+                    Step.Pause(1_200),
+                    Step.Find("^" + Regex.escape(pkgName) + "$", maxSwipes = 30),
+                    Step.Pause(1_500),
+                    // X55, 3 Dec: a player Beacon doesn't know for that type (Azahar for 3DS) brings "Warning … not recognised by the
+                    // system … 'Use custom launch'" with OK. It still works; noted so the user can check it starts games.
+                    Step.IfShown("not recognised by the system", listOf(
+                        Step.Do { onNote?.invoke("Beacon: it doesn't know $pkgName as a $type player; check a game starts, or use its custom launch", false); null },
+                        Step.Press("^OK$", scroll = false), Step.Pause(1_200)))
+                ) + (if (ra) listOf(
+                    // RetroArch adds a "RetroArch Core" field (X55, 3 Dec): a list of the buildbot core names with "Search core" at
+                    // its top. Type the name, then the result row (the lowest match: the search box reads the same text).
+                    Step.WaitFor("^RetroArch Core$", 10_000),
+                    Step.Press("^RetroArch Core$", scroll = false),
+                    Step.WaitFor("^Search core$", 10_000),
+                    Step.Press("^Search core$", scroll = false),
+                    Step.Pause(800),
+                    Step.TypeText(player.removePrefix("RA:")),
+                    Step.Pause(1_500),
+                    // Beacon 1.9.0.2 on the Thor (3 Dec): the keyboard opens full screen over the list; Back once hides it (only if shown: a Back
+                    // with no keyboard would close the list).
+                    Step.Do { if (sh("dumpsys input_method | grep -c mInputShown=true").trim() != "0") { MainScreen.input("keyevent 4"); Thread.sleep(1_200) }; null },
+                    Step.Do { beaconTapLowest("^" + Regex.escape(player.removePrefix("RA:")) + "$") },
+                    Step.WaitGone("^Search core$", 10_000, why = "its core list didn't close after picking ${player.removePrefix("RA:")}"),
+                    Step.Pause(1_000)
+                ) else emptyList()) + listOf(
+                    Step.Press("^ROMs folder$", scroll = false),
+                    pickIn(dir),
+                    Step.WaitFor("^Add Platform$", 20_000),
+                    Step.Pause(1_000),
+                    Step.Do { beaconTapLowest("^Add Platform$") },
+                    // It reads the folder, then goes back to the platform list.
+                    Step.WaitGone("^Platform type$", 300_000, why = "it didn't go back to its platform list after Add Platform"),
+                    Step.Pause(2_000)
+                ), BEACON)
+            })
+        }
+    }
+
+    // ---------------- DigiBit Play (owner, 5 Dec; 76o) ----------------
+    // Godot 4, no accessibility tree, but DEBUGGABLE: its settings file is read and written with `run-as`. The cfg merge is
+    // DigiBitCfg.merge (unit tested); games are left alone (its "Scan folder" is by hand).
+
+    const val DIGIBIT = DigiBitCfg.PACKAGE
+    private const val DIGIBIT_TMP = "/data/local/tmp/rgf_digibit_settings.cfg"
+
+    /** What goes into DigiBit's settings.cfg for this card: [paths] per DigiBit platform id, [trees], [emus] (id -> JSON entry), [esde] folder or null. */
+    class DigiBitPlan(val paths: Map<String, List<String>>, val trees: Map<String, String>, val emus: Map<String, String>, val esde: String?, val noPlayer: List<String>)
+
+    /** Every system with games on the card ([hasGame]) gets its folder; its emulator is the first installed player RGF knows for it. */
+    fun digibitPlan(cardRoot: String): DigiBitPlan {
+        val have = installedSet()
+        val paths = linkedMapOf<String, List<String>>(); val trees = linkedMapOf<String, String>(); val emus = linkedMapOf<String, String>()
+        val noPlayer = mutableListOf<String>()
+        for (sys in DigiBitCfg.SYSTEMS) {
+            val dir = RomFolders.find(cardRoot, sys.folderKey)?.takeIf { hasGame(it) } ?: continue
+            paths[sys.id] = listOf(dir.path.replace('\\', '/'))
+            val parent = dir.parentFile
+            val root = RomFolders.rootOf(dir)
+            if (parent != null && parent.path.replace('\\', '/') != root) {
+                val vol = if (root.startsWith("/storage/emulated/")) "primary" else root.substringAfterLast('/')
+                trees[parent.path.replace('\\', '/')] = DigiBitCfg.treeUri(vol, RomFolders.relPath(parent))
+            }
+            val player = sys.players.firstOrNull { it.pkg in have }
+            if (player != null) emus[sys.id] = player.json() else noPlayer += sys.id
+        }
+        val esde = listOf(cardRoot, RomFolders.INTERNAL).map { java.io.File(it, "ES-DE") }.firstOrNull { it.isDirectory }?.path?.replace('\\', '/')
+        return DigiBitPlan(paths, trees, emus, esde, noPlayer)
+    }
+
+    /** Changes when the systems or players DigiBit would get change: a new system or player runs its setup again. */
+    fun digibitKey(cardRoot: String): String = Integer.toHexString(digibitPlan(cardRoot).let { it.paths.toString() + it.emus.toString() }.hashCode())
+
+    /** Force-stop DigiBit, read files/settings.cfg with run-as (none yet = a fresh one), merge, write it back, read it back. Null = done, else why not. */
+    private fun digibitWrite(cardRoot: String): String? {
+        val plan = digibitPlan(cardRoot)
+        if (plan.paths.isEmpty()) return null
+        val pkg = DIGIBIT
+        ShizukuShell.run("am force-stop $pkg"); Thread.sleep(1_000)
+        note("DigiBit Play: closed it so its settings can be written", problem = false)
+        // 76o Duo test: over Retroid's root service run-as refuses to run as root ("/data readable or writable by others"), so as
+        // root the app's own folder is used directly, and new files get the app's owner and its folder's label.
+        val root = ShizukuShell.run("id -u").text.trim() == "0"
+        val home = "/data/data/$pkg"
+        fun inApp(cmd: String) = if (root) ShizukuShell.run("cd $home && sh -c ${ShizukuShell.q(cmd)}")
+            else ShizukuShell.run("run-as $pkg sh -c ${ShizukuShell.q(cmd)}")
+        val probe = inApp("if [ -f files/settings.cfg ]; then echo HAVE; else echo NONE; fi")
+        if (probe.err.contains("not debuggable", true) || probe.err.contains("unknown package", true) || probe.err.contains("is unknown", true))
+            return "this DigiBit Play version keeps its settings closed to RGF Setup, so its settings were left as they are"
+        val have = probe.text.trim()
+        if (have != "HAVE" && have != "NONE") return "couldn't reach DigiBit Play's settings (${probe.err.take(80)}), so they were left as they are"
+        val read = if (have == "HAVE") inApp("cat files/settings.cfg") else null
+        if (read != null && (!read.ok || read.text.isBlank())) return "couldn't read DigiBit Play's settings, so they were left as they are"
+        val old = read?.text
+        note(if (old == null) "DigiBit Play: no settings file yet, a new one is written" else "DigiBit Play: read its settings file (${old.length} characters)", problem = false)
+        val merged = DigiBitCfg.merge(old, plan.paths, plan.trees, plan.emus, plan.esde)
+        val local = java.io.File(RomFolders.INTERNAL, "Download/.rgf_digibit_settings.cfg")
+        try { local.parentFile?.mkdirs(); local.writeText(merged) } catch (e: Exception) { return "couldn't prepare DigiBit Play's settings file (${e.message})" }
+        try {
+            val keep = if (old != null) "cp files/settings.cfg files/settings.cfg.rgf-backup; " else ""
+            val fixOwner = if (root) "; o=\$(stat -c %u:%g $home); c=\$(stat -c %C $home/files 2>/dev/null || stat -c %C $home); " +
+                "chown \$o files files/settings.cfg files/settings.cfg.rgf-backup 2>/dev/null; chcon \$c files/settings.cfg files/settings.cfg.rgf-backup 2>/dev/null; true" else ""
+            val w = ShizukuShell.run("cp ${ShizukuShell.q(local.path)} $DIGIBIT_TMP && chmod 644 $DIGIBIT_TMP")
+            if (!w.ok) return "couldn't write DigiBit Play's settings (${w.err.take(120)})"
+            val w2 = inApp("mkdir -p files; $keep" + "cat $DIGIBIT_TMP > files/settings.cfg$fixOwner")
+            if (!w2.ok) return "couldn't write DigiBit Play's settings (${w2.err.take(120)})"
+        } finally {
+            local.delete()
+            ShizukuShell.run("rm -f $DIGIBIT_TMP")
+        }
+        note("DigiBit Play: settings written (backup: files/settings.cfg.rgf-backup)", problem = false)
+        val back = inApp("cat files/settings.cfg").text.replace("\r\n", "\n")
+        if (back != merged) return "DigiBit Play's settings file read back different from what was written"
+        note("DigiBit Play: read back OK: ${plan.paths.size} systems with games folders (${plan.paths.keys.joinToString(" ")}), ${plan.emus.size} with an emulator" +
+            (if (plan.noPlayer.isEmpty()) "" else "; no known player for ${plan.noPlayer.joinToString(" ")} (choose it in DigiBit)") +
+            (if (plan.esde != null) "; artwork from ${plan.esde}" else ""), problem = false)
+        return null
+    }
+
+
+    // 76o (owner, 5 Dec): Retroid Launcher (Retroid's own front end). Its games folders are written into its database as root
+    // (RetroidLauncherDb); its "Synchronize" per system is by hand. Only on handhelds that have it (it is a system app).
+    const val RETROID_LAUNCHER = RetroidLauncherDb.PACKAGE
+
+    /** Changes when a system gains or loses games, so a later run writes the new folders. */
+    fun retroidLauncherKey(cardRoot: String): String = Integer.toHexString(RetroidLauncherDb.PLATFORMS.values
+        .filter { s -> RomFolders.find(cardRoot, s)?.let { RomFolders.gameCount(it) > 0 } == true }.toString().hashCode())
+
+    private fun retroidLauncherWrite(cardRoot: String): String? {
+        val o = RetroidLauncherDb.apply(cardRoot)
+        if (o.error != null) return "Retroid Launcher: " + o.error
+        if (o.noPlatforms) { note("Retroid Launcher: it has no systems yet. Open it, press the download button (arrow), All, Download, then run Set Up again", problem = true); return null }
+        note(if (o.set.isEmpty()) "Retroid Launcher: its games folders were already set" else "Retroid Launcher: games folders set for ${o.set.size} systems (${o.set.joinToString("; ")})", problem = false)
+        return null
+    }
+
+    val RETROID_LAUNCHER_SETUP = Script("Retroid Launcher setup", RETROID_LAUNCHER,
+        skip = { pad -> if (RomFolders.romsRoot(pad.cardRoot) == null) NO_ROMS else if (!PServer.available()) "Retroid's root service isn't on this handheld" else null }, noOpen = true) { pad ->
+        listOf(Step.Do { retroidLauncherWrite(pad.cardRoot) })
+    }
+
+    /** 76q (owner, 5 Dec): RG Home, Anbernic's launcher: each system's games folder, wherever it is, set with keys ([RgHome]). */
+    val RG_HOME_SETUP = Script("RG Home setup", RgHome.PACKAGE, grantLabel = "RG Home",
+        skip = { pad -> if (RgHome.plan(pad.cardRoot).isEmpty()) "no supported game on the card" else null }) { pad ->
+        listOf(Step.Pause(3_000), Step.Do { RgHome.setUp(pad.cardRoot) })
+    }
+
+    /**
+     * 76p (owner, 5 Dec): Anbernic's preinstalled explusalpha "EX" emulators (Imagine engine 1.5.58, crawled on the RG 55G1).
+     * Their screens are drawn by the app (nothing readable), so the presses are screen positions, mapped at 1920x1080 only.
+     * MEASURED n=1 (NES.emu, RG 55G1): a typed "Custom Path" shows the games but is NOT kept (gone after Exit or force-stop);
+     * a folder chosen with "Browse For Folder" (Android's folder picker) IS kept, but only after the app's own Exit (a
+     * force-stop loses it). So: Open Content > path bar > Browse For Folder > the card's folder > Allow > Back > Exit.
+     */
+    private fun exScript(pkg: String, name: String, system: String): Script {
+        // GBA, NEO and Snes9x EX+ have one more main-menu row ("Bundled Content" / "Open Content From List"): Exit sits lower.
+        val exitY = if (pkg in setOf("com.explusalpha.GbaEmu", "com.explusalpha.NeoEmu", "com.explusalpha.Snes9xPlus")) 1058 else 975
+        fun tap(x: Int, y: Int, ms: Long) = Step.Do { MainScreen.input("tap $x $y"); Thread.sleep(ms); null }
+        // Not "blind": that flag is for first-run wizards (fresh installs only); this only picks a folder, safe to repeat (76p run 1:
+        // all 9 were skipped as "only done on an install made by RGF Setup").
+        return Script("$name setup", pkg, grantLabel = name,
+            skip = { pad -> exSkip(pad, system) }) { _ ->
+            listOf(
+                Step.Pause(3_000),
+                tap(200, 191, 1_800),   // Open Content
+                tap(500, 98, 1_500),    // its path bar -> File Locations
+                tap(200, 191, 2_500),   // Browse For Folder -> Android's folder picker
+                Step.PickRomFolder(system),
+                Step.Pause(2_500),
+                Step.Do { MainScreen.input("keyevent 4"); Thread.sleep(1_500); null }, // back to its main menu
+                tap(200, exitY, 3_000), // Exit (writes its settings)
+                Step.Do { if (String(ShizukuShell.run("pidof $pkg").out).isBlank()) null else "it didn't close with its Exit, so the folder may not be kept" }
+            )
+        }
+    }
+
+    /** Why an EX emulator is left alone: no games for it, or a screen size its presses aren't mapped for. */
+    private fun exSkip(pad: Pad, system: String): String? {
+        if (RomFolders.romsRoot(pad.cardRoot) == null) return NO_ROMS
+        if (RomFolders.gameCount(RomFolders.find(pad.cardRoot, system)) == 0) return "no $system game on the card" // the wording MainViewModel logs as info, not ERROR (76p run 2)
+        val size = String(ShizukuShell.run("wm size").out).lines().lastOrNull { it.contains(":") }?.substringAfter(':')?.trim().orEmpty()
+        return if (size == "1080x1920" || size == "1920x1080") null else "its screen presses are mapped for 1920x1080 only (this screen: $size): set its games folder by hand"
+    }
+
+    val EX_SETUP: List<Script> = OwnApps.EX_APPS.map { (pkg, v) -> exScript(pkg, v.first, v.second) }
+
+    /**
+     * DigiBit Play 2.0 (crawled on the Retroid Pocket Duo, 5 Dec). No screen steps: the settings file is edited ([digibitWrite]).
+     * The game list is not written: "Scan folder" in its Settings is a by-hand line.
+     */
+    val DIGIBIT_SETUP = Script("DigiBit Play setup", DIGIBIT,
+        skip = { pad -> if (RomFolders.romsRoot(pad.cardRoot) == null) NO_ROMS else if (digibitPlan(pad.cardRoot).paths.isEmpty()) "no system DigiBit Play knows has games on the card" else null }) { pad ->
+        listOf(
+            Step.Pause(1_500),
+            Step.Do { digibitWrite(pad.cardRoot) }
+        )
+    }
 
     /**
      * Cocoon FE (mapped on the Retroid Pocket Duo, 26 Nov; version 3.11). Its onboarding pages, each answered only if it shows:
@@ -3455,33 +4342,147 @@ object TapScripts {
         return null
     }
 
+    /** 75h: 08 Asset Prep was sent to the background (a stall or the cap): its All Set count can't be read yet. */
+    @Volatile private var iisuBackgrounded = false
+    @Volatile private var iisuGroups: String? = null
+    /** 75l: this run is iiSU's own (set by Set Up): its asset-prep wait runs to iiSU's own end marker, never to the background. */
+    @Volatile var iisuOwnRun = false
+
+    /** Todo lines a script wants shown under To do by hand (pkg to text); Set Up drains them after each app. */
+    val pendingTodos: MutableList<Pair<String, String>> = java.util.Collections.synchronizedList(mutableListOf())
+
+    /** Is [pkg]'s process alive? True when it can't be told (no shell), so a missing shell never ends a wait. */
+    private fun processAlive(pkg: String): Boolean = try {
+        if (!ShizukuShell.run("echo ok").text.contains("ok")) true
+        else ShizukuShell.run("pidof $pkg").text.isNotBlank()
+    } catch (_: Exception) { true }
+
     /**
-     * 08 Asset Prep: indexing a big card takes minutes (Konkr 4-7 min for 5643 folders, Thor about 11 min for 11514) and the
-     * page can show "0 / N console groups" the whole time: progress, not a stall. Waits up to 20 minutes for "Indexing
-     * finished" (a log line each minute with what it shows), then goes on; R1 leaves any rest running in the background.
+     * 08 Asset Prep: indexing a big card takes minutes (Konkr 4-7 min for 5643 folders, Thor 11+ min for 11514 through Android's
+     * file provider) and the page can show "0 / N console groups" the whole time. Test 75h (Thor 75e: waited 12+ minutes, never
+     * ended): the owner's rules apply. Moving text is progress; text unchanged for 2 minutes is said; for 4 minutes iiSU is sent
+     * to the background with R1 (its own "Send indexing to the background": it goes on and tracks itself in a notification); a
+     * gone iiSU process ends the wait at once; 15 minutes is the cap. Each ends with a To do line, never a hang.
      */
     private fun iisuAssets(): String? {
+        if (iisuOwnRun) return iisuAssetsOwnRun()
         val start = System.currentTimeMillis()
         var said = start
-        while (System.currentTimeMillis() - start < 20 * 60_000L) {
+        var moved = start
+        var last = ""
+        var reported = false
+        var aliveAt = 0L
+        var deadReads = 0
+        while (true) {
             if (RunControl.stopRequested) return STOPPED
             if (!TapHelper.isOn) return HELPER_GONE
             TapHelper.arm(5 * 60_000L)
             val t = iisuTexts()
-            lastProgress = System.currentTimeMillis()
+            val now = System.currentTimeMillis()
+            lastProgress = now
             if (t.any { it.contains("Indexing finished", true) }) {
-                onNote?.invoke("iiSU: indexing finished after ${(System.currentTimeMillis() - start) / 1000} s (" + t.filter { it.contains("/") }.take(3).joinToString(", ") + ")", false)
+                onNote?.invoke("iiSU: indexing finished after ${(now - start) / 1000} s (" + t.filter { it.contains("/") }.take(3).joinToString(", ") + ")", false)
                 return null
             }
             if (t.isNotEmpty() && t.none { Regex("(?i)Preparing Assets|Asset Prep|Indexing").containsMatchIn(it) }) return null // moved on by itself
-            if (System.currentTimeMillis() - said >= 60_000) {
-                said = System.currentTimeMillis()
-                onNote?.invoke("iiSU: still indexing (${(said - start) / 60_000} min): " + t.filter { it.contains("/") || it.startsWith("Phase", true) }.take(4).joinToString(" | "), false)
+            Build72cRules.iisuIndexing(t)?.let { iisuGroups = it }
+            val sig = t.joinToString("|")
+            if (sig != last) { last = sig; moved = now }
+            if (now - aliveAt >= 15_000) {
+                aliveAt = now
+                deadReads = if (processAlive(IISU)) 0 else deadReads + 1
+            }
+            val seen = iisuGroups ?: t.firstOrNull { it.startsWith("Phase", true) } ?: "no progress text"
+            when (Build75hRules.iisuAssetsVerdict(now - moved, now - start, deadReads < 2, reported)) {
+                "gone" -> {
+                    onNote?.invoke("iiSU: its process ended while it was indexing ($seen)", false)
+                    pendingTodos += IISU to Build75hRules.IISU_GONE_LINE
+                    return Build75hRules.IISU_GONE_LINE
+                }
+                "report" -> {
+                    reported = true
+                    onNote?.invoke("iiSU: nothing has moved for 2 minutes ($seen); at 4 minutes it is sent to the background", false)
+                }
+                "background" -> {
+                    val why = if (now - moved >= Build75hRules.IISU_STALL_MS) "nothing moved for 4 minutes" else "15 minutes passed"
+                    iisuBackgrounded = true
+                    onNote?.invoke("iiSU: indexing ($seen): $why, so RGF Setup sends it to the background (R1); iiSU goes on by itself and shows its progress in a notification", false)
+                    pendingTodos += IISU to Build75hRules.iisuBackgroundTodo(seen)
+                    return null
+                }
+            }
+            if (now - said >= 60_000) {
+                said = now
+                onNote?.invoke("iiSU: still indexing (${(now - start) / 60_000} min): " + t.filter { it.contains("/") || it.startsWith("Phase", true) }.take(4).joinToString(" | "), false)
             }
             Thread.sleep(3_000)
         }
-        onNote?.invoke("iiSU: indexing still going after 20 minutes; it goes on in the background", false)
-        return null
+    }
+
+
+    private fun iisuLog(): String = try { ShizukuShell.run("logcat -d -s OnboardingPrep:I").text } catch (_: Exception) { "" }
+
+    /**
+     * 75l (owner 3 Dec): iiSU's own run. RGF stays with iiSU (no R1 to the background, no Home, no force-stop) until iiSU's log
+     * says "AssetPrep phase end phase=IndexingRoms", or its screen moves past Asset Prep, or the process is gone, or the
+     * 45-minute cap closes it. Heartbeat line every minute.
+     */
+    private fun iisuAssetsOwnRun(): String? {
+        val rules = Build75lRules
+        val start = System.currentTimeMillis()
+        val endsBefore = rules.iisuEndCount(iisuLog())
+        var said = start
+        var polled = 0L
+        var aliveAt = 0L
+        var deadReads = 0
+        var ended: Long? = null
+        while (true) {
+            if (RunControl.stopRequested) return STOPPED
+            if (!TapHelper.isOn) return HELPER_GONE
+            TapHelper.arm(5 * 60_000L)
+            val t = iisuTexts()
+            val now = System.currentTimeMillis()
+            lastProgress = now
+            if (t.any { it.contains("Indexing finished", true) }) {
+                onNote?.invoke("iiSU: indexing finished after ${(now - start) / 1000} s (screen)", false)
+                return null
+            }
+            if (t.isNotEmpty() && t.none { Regex("(?i)Preparing Assets|Asset Prep|Indexing").containsMatchIn(it) }) {
+                onNote?.invoke("iiSU: its screen moved past Asset Prep after ${(now - start) / 1000} s", false)
+                return null
+            }
+            Build72cRules.iisuIndexing(t)?.let { iisuGroups = it }
+            if (now - polled >= rules.IISU_OWN_POLL_MS) {
+                polled = now
+                ended = rules.iisuIndexDone(iisuLog(), endsBefore)
+            }
+            if (now - aliveAt >= 15_000) {
+                aliveAt = now
+                deadReads = if (processAlive(IISU)) 0 else deadReads + 1
+            }
+            when (rules.ownRunVerdict(now - start, deadReads < 2, ended != null)) {
+                "done" -> {
+                    onNote?.invoke("iiSU: indexing finished (iiSU's own log: ${(ended ?: 0) / 1000} s; waited ${(now - start) / 1000} s)", false)
+                    return null
+                }
+                "gone" -> {
+                    onNote?.invoke("iiSU: its process ended while it was indexing (${iisuGroups ?: "no progress text"})", false)
+                    pendingTodos += IISU to Build75hRules.IISU_GONE_LINE
+                    return Build75hRules.IISU_GONE_LINE
+                }
+                "cap" -> {
+                    onNote?.invoke("iiSU: still indexing after 45 minutes (${iisuGroups ?: "no progress text"}); closing iiSU", false)
+                    try { ShizukuShell.run("am force-stop $IISU") } catch (_: Exception) { }
+                    pendingTodos += IISU to rules.IISU_CAP_LINE
+                    return rules.IISU_CAP_LINE
+                }
+            }
+            if (now - said >= rules.IISU_OWN_HEARTBEAT_MS) {
+                said = now
+                onNote?.invoke("iiSU: its own run is waiting for iiSU's indexing to end (${(now - start) / 60_000} min, ${iisuGroups ?: "no progress text"}); cap 45 min", false)
+            }
+            Thread.sleep(3_000)
+        }
     }
 
     /** Page 10: the Library card must read "N consoles" with N > 0 (the crawl's success signal); logged either way. */
@@ -3494,6 +4495,7 @@ object TapScripts {
         onNote?.invoke("iiSU All Set page: " + t.take(24).joinToString(" | "), false)
         return when {
             n == null -> "its All Set page didn't show a console count"
+            n == 0 && iisuBackgrounded -> { note(Build72cRules.iisuStillIndexing(iisuGroups), problem = false); null }
             n == 0 && iisuOpenedOnAllSet -> iisuRecheck(folder)
             n == 0 -> "iiSU found 0 consoles in its games folder ($folder). Open iiSU and check its games folder, then run Set Up again"
             else -> { note("iiSU: $n consoles in $folder", problem = false); null }
@@ -3547,6 +4549,8 @@ object TapScripts {
         val start = System.currentTimeMillis()
         iisuAlready = false
         iisuOpenedOnAllSet = false
+        iisuBackgrounded = false
+        iisuGroups = null
         var seenPage = false
         var backedOut = false
         var moved = start
@@ -3570,7 +4574,7 @@ object TapScripts {
                 MainScreen.input("keyevent 4"); Thread.sleep(2_000); moved = System.currentTimeMillis(); continue
             }
             if (now - moved > STALL_MS) return "its setup stopped moving for 4 minutes (on screen: ${texts.take(8).joinToString(" | ").ifEmpty { "nothing readable" }})"
-            if (now - start > 40 * 60_000L) return "its setup didn't reach the end in 40 minutes"
+            if (now - start > (if (iisuOwnRun) Build75lRules.IISU_OWN_WALK_CAP_MS else 40 * 60_000L)) return "its setup didn't reach the end in ${if (iisuOwnRun) 90 else 40} minutes"
             if (texts.isEmpty() && !emptyNoted && now - start > 40_000) {
                 emptyNoted = true
                 onNote?.invoke("iiSU: nothing readable on screen for 40 s; still waiting (it may be loading)", false)
@@ -3804,7 +4808,11 @@ object TapScripts {
                     *toHome.toTypedArray()
             )
             listOf(
-                Step.WaitFor("^Make Console Launcher your home screen$|$home|$where", 30_000), // "Let's get started" moves on by itself
+                // 75q (Thor 75p: 8.9 showed "Update available (8.10)" at launch, so the wait for the first page timed out and the step went
+                // red): Later first (never Update), then the first page.
+                Step.WaitFor("^Make Console Launcher your home screen$|$home|$where|^Update available$", 30_000), // "Let's get started" moves on by itself
+                Step.IfShown("^Update available$", listOf(Step.Do { clTap("^Later$", "^Update available$") }, Step.Pause(1_500),
+                    Step.WaitFor("^Make Console Launcher your home screen$|$home|$where", 20_000))),
                 // Build 72c CL-72f: opening on Home proves nothing about the games folder: the Library read below decides (also on a re-run).
                 Step.IfShown("^Make Console Launcher your home screen$", listOf(
                     Step.Do { clTap("^Not right now$", "^Make Console Launcher your home screen$") }, Step.WaitFor("^Updates and optimization$", 10_000),
@@ -4499,7 +5507,37 @@ object TapScripts {
      * First-run and firmware scripts (not controls), run after data folders are in place. Cannoli stays first
      * (it can move games), Daijisho last (the longest).
      */
-    val SETUP = listOf(CANNOLI_SETUP) + YABA_SETUP + listOf(VITA3K_FIRMWARE, APS3E_FIRMWARE, ARMSX3_SETUP, ARMSX2_SETUP, ARMSX1_SETUP, ES_DE_SETUP, PPSSPP_SETUP, DOLPHIN_SETUP, EDEN_SETUP, FLYCAST_SETUP, MELONDS_SETUP, WATERMELONDS_SETUP, XENDROID_SETUP, HAKUX_SETUP, X1BOX_SETUP, NEOSTATION_SETUP, RETROHRAI_SETUP, CITRA_MMJ_SETUP, CEMU_SETUP, OBTAINIUM_SETUP, RAOFFLINEPROXY_SETUP, DAIJISHO_SETUP, COCOON_SETUP, IISU_SETUP, PLAY_SETUP, CONSOLE_LAUNCHER_SETUP, SWIFF_SETUP, RPCSX_FIRMWARE)
+    /**
+     * 1.0.1 (owner, 1 Dec: "PICO-8 should already be supported"; Odin 3 Portal, PICO-8 for Android 1.6.6): a Godot app, so its
+     * pages are drawn, with no text to read. All-files access is granted before it opens (manifest grantAllFiles), so its
+     * first page is "Select PICO-8 Raspberry Pi .zip", a button at the top middle (x 50 %, y 25 % on the Odin's 1920x1080).
+     * That opens Android's file picker, where the user's own zip is picked from the card. Done = Documents/pico8 made by
+     * PICO-8's first start. A wrong tap shows no picker and stops the script (nothing else on that page).
+     */
+    val PICO8_SETUP = Script("PICO-8 setup", "io.wip.pico8",
+        skip = { if (pico8Ready()) "already set up (PICO-8's own files are in Documents/pico8)"
+            else needsFile(it, FirmwareFinder.PICO8_ZIP, "your PICO-8 Raspberry Pi zip (pico-8_..._raspi.zip from Lexaloffle)") }) { _ ->
+        listOf(
+            Step.Pause(7_000), // the engine starting
+            Step.Do { val m = MainScreen.size(); MainScreen.input("tap ${m.width / 2} ${m.height * 255 / 1000}"); Thread.sleep(2_500); null },
+            Step.PickFile(FirmwareFinder.PICO8_ZIP),
+            Step.Do {
+                var there = false
+                for (i in 0 until 40) { if (pico8Ready()) { there = true; break }; Thread.sleep(1_500) }
+                if (there) null else "PICO-8 didn't start after the zip was picked (nothing in Documents/pico8)"
+            }
+        )
+    }
+
+    /**
+     * PICO-8 has started at least once: a file in Documents/pico8. The launcher makes the folder empty as soon as it opens
+     * (Odin, 1 Dec 22:40: an empty folder made the first try say "already set up"), so the folder alone proves nothing.
+     */
+    private fun pico8Ready(): Boolean = try {
+        ShizukuShell.run("find " + ShizukuShell.q(RomFolders.INTERNAL + "/Documents/pico8") + " -type f 2>/dev/null | head -1").text.isNotBlank()
+    } catch (_: Exception) { false }
+
+    val SETUP = listOf(CANNOLI_SETUP) + YABA_SETUP + listOf(PICO8_SETUP, VITA3K_FIRMWARE, APS3E_FIRMWARE, ARMSX3_SETUP, ARMSX2_SETUP, ARMSX1_SETUP, ES_DE_SETUP, PPSSPP_SETUP, DOLPHIN_SETUP, EDEN_SETUP, FLYCAST_SETUP, MELONDS_SETUP, WATERMELONDS_SETUP, XENDROID_SETUP, HAKUX_SETUP, X1BOX_SETUP, NEOSTATION_SETUP, RETROHRAI_SETUP, CITRA_MMJ_SETUP, CEMU_SETUP, OBTAINIUM_SETUP, RAOFFLINEPROXY_SETUP, SPEAKER_EQ_SETUP, DAIJISHO_SETUP, BEACON_SETUP, COCOON_SETUP, IISU_SETUP, PLAY_SETUP, CONSOLE_LAUNCHER_SETUP, SWIFF_SETUP, RPCSX_FIRMWARE) + listOf(DIGIBIT_SETUP, RETROID_LAUNCHER_SETUP, RG_HOME_SETUP) + EX_SETUP
 
     /** After an app's own setup, with its own once-per-install record. */
     val EXTRAS = emptyList<Script>() // build 72: AZAHAR_OVERLAY left the run (by-hand line)
@@ -4567,11 +5605,42 @@ object TapScripts {
 
     private fun box(it: TapHelper.Item) = PickRules.Box(it.text, it.viewId, it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom, it.clickable)
 
+    /**
+     * 76a (RG 55G1, ARMSX3 1.7.6, Android 14: the ROMs picker sat on "Roms" for 9 minutes with no log line): a folder picker step that has not
+     * finished in 3 minutes logs an ERROR with what is on screen, once, instead of sitting silently. The step itself carries on.
+     */
     private fun pickFolder(path: List<String>, file: String? = null, root: String? = null): String? {
+        val what = (if (file != null) "$file in " else "") + path.joinToString("/")
+        val started = System.currentTimeMillis()
+        val guard = Thread {
+            try {
+                Thread.sleep(Build75xRules.PICKER_STALL_MS)
+                val texts = try { TapHelper.freshen(); TapHelper.screen(PICKER).map { it.text } } catch (_: Exception) { emptyList() }
+                onNote?.invoke(Build75xRules.stallLine(what, System.currentTimeMillis() - started, texts), true)
+            } catch (_: InterruptedException) { }
+        }.apply { isDaemon = true; start() }
+        try { return pickFolderWalk(path, file, root) } finally { guard.interrupt() }
+    }
+
+    private fun pickFolderWalk(path: List<String>, file: String? = null, root: String? = null): String? {
         fileWalk = file != null
         wakeScreen()
         // A folder picker has "Use this folder"; a file picker (choosing [file]) has the roots menu.
-        if (!TapHelper.waitFor(if (file == null) "Use this folder" else "Show roots", 10_000, PICKER)) return NO_PICKER
+        // Test 75e (RP3+, RP3PLUS_PICKER_FIX.md fix 1): a folder picker that reopens in the app's last folder can show NO "Use this
+        // folder" bar until something is navigated. Its menu button up for 2.5 s without the bar = it is open: walk on, and never
+        // take it as "already in the folder" (the bar only comes back once the walk moves).
+        var barless = false
+        if (file == null) {
+            val start = System.currentTimeMillis(); var up = false
+            while (System.currentTimeMillis() - start < 10_000) {
+                TapHelper.freshen()
+                if (TapHelper.sees("Use this folder", PICKER)) { up = true; break }
+                if (System.currentTimeMillis() - start > 2_500 && TapHelper.sees("Show roots", PICKER)) { up = true; barless = true; break }
+                Thread.sleep(300)
+            }
+            if (!up) return NO_PICKER
+            if (barless) onNote?.invoke("  picker: it opened without its Use this folder bar (in its last folder); walked from the top", false)
+        } else if (!TapHelper.waitFor("Show roots", 10_000, PICKER)) return NO_PICKER
         Thread.sleep(800)
         val inside = root != null && RomFolders.isInternal(root)
         // A "card" that is internal storage (RG557 without an SD card) goes by the device's name in the side menu ("RG557").
@@ -4598,7 +5667,7 @@ object TapScripts {
             Thread.sleep(1_500); TapHelper.freshen(); at = crumbs()
             if (at.isEmpty()) { TapHelper.scrollAllToStart(PICKER, 30); Thread.sleep(400); TapHelper.freshen(); at = crumbs() }
         }
-        val already = file == null && Build72cRules.alreadyIn(at.map { it.text }, path) && isRoot(at[0].text)
+        val already = !barless && file == null && Build72cRules.alreadyIn(at.map { it.text }, path) && isRoot(at[0].text)
         if (already) onNote?.invoke("  picker: it opened in " + at.joinToString(" > ") { it.text.trim() } + " already", false)
         val hopped = !already && hopTo(path)
         var upAt = System.currentTimeMillis()
@@ -4918,7 +5987,7 @@ object TapScripts {
         fun rows(): List<TapHelper.Item> { TapHelper.freshen(); return TapHelper.screen(PICKER).filter { PickerRead.isFolderRow(it.viewId) } }
         // 72r (Thor-72q 2): a row under the picker's bottom bar ("USE THIS FOLDER") is clicked by accessibility; a finger tap
         // only on a row clear of the bar (a tap there pressed the bar: Daijisho got Roms/roms). Else a small swipe and again.
-        fun press(i: TapHelper.Item): Boolean {
+        fun pressOnce(i: TapHelper.Item): Boolean {
             if (TapHelper.clickRow(i.text.trim(), "android:id/title", PICKER)) return true
             if (Build72cRules.clearOfBar(i.bounds.bottom, pickerBarTop())) return TapHelper.tapAt(i.bounds.exactCenterX(), i.bounds.exactCenterY())
             TapHelper.swipeUp(PICKER); Thread.sleep(600)
@@ -4926,6 +5995,18 @@ object TapScripts {
             if (TapHelper.clickRow(again.text.trim(), "android:id/title", PICKER)) return true
             return Build72cRules.clearOfBar(again.bounds.bottom, pickerBarTop()) && TapHelper.tapAt(again.bounds.exactCenterX(), again.bounds.exactCenterY())
         }
+        // Test 75d (RP3+ RP3Plus_V1.0.1.6, 3 Dec): its picker ignores taps and accessibility clicks on folder rows (the path
+        // stays put), but the D-pad works: Down moves the focus row by row and Enter opens the focused folder.
+        fun press(i: TapHelper.Item): Boolean {
+            // 75e (fix 3): only Android 11 and older need the check and the D-pad; newer pickers are pressed as before, no wait.
+            if (android.os.Build.VERSION.SDK_INT >= 31) return pressOnce(i)
+            val before = pickerPathSignature()
+            if (!pressOnce(i)) return false
+            if (before == null || pathMoved(before)) return true
+            onNote?.invoke("  picker: a tap didn't open \"${i.text.trim()}\" on this handheld; the D-pad is used", false)
+            return dpadOpen(i.text.trim()) && pathMoved(before)
+        }
+        val rowsStart = System.currentTimeMillis()
         for (exactCase in listOf(true, false)) {
             // 72r (Thor-72q 1): every pass from the top, and paged until the list really ends (wii/wiiu/xbox were rows 66-68
             // of 69; 8 pages reached about row 55).
@@ -4937,13 +6018,52 @@ object TapScripts {
                 Build72cRules.folderRowIndex(r.map { it.text }, name, exactCase)?.let { return press(r[it]) }
                 val sig = r.joinToString("|") { it.text }
                 if (sig == last || !TapHelper.scrollForward(PICKER)) break
-                last = sig; Thread.sleep(500)
+                last = sig; Thread.sleep(500); TapHelper.freshen() // 76a: a fresh read after every scroll (Android 14)
+                if (System.currentTimeMillis() - rowsStart > Build75xRules.ROW_SEARCH_MS) { onNote?.invoke("  picker: \"$name\" was not found in ${Build75xRules.ROW_SEARCH_MS / 1000} s (list: " + r.joinToString(", ") { it.text.trim() }.take(200) + ")", true); return false }
             }
         }
         // An old picker with no android:id/title rows: by its label as before, never a path-bar item.
         if (TapHelper.screen(PICKER).none { PickerRead.isFolderRow(it.viewId) }) {
             val hit = TapHelper.screen(PICKER).firstOrNull { it.text.trim() == name && !it.viewId.endsWith("breadcrumb_text") }
             if (hit != null) return TapHelper.tapAt(hit.bounds.exactCenterX(), hit.bounds.exactCenterY())
+        }
+        return false
+    }
+
+    /** Test 75d: the picker's path bar as one string (its breadcrumb items left to right), or null if it shows none. */
+    private fun pickerPathSignature(): String? {
+        TapHelper.freshen()
+        val crumbs = TapHelper.screen(PICKER).filter { it.viewId.endsWith("breadcrumb_text") }.sortedBy { it.bounds.left }
+        return if (crumbs.isEmpty()) null else crumbs.joinToString(" > ") { it.text.trim() }
+    }
+
+    /** Test 75d: the path bar changed from [before] within about 2 s. */
+    private fun pathMoved(before: String): Boolean {
+        repeat(7) { Thread.sleep(300); val now = pickerPathSignature(); if (now != null && now != before) return true }
+        return false
+    }
+
+    /**
+     * Test 75d (RP3+): opens the folder row [name] with the D-pad. Down first puts the focus on the first visible folder row,
+     * unless the "Can't use this folder" box takes it: then the list is scrolled on and Down tried again. Down moves row by row
+     * until the focused row is [name], then Enter. False if it isn't reached.
+     */
+    private fun dpadOpen(name: String): Boolean {
+        var f: String? = null
+        for (attempt in 1..4) {
+            MainScreen.input("keyevent 20"); Thread.sleep(500)
+            f = TapHelper.focusedText("android:id/title", PICKER)
+            if (!f.isNullOrEmpty()) break
+            TapHelper.scrollForward(PICKER); Thread.sleep(600)
+        }
+        var same = 0; var last: String? = null
+        for (step in 1..120) {
+            if (RunControl.stopRequested) return false
+            if (f == name) { MainScreen.input("keyevent 66"); Thread.sleep(1_200); return true }
+            if (f == last) { if (++same >= 3) return false } else same = 0
+            last = f
+            MainScreen.input("keyevent 20"); Thread.sleep(350)
+            f = TapHelper.focusedText("android:id/title", PICKER)
         }
         return false
     }
@@ -5129,6 +6249,12 @@ object TapScripts {
     fun inFront(pkg: String, orPicker: Boolean = true): Boolean =
         // 72s (Thor 72r 6): only the live window list; an old ANR's snapshot (it comes first) said NeoStation for the rest of the boot.
         Build72cRules.frontIs(String(ShizukuShell.run("dumpsys window").out), pkg, orPicker)
+
+    /** 1.0.1: [inFront], looked at again for up to 3 s before saying no (an overlay can take the focus for a moment). */
+    fun stillInFront(pkg: String): Boolean = Build72cRules.stillFront({ inFront(pkg) }, { Thread.sleep(it) })
+
+    /** 1.0.1: what has the focus now, for the log line when an app has really gone. */
+    fun whatIsInFront(): String = Build72cRules.focusedPkg(String(ShizukuShell.run("dumpsys window").out))
 
     /** The last pad used (card name, card files), so developer commands can pick folders and files. */
     @Volatile var lastPad: Pad? = null
@@ -5393,7 +6519,8 @@ object TapScripts {
         val screen = TapHelper.screen(pkg).map { it.text.trim() }.filter { t -> Build72cRules.progressWorthy(t) }.distinct().take(8).joinToString(" | ")
         // Build 72o: RPCSX's firmware compile can show nothing new on screen for ~10 minutes; its notification and its log's
         // compiled-module count are its progress.
-        if (pkg != RPCSX) screen else listOf(screen, rpcsxNotification(), "modules " + Build72cRules.rpcsxCompiled(rpcsxLog())).filter { it.isNotEmpty() }.joinToString(" | ")
+        if (pkg == "com.armsx3") listOf(screen, Build75pRules.armsx3Progress(armsx3Log()).let { if (it.isEmpty()) "" else "log $it" }).filter { it.isNotEmpty() }.joinToString(" | ") // 75p
+        else if (pkg != RPCSX) screen else listOf(screen, rpcsxNotification(), "modules " + Build72cRules.rpcsxCompiled(rpcsxLog())).filter { it.isNotEmpty() }.joinToString(" | ")
     } catch (_: Exception) { "" }
 
     /** Seconds since RPCSX.log last changed (newest of files/cache and cache), or a large number when unknown. */
@@ -5486,6 +6613,8 @@ object TapScripts {
     /** Build 72b item 9: the package the last script opened, and the packages to leave running (parked apps). */
     @Volatile var lastOpened: String? = null
     @Volatile var keepOpen: Set<String> = emptySet()
+    /** 75k: every package any path of this run started (monkey / am start -n), whether by a script or not; closed at the run end. */
+    val launchedThisRun: MutableSet<String> = java.util.Collections.synchronizedSet(linkedSetOf())
     /** 72r: the apps this run's scripts opened (closed in the background before a heavy emulator). Cleared at the start of a run. */
     val openedThisRun: MutableSet<String> = java.util.Collections.synchronizedSet(linkedSetOf())
 
@@ -5513,16 +6642,19 @@ object TapScripts {
         if (override == null) script.skip(pad)?.let { lastSkipped = it; return null }
         val steps = override ?: script.steps(pad)
         if (steps.isEmpty()) { lastSkipped = "nothing to do on this card"; return null }
+        // 76o Duo (MEASURED n=1): Retroid Launcher is a home app; opened by RGF it hands the screen back to the default home
+        // app, so "did it open" failed although its database write had worked. Write-only scripts never open their app.
+        if (script.noOpen) { for (s in steps) if (s is Step.Do) s.act()?.let { return it }; return null }
         TapHelper.arm(5 * 60_000L)
         wakeScreen()
         if (pad.cardRoot.isNotBlank()) script.cardFolders.forEach { java.io.File(pad.cardRoot, it).mkdirs() }
         // Build 72b item 9 (RP6 low-memory kill): the app the last script opened is closed first, to free memory, unless
         // it is parked (a compile going on by itself) or is this one.
-        Build72bRules.toClose(lastOpened, script.packageName, keepOpen + keepRunning)?.let { ShizukuShell.run("am force-stop $it") } // 72c: never an RPCSX compile
+        Build72bRules.toClose(lastOpened, script.packageName, keepOpen + keepRunning + Build75rRules.KEEP_UNTIL_END)?.let { ShizukuShell.run("am force-stop $it") } // 72c: never an RPCSX compile
         lastOpened = script.packageName
         // 72r (RP6-72q 6: RGF killed by low memory as DuckStation opened, with PPSSPP/RPCSX/CL/iiSU/Eden still resident): before
         // a heavy emulator, every app this run opened is force-stopped, never a parked or compiling one, never one it didn't open.
-        if (script.packageName in Build72cRules.HEAVY_APPS) for (p in Build72cRules.toFreeBefore(openedThisRun, script.packageName, keepOpen + keepRunning))
+        if (script.packageName in Build72cRules.HEAVY_APPS) for (p in Build72cRules.toFreeBefore(openedThisRun, script.packageName, keepOpen + keepRunning + Build75rRules.KEEP_UNTIL_END))
             ShizukuShell.run("am force-stop $p") // 72s (RP6 72r 3): force-stopped, not only killed in the background; never one the run didn't open
         openedThisRun += script.packageName
         TapHelper.allowFolderGrantFor = script.grantLabel
@@ -5532,6 +6664,7 @@ object TapScripts {
         if (!script.blind) closeCrashDialogs()
         // Saves a "skip notifications?" detour in first-run wizards (Android 13+; harmless elsewhere).
         ShizukuShell.run("pm grant ${script.packageName} android.permission.POST_NOTIFICATIONS")
+        clearPermissionReview(script.packageName) // 74v (RP4 Pro): no "Choose what to allow ... to access" screen in front
         for (p in script.permissions) ShizukuShell.run("pm grant ${script.packageName} android.permission.$p")
         // Open it with its task cleared: force-stop leaves another app's screen (e.g. a file picker it
         // had opened) in its task, and a plain launch would bring that back instead of the app.
@@ -5550,9 +6683,10 @@ object TapScripts {
                 if (!up) Thread.sleep(500)
             }
             up
-        } else TapHelper.waitForApp(script.packageName) || String(ShizukuShell.run("dumpsys window").out).lines()
-            .any { it.contains("mCurrentFocus") && it.contains(script.packageName) } // native screen, nothing readable
-        if (!opened) { ShizukuShell.run("am force-stop ${script.packageName}"); return "it didn't open" }
+        } else TapHelper.waitForApp(script.packageName) || Build72cRules.stillFront({ String(ShizukuShell.run("dumpsys window").out).lines()
+            .any { it.contains("mCurrentFocus") && it.contains(script.packageName) } }, { Thread.sleep(it) }) // native screen, nothing readable;
+            // 1.0.1 (Odin 3 Portal run 2: Flycast had opened, but the Odin's game assistant panel had the focus at the one look)
+        if (!opened) { val front = whatIsInFront(); ShizukuShell.run("am force-stop ${script.packageName}"); return "it didn't open ($front is in front)" }
         blindPkg = if (script.blind) script.packageName else null
         runningPkg = script.packageName
         sensitiveNow = script.sensitive
@@ -5592,7 +6726,7 @@ object TapScripts {
             ShizukuShell.run("am force-stop ${script.packageName}")
             "it stopped moving for over ${stallMs / 1000} s, so it was skipped"
         }) ?: pickGrantProblem(script.packageName) // 72q (Thor 72o): the folder the app really holds, never the one meant
-        if (err != null && err != STOPPED && !script.sensitive) {
+        if (err != null && err != STOPPED && err != RERUN && !script.sensitive) {
             // What the app showed when it stopped (before it is closed), for the log a tester sends back.
             lastScreen = try {
                 TapHelper.screen(script.packageName).map { it.text.trim() }.filter { it.isNotEmpty() }.distinct().take(40).joinToString(" | ")
@@ -5815,6 +6949,7 @@ object TapScripts {
     }
 
     private fun tapLabel(regex: String, pkg: String): String? {
+        TapHelper.freshen() // 75x: a no-op below Android 14; there the tap used the old tree's spot
         val re = Regex(regex, RegexOption.IGNORE_CASE)
         val hit = TapHelper.screen(pkg).firstOrNull { re.containsMatchIn(it.text) } ?: return "couldn't find \"$regex\""
         TapHelper.tapAt(hit.bounds.exactCenterX(), hit.bounds.exactCenterY())
@@ -6016,7 +7151,7 @@ object TapScripts {
                 }
                 is Step.PadButton -> {
                     keysToMain(pkg)
-                    blindPkg?.let { if (!inFront(it)) return "$it is no longer in front, so its key presses were stopped" }
+                    blindPkg?.let { if (!stillInFront(it)) return "$it is no longer in front (${whatIsInFront()} is), so its key presses were stopped" }
                     blindPressed = true
                     // Build 72c P1: the result is checked (SELinux denies the shell's write to input nodes on the Rotate/RG557).
                     sendPad(s.linuxCode)?.let { return it }
@@ -6116,7 +7251,7 @@ object TapScripts {
                 is Step.IfNotShown -> if (!settledSees(s.regex, pkg)) runSteps(s.then, pkg)?.let { return it }
                 is Step.GamepadKey -> {
                     keysToMain(pkg)
-                    blindPkg?.let { if (!inFront(it)) return "$it is no longer in front, so its key presses were stopped" }
+                    blindPkg?.let { if (!stillInFront(it)) return "$it is no longer in front (${whatIsInFront()} is), so its key presses were stopped" }
                     blindPressed = true
                     MainScreen.input("keyevent ${s.keyCode}"); Thread.sleep(500)
                 }
@@ -6180,7 +7315,7 @@ object TapScripts {
      * steps. Returns [PARKED] while the job still moves, else null (done) or what went wrong. Not force-stopped first:
      * that would end the job.
      */
-    fun resume(p: Parked): String? {
+    fun resume(p: Parked, stayInFront: Boolean = false): String? {
         lastSkipped = ""; lastScreen = ""; lastParked = null
         if (RunControl.stopRequested) return STOPPED
         if (!TapHelper.isOn) return "the tap helper is off"
@@ -6213,7 +7348,7 @@ object TapScripts {
                 ShizukuShell.run("am force-stop $pkg")
                 return why
             }
-            MainScreen.input("keyevent 3")
+            if (!stayInFront) MainScreen.input("keyevent 3") // 74p: the last app waiting stays on screen
             lastParked = p
             return PARKED
         }
@@ -6222,7 +7357,7 @@ object TapScripts {
         trace.clear()
         val err = try { runSteps(p.rest, pkg) } catch (s: ParkSignal) {
             lastParked = Parked(p.script, p.pad, s.rest, s.done, s.what, progressText(pkg), System.currentTimeMillis(), lastNotes)
-            MainScreen.input("keyevent 3")
+            if (!stayInFront) MainScreen.input("keyevent 3")
             return PARKED
         } finally { sensitiveNow = false; runningPkg = null }
         if (err != null && err != STOPPED && !p.script.sensitive) {

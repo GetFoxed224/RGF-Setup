@@ -161,7 +161,7 @@ object DeviceInfo {
         SystemGroup("psp", "PSP", 1, listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold")),
         SystemGroup("nds", "Nintendo DS", 1, listOf("me.magnum.melonds", "me.magnum.melondualds")),
         SystemGroup("dreamcast", "Dreamcast", 2, listOf("com.flycast.emulator", "io.recompiled.redream")),
-        SystemGroup("n3ds", "3DS", 2, listOf("org.azahar_emu.azahar", "org.citra.emu")),
+        SystemGroup("n3ds", "3DS", 2, listOf("org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "org.citra.emu")),
         SystemGroup("ps2", "PlayStation 2", 3, listOf("xyz.aethersx2.android", "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip", "com.armsx2")),
         SystemGroup("gc", "GameCube and Wii", 3, listOf("org.dolphinemu.dolphinemu")),
         SystemGroup("vita", "PS Vita", 3, listOf("org.vita3k.emulator")),

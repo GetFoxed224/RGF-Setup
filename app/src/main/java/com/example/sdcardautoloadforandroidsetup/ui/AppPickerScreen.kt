@@ -197,6 +197,8 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                 item(key = "h-$section") {
                     Text(section, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary)
+                    if (section == "Front ends") Text(com.example.sdcardautoloadforandroidsetup.data.Build75sRules.ONE_AT_A_TIME_TIP,
+                        Modifier.padding(start = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall)
                 }
                 items(rows.chunked(columns), key = { "r-" + it.first().id }) { line ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

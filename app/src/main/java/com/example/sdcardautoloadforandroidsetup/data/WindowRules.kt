@@ -38,7 +38,7 @@ object WindowRules {
             Act("Xendroid update box", "OK", app, "its \"No updates available\" box: OK")
         app == "com.neogamelab.neostation" && has(items, app, "^Systems Update Available") && has(items, app, "^UPDATE NOW$") ->
             Act("NeoStation update", "UPDATE NOW", app, "its systems update accepted (waited for it)", "^Systems Update Available", 45_000)
-        (app == "org.azahar_emu.azahar" || app == "org.vita3k.emulator") && has(items, app, "^Update Available$") ->
+        (app == "org.azahar_emu.azahar" || app == "io.github.rfandango.azahar" || app == "io.github.lime3ds.android" || app == "org.vita3k.emulator") && has(items, app, "^Update Available$") ->
             Act("Update Available", "Cancel", app, "its \"Update Available\" box only opens a web page: closed")
         else -> null
     }

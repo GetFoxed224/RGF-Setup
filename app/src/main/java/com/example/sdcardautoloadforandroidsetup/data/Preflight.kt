@@ -43,7 +43,13 @@ object Preflight {
             if (hasStorageAccess(context) && !canWrite(volume.path)) {
                 if (Build.VERSION.SDK_INT == 29 && volume.isSdCard)
                     add(Level.BLOCK, "RGF Setup can't write to the SD card. Android 10 doesn't let apps do that: use a handheld with Android 11 or newer.")
-                else add(Level.BLOCK, "RGF Setup can't write to $where. Check that it is in, not locked and not full, then press Check again.")
+                // Test 75b (RP4 Pro, exFAT card, 3 Dec): RGF's own write was refused ("$lastWriteStep") while the same write through
+                // its shell worked, and card writes already retry through the shell (StorageAccess.writeBytes). So with the shell
+                // connected and its write test passing, this is a warning, not a stop.
+                else if (shellCanWrite(volume.path))
+                    add(Level.WARN, "RGF Setup's own writes to $where are refused (at: $lastWriteStep), but writes through its connection work, " +
+                        "so it uses those. If settings go missing, check the card on a computer (it may need repairing) or free some space.")
+                else add(Level.BLOCK, "RGF Setup can't write to $where (at: $lastWriteStep). Check that it is in, not locked and not full, then press Check again.")
             }
             // Only when a card is there but not chosen: a handheld with internal storage only is fine (Classic, 27 Nov).
             if (!volume.isSdCard && java.io.File("/storage").listFiles()?.any { it.isDirectory && it.name != "emulated" && it.name != "self" && it.name != "sdcard0" } == true)
@@ -64,12 +70,14 @@ object Preflight {
             if (bm != null && percent in 1..29 && !bm.isCharging) add(Level.WARN, "Battery at $percent%: plug the handheld in.")
         }
         part {
-            val language = Resources.getSystem().configuration.locales[0]
+            val language = AppLocale.systemLocale() // the handheld's, not RGF's own (language plan F9)
             // Build 72o (review H7): no longer only a warning: with another language every on-screen step is left to you.
-            if (!Build72cRules.englishSystem(language.language)) add(Level.WARN,
-                "The system language isn't English. RGF Setup reads app screens in English only, so it will install the apps and write " +
-                    "their settings files, but every on-screen step goes under To do by hand. To have it all done, set the language " +
-                    "to English (Settings > System > Languages) before Start.")
+            // 1.0.1: on Android 13+ the proven apps are shown in English for the run (AppLocale); say which.
+            if (!Build72cRules.englishSystem(language.language)) {
+                val pm = context.packageManager
+                val names = Build72cRules.LANGUAGE_PROVEN.mapNotNull { p -> try { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { null } }
+                add(Level.WARN, Build72cRules.notEnglishWarning(AppLocale.perAppSupported, names))
+            }
         }
         part {
             if (activityDisplayId != Display.DEFAULT_DISPLAY) add(Level.BLOCK, "RGF Setup is on the second screen. Move it to the main screen.")
@@ -88,16 +96,30 @@ object Preflight {
         else ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
     /** Makes and deletes one uniquely named file in AutoSetup (and AutoSetup itself, if it wasn't there). */
+    /** The step of the last write test that failed (said in the warning, for the log a tester sends back). */
+    @Volatile private var lastWriteStep = ""
+
+    /** The same test through RGF's shell (Wireless debugging, Shizuku or Retroid's root service), when it is connected. */
+    private fun shellCanWrite(root: File): Boolean = try {
+        if (!ShizukuShell.isReady) false else {
+            val f = ShizukuShell.q(File(root, "AutoSetup/gc-shell-write-test-${UUID.randomUUID()}.tmp").absolutePath)
+            ShizukuShell.run("mkdir -p ${ShizukuShell.q(File(root, "AutoSetup").absolutePath)} && echo test > $f && [ \"\$(cat $f)\" = test ] && rm $f && [ ! -e $f ]").ok
+        }
+    } catch (_: Exception) { false }
+
     private fun canWrite(root: File): Boolean {
         val dir = File(root, "AutoSetup")
         val madeDir = !dir.isDirectory && dir.mkdir()
         val test = File(dir, "gc-write-test-${UUID.randomUUID()}.tmp")
         var made = false
+        lastWriteStep = "make a file"
         return try {
             made = test.createNewFile()
-            if (made) test.writeText("test")
-            made && test.delete() && !test.exists()
-        } catch (_: Exception) {
+            if (!made) return false
+            lastWriteStep = "write it"; test.writeText("test")
+            lastWriteStep = "delete it"; test.delete() && !test.exists()
+        } catch (e: Exception) {
+            lastWriteStep += " (${e.javaClass.simpleName}: ${e.message?.take(60)})"
             false
         } finally {
             // Only what this call made: delete() leaves a folder that isn't empty alone.

@@ -135,7 +135,7 @@ fun ResultsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                     items(groups.failed) { r -> ResultRow(r, "Check", bad,
                         onRetry = if (!state.isRunning && r.pkg.isNotBlank() && r.pkg != ACCESSIBILITY_PAGE) { { viewModel.retryApp(r.pkg) } } else null) }
                     // Fix 16C: where to get help, right above the buttons' Export log.
-                    item { Text("Send this log if you'd like help: press Export log below.", style = MaterialTheme.typography.bodyMedium) }
+                    item { Text("Send the diagnostics if you'd like help: press Export diagnostics below.", style = MaterialTheme.typography.bodyMedium) }
                 }
                 if (toDo > 0) {
                     item { GroupTitle("To do by hand", toDo) }
@@ -166,7 +166,7 @@ fun ResultsScreen(state: DashboardUiState, viewModel: MainViewModel) {
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GoldButton(onClick = { shareLog(context, viewModel) }, modifier = Modifier.focusRequester(first)) { Text("Export log") }
+                GoldButton(onClick = { shareLog(context, viewModel) }, modifier = Modifier.focusRequester(first)) { Text("Export diagnostics") }
                 GoldOutlinedButton(onClick = { viewModel.openLog(true) }) { Text("See log") }
                 Spacer(Modifier.weight(1f))
                 GoldOutlinedButton(onClick = { viewModel.openResults(false) }) { Text("Done") }
@@ -307,7 +307,7 @@ fun LogScreen(state: DashboardUiState, viewModel: MainViewModel) {
        }
       }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoldButton(onClick = { shareLog(context, viewModel) }) { Text("Export log") }
+            GoldButton(onClick = { shareLog(context, viewModel) }) { Text("Export diagnostics") }
             Spacer(Modifier.weight(1f))
             GoldOutlinedButton(onClick = { viewModel.openLog(false) }) { Text("Back") }
         }

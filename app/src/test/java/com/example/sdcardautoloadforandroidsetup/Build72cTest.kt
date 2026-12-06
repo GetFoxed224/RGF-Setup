@@ -112,7 +112,7 @@ class Build72cTest {
 
     @Test fun manifest_redreamByHandAndSectionCUntouched() {
         val m = JSONObject(asset("manifest.json"))
-        assertEquals(33, m.getInt("version")) // 18: Premium lines gone; 19/25: Mupen Play wall; 20: Console Launcher; 21: Pegasus; 22: Gopher64/ScummVM; 23: Swiff; 24: RPCSX; 26: provenVersions (72o); 27: ES-DE theme line "when": "theme" (72p); 28: Mupen/Yaba by-hand text without the Play line (72q); 29: Xendroid install-only (72r); 30: Xendroid's 72q setup back (72s); 31: XGDTool install-only (72s); 32: X1 Box BIOS by-hand line (72s); 33: Azahar repair line (72t)
+        assertEquals(38, m.getInt("version")) // 38: test 75p (Bachata/CapyPS5/Azahar-older entries must replace the card copy); 37: test 75j Beacon entry; 36: test 74q speaker EQ entry (Retroid Pocket 5 / Flip 2 opt-in); 35: test 74n guide lines (Azahar right eye undo, Cemu driver + hotkeys); 34: 1.0.1 PICO-8 set up, Azahar RF; // 18: Premium lines gone; 19/25: Mupen Play wall; 20: Console Launcher; 21: Pegasus; 22: Gopher64/ScummVM; 23: Swiff; 24: RPCSX; 26: provenVersions (72o); 27: ES-DE theme line "when": "theme" (72p); 28: Mupen/Yaba by-hand text without the Play line (72q); 29: Xendroid install-only (72r); 30: Xendroid's 72q setup back (72s); 31: XGDTool install-only (72s); 32: X1 Box BIOS by-hand line (72s); 33: Azahar repair line (72t)
         val apps = m.getJSONArray("apps").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { it.getString("id") }
         val redream = apps.getValue("redream")
         assertTrue(redream.optBoolean("byHand"))
@@ -428,7 +428,8 @@ class Build72cTest {
         for (t in listOf("Install PS3 firmware", "Cancel", "/storagefoo", "storage", "Internal", "/storage x")) assertFalse(t, Build72cRules.armsxBrowserPath(t))
         val taps = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
             .resolve("com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText()
-        assertTrue(taps.contains("fun path(): String? = TapHelper.screen(pkg).map { it.text.trim() }.firstOrNull { Build72cRules.armsxBrowserPath(it) }"))
+        // 75x: the read is fresh (Android 14), still the same path rule
+        assertTrue(taps.contains("fun path(): String? = texts().firstOrNull { Build72cRules.armsxBrowserPath(it) }"))
     }
 
     @Test fun p7_retroHraiResumesAtItsStep() {
@@ -1381,7 +1382,7 @@ class Build72cTest {
         assertTrue(r.newPageMade(1, 2)); assertFalse(r.newPageMade(1, 1)); assertFalse(r.newPageMade(0, 1))
         val back = taps.substringAfter("private fun bringBack(pkg: String): Boolean {").substringBefore("\n    }")
         assertTrue(back.indexOf("-f 0x10020000") in 0 until back.indexOf("-f 0x10200000") && back.contains("freshPageApps.add(pkg)"))
-        val resume = taps.substringAfter("fun resume(p: Parked): String? {").substringBefore("\n    }")
+        val resume = taps.substringAfter("fun resume(p: Parked, stayInFront: Boolean = false): String? {").substringBefore("\n    }")
         assertTrue(resume.contains("if (!bringBack(pkg))") && !resume.contains("MainScreen.start(\"-n \$launcher\")"))
         // Blackbox: this run's only (old files removed at the app's first script of a run; resume failures write one too).
         assertTrue(taps.substringAfter("    fun run(script: Script, pad: Pad): String? {").substringBefore("\n    }").contains("freshBlackbox(script.packageName, pad.cardRoot)"))
@@ -1465,9 +1466,9 @@ class Build72cTest {
         // Every app with a screen script has its list (com.raofflineproxy: no crawl, runs as before and is logged).
         val scripted = Regex("Script\\(\"[^\"]+\", \"([a-z0-9_.]+)\"").findAll(taps).map { it.groupValues[1] }.toSet() - "com.raofflineproxy"
         for (p in scripted) assertTrue(p, (apps[p]?.optJSONArray("provenVersions")?.length() ?: 0) > 0)
-        val gate = vm.substringAfter("private fun screenGate(pkg: String, name: String): String? {").substringBefore("\n    }")
+        val gate = vm.substringAfter("private fun screenGate(pkg: String, name: String, blind: Boolean = false): String? {").substringBefore("\n    }")
         assertTrue(gate.contains("r.versionProven(v, proven)") && gate.contains("versionLogged.add(pkg)") && gate.contains("r.englishSystem(lang)"))
-        assertTrue(vm.indexOf("screenGate(pkg, name)?.let { why ->") in 0 until vm.indexOf("if (s.ownInstallOnly && !force && prefs.getLong(\"gcinstall_\$pkg\""))
+        assertTrue(vm.indexOf("screenGate(pkg, name, s.blind)?.let { why ->") in 0 until vm.indexOf("if (s.ownInstallOnly && !force && prefs.getLong(\"gcinstall_\$pkg\""))
         assertTrue(vm.contains("screenGate(script.packageName, nameOf(script.packageName))?.let { return \"by hand: "))
         // H7: English only for screen scripts; file writes still run (they are outside the scripts).
         assertTrue(r.englishSystem("en") && !r.englishSystem("zh") && !r.englishSystem("de"))
@@ -1734,7 +1735,9 @@ class Build72cTest {
         val taps = src.resolve("com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText()
         val vm = src.resolve("com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt").readText()
         // Xendroid: 72r's install-only demotion is undone in 72s (odin3Fixes72s); the 72r undo code never ships.
-        assertFalse(taps.contains("xendroidUndoFolder") || taps.contains("ShizukuShell.run(\"pm clear"))
+        assertFalse(taps.contains("xendroidUndoFolder"))
+        // 74r (owner 2 Dec): the only data clear is Daijishō's, in its dead-path stop.
+        assertEquals(listOf("\$DJ_PKG"), Regex("""ShizukuShell\.run\("pm clear ([^"]*)"""").findAll(taps).map { it.groupValues[1] }.toList())
         // iiSU (Konkr-72o ib3.xml / ia.xml texts): Detected Consoles lists consoles; Asset Prep's count; never red.
         val ib3 = listOf("07 Consoles", "07", "Detected Consoles", "Atari Lynx", "atarilynx", "RetroArch", "Bios", "Bios", "Capcom Play System I", "cps1",
             "RetroArch", "Capcom Play System II", "cps2", "RetroArch", "Capcom Play System III", "cps3", "RetroArch", "FinalBurn Neo", "fbneo", "RetroArch")
@@ -1804,7 +1807,7 @@ class Build72cTest {
         // 1: "disk > PSP" when PSP is wanted = already there; PSP inside PSP or the storage alone is not.
         assertTrue(r.alreadyIn(listOf("disk", "PSP"), listOf("PSP"))); assertFalse(r.alreadyIn(listOf("disk"), listOf("PSP")))
         assertFalse(r.alreadyIn(listOf("disk", "Roms", "psp"), listOf("PSP"))); assertFalse(r.alreadyIn(listOf("disk", "psp"), listOf("PSP")))
-        val pick = taps.substringAfter("private fun pickFolder(").substringBefore("\n    /**")
+        val pick = taps.substringAfter("private fun pickFolderWalk(").substringBefore("\n    /**")
         assertTrue(pick.contains("if (!already && !(hopped && openFolders(path.drop(1)) == null))"))
         assertTrue(vm.contains("if (s.blind && !force && err != null && taps.pickerReached) prefs.edit().remove(\"blindtried_\$pkg\").apply()"))
         // 2-4: no auto-Allow while a walk opens folders; a closed picker after a row press is a stray pick.
@@ -1895,7 +1898,7 @@ class Build72cTest {
         // and "closed" is only an empty documentsui (fq3: the path bar scrolled out of view after the bios press, picker still open).
         val open = taps.substringAfter("private fun openFoldersHeld(names: List<String>): String? {").substringBefore("\n    }\n")
         assertTrue(open.contains("found && !fileWalk && strayPick()"))
-        assertTrue(taps.substringAfter("private fun pickFolder(path: List<String>, file: String? = null, root: String? = null): String? {").trimStart().startsWith("fileWalk = file != null"))
+        assertTrue(taps.substringAfter("private fun pickFolderWalk(path: List<String>, file: String? = null, root: String? = null): String? {").trimStart().startsWith("fileWalk = file != null"))
         val stray = taps.substringAfter("private fun strayPick(): Boolean {").substringBefore("\n    }\n")
         assertFalse(stray.contains("crumbs().isEmpty()")); assertTrue(stray.contains("Build72cRules.pickerGone(TapHelper.screen(PICKER).size)"))
         assertTrue(stray.contains("TapHelper.press(\"^Cancel$\", exact = true, pkg = PICKER, scroll = false)")) // the folder-picker Allow-box guard stays
@@ -1918,7 +1921,7 @@ class Build72cTest {
         val flat = Regex(r.clFolderRegex(r.clFolderName(listOf("ROMs"))))
         assertTrue(flat.containsMatchIn("SD card › ROMs") && flat.containsMatchIn("(card) › ROMs") && flat.containsMatchIn("Internal storage › ROMs"))
         val cl = taps.substringAfter("val CONSOLE_LAUNCHER_SETUP = Script(").substringBefore("private const val CL =")
-        assertTrue(cl.contains("Step.WaitFor(\"^Make Console Launcher your home screen$|\$home|\$where\", 30_000)") && cl.contains("Step.IfShown(where, rest),"))
+        assertTrue(cl.contains("Step.WaitFor(\"^Make Console Launcher your home screen$|\$home|\$where|^Update available$\", 30_000)") && cl.contains("Step.IfShown(where, rest),"))
         // 4/5: Daijishō: only the chosen storage's folder; its line whole and case-exact.
         val dirs = taps.substringAfter("private fun daijishoDirs(cardRoot: String, system: String): List<java.io.File> =").substringBefore("\n\n")
         assertFalse(dirs.contains("RomFolders.INTERNAL")); assertTrue(dirs.contains("RomFolders.find(cardRoot, system)"))
@@ -2063,7 +2066,7 @@ class Build72cTest {
         assertTrue(open.contains("clTap(\"^Settings$\", \"^Profile$\")"))
         val cl = taps.substringAfter("val CONSOLE_LAUNCHER_SETUP = Script(").substringBefore("private const val CL =")
         assertTrue(cl.contains("val home = Build72cRules.CL_HOME") && cl.contains("Step.Do { clOpenSettings(home) }"))
-        assertTrue(cl.contains("Step.WaitFor(\"^Make Console Launcher your home screen\$|\$home|\$where\", 30_000)"))
+        assertTrue(cl.contains("Step.WaitFor(\"^Make Console Launcher your home screen\$|\$home|\$where|^Update available\$\", 30_000)")) // 75q: the update box can be the first thing up
     }
     // ---- 72u (REVIEW_FABLE_29NOV.md): ANR fix, run folder kept for Continue/Try again, PPSSPP reset only on cleared data, deep search off ----
     @Test fun frozenMainFixes72u() {

@@ -82,4 +82,22 @@ class FirmwareFinderTest {
         assertNotNull(FirmwareFinder.problem("prod.keys", z, tmp.root))
         assertNull(FirmwareFinder.problem("switch_firmware", zip("fw.zip", "a.nca"), tmp.root))
     }
+
+    /** Dummy keys file: master keys 00..[top] (fake values, never real keys). */
+    private fun keys(path: String, top: Int): File = File(tmp.root, path).also { f ->
+        f.parentFile!!.mkdirs()
+        f.writeText((0..top).joinToString("\n") { "master_key_%02x = %s".format(it, "0".repeat(32)) } + "\n")
+    }
+
+    @Test fun newestKeysWinOverAnOldCopyInTheGamesFolder() {
+        // RG DS card (1 Dec): an old 19.0.1 prod.keys (up to 0x12) deep in the games folder, newer ones (up to 0x15) on top.
+        val old = keys("Roms/Switch/Firmware package/19.0.1/ProdKeys.net-v19.0.1/prod.keys", 0x12)
+        val new = keys("Switch/prod.keys", 0x15)
+        assertEquals(0x15, FirmwareFinder.masterKeyLevel(new.readText()))
+        assertEquals(listOf(new, old), FirmwareFinder.bestKeysFirst(listOf(old, new)))
+        // Same level: the newer version in the path first.
+        val a = keys("A/19.0.1/prod.keys", 0x12); val b = keys("B/20.1.0/prod.keys", 0x12)
+        assertEquals(listOf(b, a), FirmwareFinder.bestKeysFirst(listOf(a, b)))
+        assertEquals(new, FirmwareFinder.scan(tmp.root)["prod.keys"])
+    }
 }

@@ -1,0 +1,445 @@
+RGF Setup log, 2026-12-01 17:49
+app test 74e updated 2026-12-01 17:18
+Ayn Odin3 Portal | Snapdragon 8 Elite | Very strong | Android 15 (sdk 35)
+ayn Odin3 Portal | board sun | hardware qcom | memory 14.8 GB
+main screen 1920x1080, 369 dpi, font 1.0
+system language en-US | displays 0 Built-in Screen 1080x1920
+connection Wireless debugging | all files true | accessibility helper false
+installed: RetroArch, PPSSPP, Azahar, Flycast, DuckStation, ARMSX1, NetherSX2, NetherSX2-Turnip 4248, ARMSX2, Dolphin, Eden, Vita3K, Cemu (DS), ARMSX3, Hakux, X1 Box, Xendroid, X360 Mobile, Gopher64, ES-DE, Obtainium, RAOfflineProxy, MelonDS, NeoStation, GameNative, Droiddeck
+storage /storage/emulated/0: games none | bios none | Download yes
+storage /storage/ABCD-0001: games /storage/ABCD-0001/Roms/roms (10446 games) | bios /storage/ABCD-0001/bios | Download yes
+folders used: games /storage/ABCD-0001/Roms/roms | BIOS /storage/ABCD-0001/bios | keys and firmware found where they are
+input "fts_ts": gamepad false, face 0, shoulders 0, start/select 0, d-pad true, axes none, external false
+input "Xbox Wireless Controller": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+model Odin3 Portal: D-pad only false (table not listed, answer none)
+steps: Prepare SD card=COMPLETED Folders ready, Check BIOS files=COMPLETED All required BIOS found, Download and install apps=COMPLETED 0 installed, 27 already installed, 0 failed, Permissions and first launch=COMPLETED Permissions granted to 1 app(s), opened 0 once, Copy BIOS and keys=COMPLETED 0 file(s) copied, Apply saved settings=SKIPPED No saved settings on the card yet. Set the apps up, then use Capture., Set up each app=FAILED 1 problem(s), Set up RetroArch=SKIPPED Not ticked
+
+2026-12-01 17:18:06 RGF Setup test 74e
+2026-12-01 17:18:06 This handheld: Ayn Odin3 Portal, Snapdragon 8 Elite (Very strong power)
+2026-12-01 17:19:36 RetroAchievements: signing in…
+2026-12-01 17:19:37 RetroAchievements: signed in
+2026-12-01 17:19:54 Checks before Start: nothing to fix
+2026-12-01 17:19:55 Got the newest app list: obtainium-emulation-pack-v8.0.1.json
+2026-12-01 17:22:41 Switch keys (prod.keys): using /storage/ABCD-0001/Switch/prod.keys
+2026-12-01 17:22:50 Switch keys (prod.keys): prod.keys
+2026-12-01 17:22:50 Switch title keys (title.keys, optional): title.keys
+2026-12-01 17:22:50 Switch firmware (zip or folder): Firmware.22.5.0.zip
+2026-12-01 17:22:50 PS3 firmware (PS3UPDAT.PUP): PS3UPDAT.PUP
+2026-12-01 17:22:50 Vita firmware (PSVUPDAT.PUP): PSVUPDAT.PUP
+2026-12-01 17:22:50 Vita fonts (PSP2UPDAT.PUP): PSP2UPDAT.PUP
+2026-12-01 17:22:55 Games folder: /storage/ABCD-0001/Roms/roms (10446 games); BIOS folder: /storage/ABCD-0001/bios
+2026-12-01 17:22:57 Setting up only: ARMSX1, ARMSX2, ARMSX3, Azahar, Cemu (DS), Dolphin, Eden, DuckStation, Droiddeck, Flycast, Hakux, Gopher64, GameNative, MelonDS, NetherSX2, NetherSX2-Turnip, PPSSPP, RetroArch, Vita3K, X1 Box, X360 Mobile, Xendroid, NeoStation, ES-DE (paid: choose your own APK), RAOfflineProxy, Obtainium, Cluster Tune
+2026-12-01 17:22:58 Wi-Fi: on 5 GHz, signal -68 dBm
+2026-12-01 17:22:58 === SET UP OF SOME APPS on SD Card ((card)) as ayn_Odin3_Portal ===
+2026-12-01 17:23:01 storage /storage/emulated/0: games none | bios none | Download yes
+2026-12-01 17:23:01 storage /storage/ABCD-0001: games /storage/ABCD-0001/Roms/roms (10446 games) | bios /storage/ABCD-0001/bios | Download yes
+2026-12-01 17:23:01 folders used: games /storage/ABCD-0001/Roms/roms | BIOS /storage/ABCD-0001/bios | keys and firmware found where they are
+2026-12-01 17:23:01 input "fts_ts": gamepad false, face 0, shoulders 0, start/select 0, d-pad true, axes none, external false
+2026-12-01 17:23:01 input "Xbox Wireless Controller": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+2026-12-01 17:23:01 model Odin3 Portal: D-pad only false (table not listed, answer none)
+2026-12-01 17:23:01 folder map: dreamcast = ABCD-0001:Roms/roms/dreamcast, gc = ABCD-0001:Roms/roms/gc, n3ds = ABCD-0001:Roms/roms/n3ds, n64 = ABCD-0001:Roms/roms/n64, nds = ABCD-0001:Roms/roms/nds, ps2 = ABCD-0001:Roms/roms/ps2, ps3 = ABCD-0001:Roms/roms/ps3, psp = ABCD-0001:Roms/roms/psp, psvita = ABCD-0001:Roms/roms/psvita, psx = ABCD-0001:Roms/roms/psx, switch = ABCD-0001:Roms/roms/switch, wii = ABCD-0001:Roms/roms/wii, wiiu = ABCD-0001:Roms/roms/wiiu, xbox = ABCD-0001:Roms/roms/xbox, xbox360 = ABCD-0001:Roms/roms/xbox360
+2026-12-01 17:23:01 Tap helper: running through Wireless debugging
+2026-12-01 17:23:01 All folders already in place
+2026-12-01 17:23:04 BIOS looked for in: /storage/ABCD-0001/bios, /storage/ABCD-0001/Roms/roms/bios, /storage/ABCD-0001/Download, /storage/emulated/0/Download
+2026-12-01 17:23:04 RetroArch: fetching its files in the background
+2026-12-01 17:23:04 Google's scan of installed apps paused for the installs, as you chose (it's turned back on straight after; safety timer set: on again within 120 minutes at the latest)
+2026-12-01 17:23:23 Installed ARMSX1 0.3.6 (ARMSX1-0.3.6.apk)
+2026-12-01 17:23:24 Installed ARMSX2 3.0 (ARMSX2-3.0-a15-armv8.2-sdk35.apk)
+2026-12-01 17:23:39 Installed ARMSX3 1.7.4 (ARMSX3-1.7.4-a15-armv8.2-sdk35.apk)
+2026-12-01 17:23:40 Installed Azahar 2127.1 (azahar-android-vanilla-2127.1.apk)
+2026-12-01 17:23:44 Installed Cemu (DS) 0.5.2
+2026-12-01 17:23:53 Installed Dolphin (dolphin-2609b.apk)
+2026-12-01 17:24:09 Installed Droiddeck 0.7.11 (DroidDeck-0.7.11.apk)
+2026-12-01 17:24:10 Installed DuckStation (duckstation-android.apk)
+2026-12-01 17:24:13 Installed Eden (Eden-Android-v0.2.1-standard.apk)
+2026-12-01 17:24:22 Installed Flycast v2.7 (flycast-2.7.apk)
+2026-12-01 17:24:34   Downloading GameNative (11/27): 102 of 548 MB (18 %)
+2026-12-01 17:24:46   Downloading GameNative (11/27): 220 of 548 MB (40 %)
+2026-12-01 17:24:58   Downloading GameNative (11/27): 321 of 548 MB (58 %)
+2026-12-01 17:25:12   Downloading GameNative (11/27): 425 of 548 MB (77 %)
+2026-12-01 17:25:24   Downloading GameNative (11/27): 536 of 548 MB (97 %)
+2026-12-01 17:25:31 Installed GameNative v1.4.1 (gamenative-v1.4.1.apk)
+2026-12-01 17:25:32 Installed Gopher64 v1.2.4 (gopher64-android.apk)
+2026-12-01 17:25:35 Installed Hakux v1.3.0 (hakuX-1.3.0.apk)
+2026-12-01 17:25:35 Installed MelonDS 2.0.1
+2026-12-01 17:25:39 Installed NetherSX2 2.2n (NetherSX2-v2.2n-4248.apk)
+2026-12-01 17:25:55 Installed NetherSX2-Turnip v0.7 (NetherSX2-v2.2n-4248-Turnip-v0.7.apk)
+2026-12-01 17:25:56 Installed PPSSPP (ppsspp.apk)
+2026-12-01 17:26:08   Downloading RetroArch (18/27): 118 of 175 MB (67 %)
+2026-12-01 17:26:14 Installed RetroArch (RetroArch_aarch64.apk)
+2026-12-01 17:26:20 Installed Vita3K 4481 (vita3k-4481-ba1e77e5-android.apk)
+2026-12-01 17:26:23 Installed X360 Mobile v0.6.6+1c45825e5.11658 (x360-mobile-0.6.6+1c45825e5.11658.apk)
+2026-12-01 17:26:24 Installed X1 Box 1.3.4 (X1BOX-1.3.4-35-release.apk)
+2026-12-01 17:26:26 Installed Xendroid XenDroid-0b11201 (XenDroid_Release_0b11201.apk)
+2026-12-01 17:26:26 Installed ES-DE (paid: choose your own APK) 
+2026-12-01 17:26:37 Installed NeoStation v1.0.0-rc.2+3002 (neostation-android-arm64-v8a-1.0.0-rc.2+3002.apk)
+2026-12-01 17:26:38 Installed Obtainium v1.7.5
+2026-12-01 17:26:39 Installed RAOfflineProxy v3.2.0-alpha1 (RAOfflineProxy-v3.2.0-alpha1.apk)
+2026-12-01 17:26:45 Installed Cluster Tune v1.5.0 (ClusterTune-v1.5.0.apk)
+2026-12-01 17:26:45 Google's scan of installed apps is back on (after the last install)
+2026-12-01 17:26:56 Opened RetroArch once
+2026-12-01 17:27:02 Opened Azahar once
+2026-12-01 17:27:08 Opened Flycast once
+2026-12-01 17:27:14 Opened DuckStation once
+2026-12-01 17:27:21 Opened ARMSX1 once
+2026-12-01 17:27:27 Opened NetherSX2 once
+2026-12-01 17:27:33 Opened NetherSX2-Turnip 4248 once
+2026-12-01 17:27:39 Opened ARMSX2 once
+2026-12-01 17:27:45 Opened Dolphin once
+2026-12-01 17:27:52 Opened Eden once
+2026-12-01 17:27:58 Opened Vita3K once
+2026-12-01 17:28:04 Opened Cemu (DS) once
+2026-12-01 17:28:10 Opened ARMSX3 once
+2026-12-01 17:28:16 Opened Hakux once
+2026-12-01 17:28:22 Opened X1 Box once
+2026-12-01 17:28:29 Opened Xendroid once
+2026-12-01 17:28:35 Opened Gopher64 once
+2026-12-01 17:28:35 RetroArch: using the card's BIOS folder /storage/ABCD-0001/bios (nothing copied to the handheld)
+2026-12-01 17:28:36 DuckStation: copied 4 BIOS file(s)
+2026-12-01 17:28:36 ARMSX1: copied 4 BIOS file(s)
+2026-12-01 17:28:36 NetherSX2: copied 1 BIOS file(s)
+2026-12-01 17:28:36 NetherSX2-Turnip 4248: copied 1 BIOS file(s)
+2026-12-01 17:28:37 ARMSX2: copied 1 BIOS file(s)
+2026-12-01 17:28:39 Eden: installed prod.keys
+2026-12-01 17:28:39 Eden: installed title.keys
+2026-12-01 17:29:12 Eden: installed firmware from Firmware.22.5.0.zip (238 files)
+2026-12-01 17:29:13 Cemu: set up controls for Xbox Wireless Controller (Wii U Pro Controller)
+2026-12-01 17:29:13 Dolphin: set up GameCube and Wii (Wii Remote + Nunchuk) controls for Xbox Wireless Controller
+2026-12-01 17:29:13 RetroArch: no saved settings on the card yet
+2026-12-01 17:29:13 PPSSPP: no saved settings on the card yet
+2026-12-01 17:29:13 Azahar: no saved settings on the card yet
+2026-12-01 17:29:13 Flycast: no saved settings on the card yet
+2026-12-01 17:29:13 DuckStation: no saved settings on the card yet
+2026-12-01 17:29:13 ARMSX1: no saved settings on the card yet
+2026-12-01 17:29:13 NetherSX2: no saved settings on the card yet
+2026-12-01 17:29:13 NetherSX2-Turnip 4248: no saved settings on the card yet
+2026-12-01 17:29:13 ARMSX2: no saved settings on the card yet
+2026-12-01 17:29:13 Dolphin: no saved settings on the card yet
+2026-12-01 17:29:13 Eden: no saved settings on the card yet
+2026-12-01 17:29:13 Vita3K: no saved settings on the card yet
+2026-12-01 17:29:13 Cemu (DS): no saved settings on the card yet
+2026-12-01 17:29:13 ARMSX3: no saved settings on the card yet
+2026-12-01 17:29:13 Hakux: no saved settings on the card yet
+2026-12-01 17:29:13 X1 Box: no saved settings on the card yet
+2026-12-01 17:29:13 Xendroid: no saved settings on the card yet
+2026-12-01 17:29:13 Gopher64: no saved settings on the card yet
+2026-12-01 17:29:13 ES-DE: no saved settings on the card yet
+2026-12-01 17:29:13 NeoStation: no saved settings on the card yet
+2026-12-01 17:29:13 DuckStation: version 0.1-8969-g611bb8fb4 (proven)
+2026-12-01 17:29:18 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-12-01 17:29:25   picker: it opened in Samsung SD card > Roms > roms > psx already
+2026-12-01 17:29:25   picked ABCD-0001:Roms/roms/psx
+2026-12-01 17:29:42 DuckStation: renderer Vulkan (read back)
+2026-12-01 17:29:56 DuckStation controls: mapped to Xbox Wireless Controller (games folder: ABCD-0001:Roms/roms/psx)
+2026-12-01 17:29:56 NetherSX2: version v2.2n-4248 (proven)
+2026-12-01 17:30:03   picker: it opened in Samsung SD card > Roms > roms > ps2 already
+2026-12-01 17:30:03   picked ABCD-0001:Roms/roms/ps2
+2026-12-01 17:30:19 NetherSX2: renderer Vulkan (read back)
+2026-12-01 17:30:32 NetherSX2 controls: mapped to Xbox Wireless Controller (games folder: ABCD-0001:Roms/roms/ps2)
+2026-12-01 17:30:33 NetherSX2-Turnip 4248: version v2.2n-4248 (proven)
+2026-12-01 17:30:39   picker: it opened in Samsung SD card > Roms > roms > ps2 already
+2026-12-01 17:30:40   picked ABCD-0001:Roms/roms/ps2
+2026-12-01 17:30:53 NetherSX2-Turnip 4248: renderer Vulkan (already Vulkan, read back)
+2026-12-01 17:31:07 NetherSX2-Turnip 4248 controls: mapped to Xbox Wireless Controller (games folder: ABCD-0001:Roms/roms/ps2)
+2026-12-01 17:31:07 Azahar: version 2127.1-vanilla (not proven: RGF Setup knows 2127.0.1-vanilla, 2126.2-vanilla)
+2026-12-01 17:31:07 Azahar controls: this version of Azahar (2127.1-vanilla) is newer than RGF Setup knows, so its screens were left alone: its steps are under To do by hand
+2026-12-01 17:31:07 Vita3K: data folder (saves, firmware, games) moved to /storage/ABCD-0001/Vita3K
+2026-12-01 17:31:08 Turnip: Newest Mr Purple Turnip vturnip_mrpurple_T30-toasted.adpkg ready (turnip_mrpurple_T30-toasted.adpkg.zip in Download)
+2026-12-01 17:31:08 Vita3K: version 0.2.1 (proven)
+2026-12-01 17:31:13 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-12-01 17:31:34 Vita3K: Main Firmware and Font Package already installed (in /storage/ABCD-0001/Vita3K), nothing picked
+2026-12-01 17:31:46 Vita3K firmware: done (firmware installed, data on the card; no game installed yet: Vita games are added inside Vita3K (Install App), not from a folder)
+2026-12-01 17:31:46 ARMSX3: version 1.7.4 (not proven: RGF Setup knows 1.7.2, 1.7.3)
+2026-12-01 17:31:46 ARMSX3 setup: this version of ARMSX3 (1.7.4) is newer than RGF Setup knows, so its screens were left alone: its steps are under To do by hand
+2026-12-01 17:31:46 ARMSX2: version 3.0 (not proven: RGF Setup knows 2.9.6, 2.9.7, 2.9.5)
+2026-12-01 17:31:46 ARMSX2 setup: this version of ARMSX2 (3.0) is newer than RGF Setup knows, so its screens were left alone: its steps are under To do by hand
+2026-12-01 17:31:46 ARMSX1: version 0.3.6 (proven)
+2026-12-01 17:32:02   picked ABCD-0001:bios
+2026-12-01 17:32:24   picked ABCD-0001:Roms/roms/psx
+2026-12-01 17:32:30 ARMSX1 setup: done (armsx2-settings.json in its own folder (Internal); games folder: ABCD-0001:Roms/roms/psx)
+2026-12-01 17:32:30 ES-DE: version 3.4.0-56 (not proven: RGF Setup knows 3.5.0-65, 3.4.1-58)
+2026-12-01 17:32:30 ES-DE setup: this version of ES-DE (3.4.0-56) is older than the one RGF Setup knows (3.5.0-65, 3.4.1-58): update it and run Set Up again, or do its steps by hand, so its screens were left alone: its steps are under To do by hand
+2026-12-01 17:32:30 PPSSPP: version v1.20.4 (proven)
+2026-12-01 17:32:38 ERROR PPSSPP setup: stopped (org.ppsspp.ppsspp is no longer in front, so its key presses were stopped), set it by hand
+2026-12-01 17:32:38 Dolphin: version 2609b (proven)
+2026-12-01 17:32:56   picked ABCD-0001:Roms/roms/gc
+2026-12-01 17:33:13   picked ABCD-0001:Roms/roms/wii
+2026-12-01 17:33:22 Dolphin setup: done (games folder set)
+2026-12-01 17:33:22 Eden: version 1f6734c (proven)
+2026-12-01 17:33:28   picker: it opened in Samsung SD card > Roms > roms > switch already
+2026-12-01 17:33:28   picked ABCD-0001:Roms/roms/switch
+2026-12-01 17:33:30 Eden: Deep scan ticked in its Add game folder box (read back)
+2026-12-01 17:33:49 Eden: deep_scan=true in config.ini (read back)
+2026-12-01 17:33:53 Eden: its main screen lists games
+2026-12-01 17:33:55 Eden setup: done (games folder: ABCD-0001:Roms/roms/switch; whether games start can't be checked)
+2026-12-01 17:33:55 Flycast: version v2.7-1-g44e4c7b50 (proven)
+2026-12-01 17:34:11 ERROR Flycast setup: stopped (it didn't open), set it by hand
+2026-12-01 17:34:11 MelonDS: version 2.0.1 GH (proven)
+2026-12-01 17:34:29   picked ABCD-0001:Roms/roms/nds
+2026-12-01 17:34:43   picked ABCD-0001:bios
+2026-12-01 17:34:53 MelonDS setup: done (games folder: ABCD-0001:Roms/roms/nds)
+2026-12-01 17:34:53 Xendroid: version 0b11201 (proven)
+2026-12-01 17:35:21 ERROR Xendroid: set up, but the app then closed by itself (APP CRASH(NATIVE) at 17:35:18)
+2026-12-01 17:35:22 Hakux: version 1.3.0 (proven)
+2026-12-01 17:35:25   picker: it opened in Samsung SD card > Roms > roms > xbox already
+2026-12-01 17:35:25   picked ABCD-0001:Roms/roms/xbox
+2026-12-01 17:35:31 hakuX setup: done (games folder: ABCD-0001:Roms/roms/xbox)
+2026-12-01 17:35:31 X1 Box: version 1.3.4 (proven)
+2026-12-01 17:36:24 X1 Box: MCPX and flash BIOS set (it keeps its own copies)
+2026-12-01 17:36:44   picked ABCD-0001:Roms/roms/xbox
+2026-12-01 17:36:46 X1 Box: games folder set (xbox); its Game Library shows
+2026-12-01 17:36:48 X1 Box setup: done (games folder: ABCD-0001:Roms/roms/xbox; MCPX and flash BIOS copied into X1 Box)
+2026-12-01 17:36:48 NeoStation: version 1.0.0-rc.2 (proven)
+2026-12-01 17:37:13   picked ABCD-0001:Roms/roms
+2026-12-01 17:37:55   picked ABCD-0001:ES-DE
+2026-12-01 17:38:55 NeoStation setup: done (games folder: ABCD-0001:Roms/roms)
+2026-12-01 17:38:55 Cemu (DS): version 0.5.2 (proven)
+2026-12-01 17:39:05   picker: it opened in Samsung SD card > Roms > roms > wiiu already
+2026-12-01 17:39:05   picked ABCD-0001:Roms/roms/wiiu
+2026-12-01 17:39:14 Cemu: <Entry> in settings.xml after Home (read back)
+2026-12-01 17:39:15 Cemu setup: done (games folder and controls set)
+2026-12-01 17:39:15 Obtainium: version 1.7.5 (proven)
+2026-12-01 17:39:17 Got the newest app list: obtainium-emulation-pack-v8.0.1.json
+2026-12-01 17:39:17 Obtainium: downloaded the Emulation Pack's newest release file (69 apps) to Download/obtainium-emulation-pack-v8.0.1.json
+2026-12-01 17:39:41 Obtainium import: done (70 apps in its list (read back))
+2026-12-01 17:39:41 RAOfflineProxy: version 3.2.0-alpha1 (no proven versions listed: its steps run as before)
+2026-12-01 17:39:45 RAOfflineProxy: done (installed; its status couldn't be read)
+2026-12-01 17:40:09 ES-DE theme: Art Book Next downloaded from github.com/anthonycaccese/art-book-next-es-de into /storage/emulated/0/Android/data/org.es_de.frontend/files/themes/art-book-next-es-de
+2026-12-01 17:40:09 ES-DE theme: ES-DE set to Art Book Next (ThemeVariant gamelist-list-metadata-cover, ThemeColorScheme dark-screenshots, ThemeAspectRatio automatic, ThemeFontSize medium, ThemeTransitions automatic, ThemeLanguage none)
+2026-12-01 17:40:10 ES-DE alternative emulator: xbox: this ES-DE has no "hakuX (Standalone)" choice (it offers nothing)
+2026-12-01 17:40:10 ES-DE alternative emulators: cps1 FinalBurn Neo (already), cps2 FinalBurn Neo (already), cps3 FinalBurn Neo (already), switch Eden (Standalone) (already), xbox360 X360 Mobile (Standalone) (already)
+2026-12-01 17:40:11 Dolphin: on-screen touch controls turned off (the handheld's buttons are mapped)
+2026-12-01 17:40:11 Dolphin: video backend set to Vulkan
+2026-12-01 17:40:11 Dolphin: Dolphin.ini [Android] ShowInputOverlay = False, [Core] GFXBackend = Vulkan (read back)
+2026-12-01 17:40:16 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-12-01 17:40:51 DuckStation covers: done
+2026-12-01 17:41:15 NetherSX2 covers: done
+2026-12-01 17:41:29 NetherSX2-Turnip 4248 covers: done
+2026-12-01 17:41:35 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-12-01 17:41:39 Eden: GPU driver turnip_mrpurple_T30-toasted.adpkg.zip set in config.ini (read back)
+2026-12-01 17:41:45 Eden Turnip: done
+2026-12-01 17:41:45 Azahar Turnip: this version of Azahar (2127.1-vanilla) is newer than RGF Setup knows, so its screens were left alone: its steps are under To do by hand
+2026-12-01 17:42:10 Dolphin Turnip: done
+2026-12-01 17:42:16 X1 Box: Xbox BIOS found (/storage/ABCD-0001/bios/mcpx_1.0.bin, /storage/ABCD-0001/bios/Complex_4627.bin)
+2026-12-01 17:42:54 DuckStation RetroAchievements: done
+2026-12-01 17:43:32 NetherSX2 RetroAchievements: done
+2026-12-01 17:44:10 NetherSX2-Turnip 4248 RetroAchievements: done
+2026-12-01 17:44:29 MelonDS RetroAchievements: done
+2026-12-01 17:44:29 Flycast: its emu.cfg has no [config] part yet, so Vulkan wasn't set
+2026-12-01 17:44:30 ERROR RetroAchievements: ARMSX2 has no settings file yet, so it wasn't signed in
+2026-12-01 17:44:30 RetroAchievements: signed in (softcore) in RetroArch, Dolphin, Flycast, PPSSPP
+2026-12-01 17:44:30 Eden: touch overlay off (config.ini [Overlay] show_input_overlay=false, read back)
+2026-12-01 17:44:30 ES-DE: touch overlay off (es_settings.xml InputTouchOverlay false, read back)
+2026-12-01 17:44:30 RetroArch: using controller profile Odin Controller (Xbox).cfg for hotkeys
+2026-12-01 17:44:30 RetroArch: its per-core settings were already in place
+2026-12-01 17:44:31 RetroArch: set 32 setting(s) in retroarch.cfg (old copy in retroarch)
+2026-12-01 17:44:37 RetroArch folder allowed: Set Up can now install cores
+2026-12-01 17:44:39 RetroArch cores: 28 wanted (the guide's 21 + stella, a5200, prosystem, handy, mednafen_ngp, vecx, retro8 for systems with games)
+2026-12-01 17:44:47 RetroArch: installed core fbneo
+2026-12-01 17:44:49 RetroArch: installed core mame2003_plus
+2026-12-01 17:44:49 RetroArch: installed core puae
+2026-12-01 17:44:49 RetroArch: installed core dosbox_pure
+2026-12-01 17:44:49 RetroArch: installed core mednafen_pce
+2026-12-01 17:44:49 RetroArch: installed core gambatte
+2026-12-01 17:44:49 RetroArch: installed core mgba
+2026-12-01 17:44:49 RetroArch: installed core mednafen_vb
+2026-12-01 17:44:49 RetroArch: installed core melonds
+2026-12-01 17:44:49 RetroArch: installed core nestopia
+2026-12-01 17:44:49 RetroArch: installed core snes9x
+2026-12-01 17:44:49 RetroArch: installed core parallel_n64
+2026-12-01 17:44:49 RetroArch: installed core mupen64plus_next_gles3
+2026-12-01 17:44:52 RetroArch: installed core scummvm
+2026-12-01 17:44:52 RetroArch: installed core genesis_plus_gx
+2026-12-01 17:44:52 RetroArch: installed core picodrive
+2026-12-01 17:44:52 RetroArch: installed core mednafen_saturn
+2026-12-01 17:44:52 RetroArch: installed core yabasanshiro
+2026-12-01 17:44:52 RetroArch: installed core flycast
+2026-12-01 17:44:52 RetroArch: installed core mednafen_psx_hw
+2026-12-01 17:44:52 RetroArch: installed core swanstation
+2026-12-01 17:44:52 RetroArch: installed core stella
+2026-12-01 17:44:52 RetroArch: installed core a5200
+2026-12-01 17:44:52 RetroArch: installed core prosystem
+2026-12-01 17:44:52 RetroArch: installed core handy
+2026-12-01 17:44:52 RetroArch: installed core mednafen_ngp
+2026-12-01 17:44:52 RetroArch: installed core vecx
+2026-12-01 17:44:52 RetroArch: installed core retro8
+2026-12-01 17:44:52 RetroArch cores: 0 updated
+2026-12-01 17:44:56 Still to do by hand:
+2026-12-01 17:44:56   - Azahar: Only if the tap helper was off: open Azahar, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications.
+2026-12-01 17:44:56   - Flycast: Open Flycast, tap Add Game Folder and choose the SD card's Roms/dreamcast folder.
+2026-12-01 17:44:56   - ARMSX3: Point ARMSX3 at the PS3 firmware: open ARMSX3, choose Install firmware, and pick /storage/ABCD-0001/bios/PS3UPDAT.PUP.
+2026-12-01 17:44:56   - X360 Mobile: Installed. Open it and follow its own first-run pages.
+2026-12-01 17:44:56   - Gopher64: Gopher64 has no game library: open Gopher64, press Open ROM and pick a game file in your n64 folder (it starts at once). Games you've played appear under Recent ROMs. It needs Android 13 or newer.
+2026-12-01 17:44:56   - ES-DE: On first launch, choose an ES-DE folder on the SD card (e.g. the card's ES-DE folder) as ES-DE's data folder, so everything, media included, stays on the card.
+2026-12-01 17:44:56   - RAOfflineProxy: Sign in on RGF Setup's RetroAchievements tab and press Sign my emulators in first: RAOfflineProxy reads that login from RetroArch, Dolphin or PPSSPP, so it never needs your password.
+2026-12-01 17:44:56   - RAOfflineProxy: Fully close your emulators, open RAOfflineProxy and press Start proxy while online. If it asks to log in, choose Start without (it picks the login up the first time you play online), or type it yourself.
+2026-12-01 17:44:56   - RAOfflineProxy: Android 14 and newer (Anbernic, Mangmi): it says automatic setup will most likely not work. Then use its Manual Emulator Setup with Shizuku; that needs your RetroAchievements login typed into RAOfflineProxy by you.
+2026-12-01 17:44:56   - RAOfflineProxy: Before going offline, open each game once with the proxy running (or Cached Games, Scan ROM folder).
+2026-12-01 17:44:56   - RAOfflineProxy: Casual only: while the proxy runs it turns hardcore off in RetroArch, Dolphin and PPSSPP and puts it back when you press Stop proxy. Press Stop proxy before closing it; if it crashed, open it once so it can undo its changes.
+2026-12-01 17:44:56   - GameNative: Installed. Open it and follow its own first-run pages.
+2026-12-01 17:44:56   - Azahar: Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay.
+2026-12-01 17:44:56   - Azahar: Azahar: if its games don't show, open Azahar, the "..." menu at the top right (where the GPU driver tile is) > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow.
+2026-12-01 17:44:56   - Flycast: Turn off on-screen controls: Controls > Physical Devices > Virtual Gamepad > port: None.
+2026-12-01 17:44:56   - ARMSX1: RetroAchievements: open ARMSX1's menu > RetroAchievements and sign in there yourself (that page isn't mapped yet).
+2026-12-01 17:44:56   - ARMSX1: Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > slider to Never.
+2026-12-01 17:44:56   - ARMSX2: Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > On-screen controls: Off.
+2026-12-01 17:44:56   - Vita3K: Turn off on-screen controls: Settings > Controls > Show On-Screen Controls (off).
+2026-12-01 17:44:56   - ARMSX3: Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes).
+2026-12-01 17:44:56   - ARMSX3: Turn off on-screen controls: menu > App Settings > Controls > On-Screen Controls > slider to Never.
+2026-12-01 17:44:56   - Xendroid: Set game folder > your storage > ROMs > xbox360 > Use this folder.
+2026-12-01 17:44:56   - RAOfflineProxy: Open RA Offline Proxy and press Start proxy.
+2026-12-01 17:44:56   - RetroAchievements: Sign in yourself in ARMSX1, ARMSX3
+2026-12-01 17:44:56   - GameNative (Steam): Sign in yourself (the app never types that password)
+2026-12-01 17:44:56   - DroidDeck (Steam): Sign in yourself (the app never types that password)
+2026-12-01 17:44:56   - X360 Mobile (account): Sign in yourself (the app never types that password)
+2026-12-01 17:44:56   - Azahar: this version of Azahar (2127.1-vanilla) is newer than RGF Setup knows: do its steps here by hand
+2026-12-01 17:44:56   - ARMSX3: this version of ARMSX3 (1.7.4) is newer than RGF Setup knows: do its steps here by hand
+2026-12-01 17:44:56   - ARMSX2: this version of ARMSX2 (3.0) is newer than RGF Setup knows: do its steps here by hand
+2026-12-01 17:44:56   - ES-DE: this version of ES-DE (3.4.0-56) is older than the one RGF Setup knows (3.5.0-65, 3.4.1-58): update it and run Set Up again, or do its steps by hand: do its steps here by hand
+2026-12-01 17:44:56   - Xendroid: Xendroid closed itself after it scanned your xbox360 folder: a game file there may be one it can't read (on the Odin 3 one ISO did this). Move the games out and put them back one at a time to find it, then open Xendroid again
+2026-12-01 17:44:56   - Azahar: this version of Azahar (2127.1-vanilla) is newer than RGF Setup knows: do its steps here by hand
+2026-12-01 17:44:56 RGF Setup is in front
+2026-12-01 17:44:56 What this run did:
+2026-12-01 17:44:56   done: ARMSX1, install (0.3.6)
+2026-12-01 17:44:56   done: ARMSX2, install (3.0)
+2026-12-01 17:44:56   done: ARMSX3, install (1.7.4)
+2026-12-01 17:44:56   done: Azahar, install (2127.1)
+2026-12-01 17:44:56   done: Cemu (DS), install (0.5.2)
+2026-12-01 17:44:56   done: Dolphin, install
+2026-12-01 17:44:56   done: Droiddeck, install (0.7.11)
+2026-12-01 17:44:56   done: DuckStation, install
+2026-12-01 17:44:56   done: Eden, install
+2026-12-01 17:44:56   done: Flycast, install (v2.7)
+2026-12-01 17:44:56   done: GameNative, install (v1.4.1)
+2026-12-01 17:44:56   done: Gopher64, install (v1.2.4)
+2026-12-01 17:44:56   done: Hakux, install (v1.3.0)
+2026-12-01 17:44:56   done: MelonDS, install (2.0.1)
+2026-12-01 17:44:56   done: NetherSX2, install (2.2n)
+2026-12-01 17:44:56   done: NetherSX2-Turnip 4248, install (v0.7)
+2026-12-01 17:44:56   done: PPSSPP, install
+2026-12-01 17:44:56   done: RetroArch, install
+2026-12-01 17:44:56   done: Vita3K, install (4481)
+2026-12-01 17:44:56   done: X360 Mobile, install (v0.6.6+1c45825e5.11658)
+2026-12-01 17:44:56   done: X1 Box, install (1.3.4)
+2026-12-01 17:44:56   done: Xendroid, install (XenDroid-0b11201)
+2026-12-01 17:44:56   done: ES-DE, install
+2026-12-01 17:44:56   done: NeoStation, install (v1.0.0-rc.2+3002)
+2026-12-01 17:44:56   done: Obtainium, install (v1.7.5)
+2026-12-01 17:44:56   done: RAOfflineProxy, install (v3.2.0-alpha1)
+2026-12-01 17:44:56   done: Cluster Tune, install (v1.5.0)
+2026-12-01 17:44:56   done: RetroArch, first run
+2026-12-01 17:44:56   done: Azahar, first run
+2026-12-01 17:44:56   done: Flycast, first run
+2026-12-01 17:44:56   done: DuckStation, first run
+2026-12-01 17:44:56   done: ARMSX1, first run
+2026-12-01 17:44:56   done: NetherSX2, first run
+2026-12-01 17:44:56   done: NetherSX2-Turnip 4248, first run
+2026-12-01 17:44:56   done: ARMSX2, first run
+2026-12-01 17:44:56   done: Dolphin, first run
+2026-12-01 17:44:56   done: Eden, first run
+2026-12-01 17:44:56   done: Vita3K, first run
+2026-12-01 17:44:56   done: Cemu (DS), first run
+2026-12-01 17:44:56   done: ARMSX3, first run
+2026-12-01 17:44:56   done: Hakux, first run
+2026-12-01 17:44:56   done: X1 Box, first run
+2026-12-01 17:44:56   done: Xendroid, first run
+2026-12-01 17:44:56   done: Gopher64, first run
+2026-12-01 17:44:56   done: Cemu, controls
+2026-12-01 17:44:56   done: Dolphin, controls
+2026-12-01 17:44:56   done: ES-DE, alternative emulators (cps1 FinalBurn Neo (already); cps2 FinalBurn Neo (already); cps3 FinalBurn Neo (already); switch Eden (Standalone) (already); xbox360 X360 Mobile (Standalone) (already); xbox: this ES-DE has no "hakuX (Standalone)" choice (it offers nothing))
+2026-12-01 17:44:56   done: DuckStation, covers
+2026-12-01 17:44:56   done: NetherSX2, covers
+2026-12-01 17:44:56   done: NetherSX2-Turnip 4248, covers
+2026-12-01 17:44:56   done: Eden, Turnip (Eden: GPU driver turnip_mrpurple_T30-toasted.adpkg.zip set in config.ini (read back))
+2026-12-01 17:44:56   done: Dolphin, Turnip
+2026-12-01 17:44:56   done: DuckStation, sign-in
+2026-12-01 17:44:56   done: NetherSX2, sign-in
+2026-12-01 17:44:56   done: NetherSX2-Turnip 4248, sign-in
+2026-12-01 17:44:56   done: MelonDS, sign-in
+2026-12-01 17:44:56   done: RetroArch, sign-in
+2026-12-01 17:44:56   done: Dolphin, sign-in
+2026-12-01 17:44:56   done: Flycast, sign-in
+2026-12-01 17:44:56   done: PPSSPP, sign-in
+2026-12-01 17:44:56   done: RetroArch, RetroArch packs (0 updated, 32 setting(s))
+2026-12-01 17:44:56   done: RetroArch, cores (28 installed, 0 updated, 0 already there, 0 failed)
+2026-12-01 17:44:56   checked: DuckStation, controls (games folder: ABCD-0001:Roms/roms/psx; DuckStation: renderer Vulkan (read back))
+2026-12-01 17:44:56   checked: NetherSX2, controls (games folder: ABCD-0001:Roms/roms/ps2; NetherSX2: renderer Vulkan (read back))
+2026-12-01 17:44:56   checked: NetherSX2-Turnip 4248, controls (games folder: ABCD-0001:Roms/roms/ps2; NetherSX2-Turnip 4248: renderer Vulkan (already Vulkan, read back))
+2026-12-01 17:44:56   checked: Vita3K, setup (firmware installed, data on the card; no game installed yet: Vita games are added inside Vita3K (Install App), not from a folder; Vita3K: Main Firmware and Font Package already installed (in /storage/ABCD-0001/Vita3K), nothing picked)
+2026-12-01 17:44:56   checked: ARMSX1, setup (armsx2-settings.json in its own folder (Internal); games folder: ABCD-0001:Roms/roms/psx)
+2026-12-01 17:44:56   checked: Dolphin, setup (games folder set)
+2026-12-01 17:44:56   checked: Eden, setup (Eden: Deep scan ticked in its Add game folder box (read back); Eden: deep_scan=true in config.ini (read back); Eden: its main screen lists games)
+2026-12-01 17:44:56   checked: MelonDS, setup (games folder: ABCD-0001:Roms/roms/nds)
+2026-12-01 17:44:56   checked: Hakux, setup (games folder: ABCD-0001:Roms/roms/xbox)
+2026-12-01 17:44:56   checked: X1 Box, setup (games folder: ABCD-0001:Roms/roms/xbox; MCPX and flash BIOS copied into X1 Box; X1 Box: MCPX and flash BIOS set (it keeps its own copies); X1 Box: games folder set (xbox); its Game Library shows)
+2026-12-01 17:44:56   checked: NeoStation, setup (games folder: ABCD-0001:Roms/roms)
+2026-12-01 17:44:56   checked: Cemu (DS), setup (games folder and controls set; Cemu: <Entry> in settings.xml after Home (read back))
+2026-12-01 17:44:56   checked: Obtainium, setup (70 apps in its list (read back))
+2026-12-01 17:44:56   checked: ES-DE theme, theme (Art Book Next (es_settings theme read back, its folder in ES-DE's themes))
+2026-12-01 17:44:56   checked: Eden, touch buttons (touch overlay off (read back))
+2026-12-01 17:44:56   checked: ES-DE, touch buttons (touch overlay off (read back))
+2026-12-01 17:44:56   checked: RetroArch, check (folders set, 28 core(s) installed)
+2026-12-01 17:44:56   skipped: Azahar, controls (this version of Azahar (2127.1-vanilla) is newer than RGF Setup knows)
+2026-12-01 17:44:56   skipped: ARMSX3, setup (this version of ARMSX3 (1.7.4) is newer than RGF Setup knows)
+2026-12-01 17:44:56   skipped: ARMSX2, setup (this version of ARMSX2 (3.0) is newer than RGF Setup knows)
+2026-12-01 17:44:56   skipped: ES-DE, setup (this version of ES-DE (3.4.0-56) is older than the one RGF Setup knows (3.5.0-65, 3.4.1-58): update it and run Set Up again, or do its steps by hand)
+2026-12-01 17:44:56   skipped: Azahar, Turnip (this version of Azahar (2127.1-vanilla) is newer than RGF Setup knows)
+2026-12-01 17:44:56   skipped: Flycast, renderer (emu.cfg has no [config] yet)
+2026-12-01 17:44:56 ERROR   failed: PPSSPP, setup (org.ppsspp.ppsspp is no longer in front, so its key presses were stopped)
+2026-12-01 17:44:56 ERROR   failed: Flycast, setup (it didn't open)
+2026-12-01 17:44:56 ERROR   failed: Xendroid, setup (can't be checked; set up, but the app then closed by itself (APP CRASH(NATIVE) at 17:35:18))
+2026-12-01 17:44:56 ERROR   failed: ARMSX2, sign-in (it hasn't saved its settings on the card yet: open it once, then run Set Up again)
+2026-12-01 17:44:56   not checked: RAOfflineProxy, setup (installed; its status couldn't be read)
+2026-12-01 17:44:56 === SET UP FINISHED ===
+2026-12-01 17:48:56 Try again pressed: org.ppsspp.ppsspp only
+2026-12-01 17:48:58 Wi-Fi: on 5 GHz, signal -67 dBm
+2026-12-01 17:48:58 === SET UP OF SOME APPS on SD Card ((card)) as ayn_Odin3_Portal ===
+2026-12-01 17:49:01 storage /storage/emulated/0: games none | bios none | Download yes
+2026-12-01 17:49:01 storage /storage/ABCD-0001: games /storage/ABCD-0001/Roms/roms (10446 games) | bios /storage/ABCD-0001/bios | Download yes
+2026-12-01 17:49:01 folders used: games /storage/ABCD-0001/Roms/roms | BIOS /storage/ABCD-0001/bios | keys and firmware found where they are
+2026-12-01 17:49:01 input "fts_ts": gamepad false, face 0, shoulders 0, start/select 0, d-pad true, axes none, external false
+2026-12-01 17:49:01 input "Xbox Wireless Controller": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+2026-12-01 17:49:01 model Odin3 Portal: D-pad only false (table not listed, answer none)
+2026-12-01 17:49:01 folder map: dreamcast = ABCD-0001:Roms/roms/dreamcast, gc = ABCD-0001:Roms/roms/gc, n3ds = ABCD-0001:Roms/roms/n3ds, n64 = ABCD-0001:Roms/roms/n64, nds = ABCD-0001:Roms/roms/nds, ps2 = ABCD-0001:Roms/roms/ps2, ps3 = ABCD-0001:Roms/roms/ps3, psp = ABCD-0001:Roms/roms/psp, psvita = ABCD-0001:Roms/roms/psvita, psx = ABCD-0001:Roms/roms/psx, switch = ABCD-0001:Roms/roms/switch, wii = ABCD-0001:Roms/roms/wii, wiiu = ABCD-0001:Roms/roms/wiiu, xbox = ABCD-0001:Roms/roms/xbox, xbox360 = ABCD-0001:Roms/roms/xbox360
+2026-12-01 17:49:02 Tap helper: running through Wireless debugging
+2026-12-01 17:49:02 All folders already in place
+2026-12-01 17:49:05 BIOS looked for in: /storage/ABCD-0001/bios, /storage/ABCD-0001/Roms/roms/bios, /storage/ABCD-0001/Download, /storage/emulated/0/Download
+2026-12-01 17:49:05 Google's scan of installed apps paused for the installs, as you chose (it's turned back on straight after; safety timer set: on again within 120 minutes at the latest)
+2026-12-01 17:49:05 Google's scan of installed apps is back on (after the last install)
+2026-12-01 17:49:07 PPSSPP: no saved settings on the card yet
+2026-12-01 17:49:08 Turnip: Newest Mr Purple Turnip vturnip_mrpurple_T30-toasted.adpkg ready (turnip_mrpurple_T30-toasted.adpkg.zip in Download)
+2026-12-01 17:49:08 PPSSPP: version v1.20.4 (proven)
+2026-12-01 17:49:19 ERROR PPSSPP setup: stopped (org.ppsspp.ppsspp is no longer in front, so its key presses were stopped), set it by hand
+2026-12-01 17:49:19 RetroAchievements: signed in (softcore) in PPSSPP
+2026-12-01 17:49:22 RGF Setup is in front
+2026-12-01 17:49:22 What this run did:
+2026-12-01 17:49:22   done: PPSSPP, install (already installed)
+2026-12-01 17:49:22   done: PPSSPP, sign-in
+2026-12-01 17:49:22   left alone: RetroArch, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Azahar, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Flycast, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: DuckStation, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: ARMSX1, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: NetherSX2, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: NetherSX2-Turnip 4248, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: ARMSX2, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Dolphin, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Eden, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Vita3K, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Cemu (DS), app (not ticked for this run)
+2026-12-01 17:49:22   left alone: ARMSX3, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Hakux, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: X1 Box, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Xendroid, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: X360 Mobile, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Gopher64, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: ES-DE, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Obtainium, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: RAOfflineProxy, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: MelonDS, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: NeoStation, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: GameNative, app (not ticked for this run)
+2026-12-01 17:49:22   left alone: Droiddeck, app (not ticked for this run)
+2026-12-01 17:49:22 ERROR   failed: PPSSPP, setup (org.ppsspp.ppsspp is no longer in front, so its key presses were stopped)
+2026-12-01 17:49:22 === SET UP FINISHED ===
+

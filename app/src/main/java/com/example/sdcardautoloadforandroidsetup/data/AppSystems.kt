@@ -20,6 +20,8 @@ object AppSystems {
         "io.recompiled.redream" to "Dreamcast",
         "org.vita3k.emulator" to "PS Vita",
         "org.azahar_emu.azahar" to "3DS",
+        "io.github.rfandango.azahar" to "3DS", // Azahar RF (1.0.1, owner)
+        "io.github.lime3ds.android" to "3DS", // Azahar 2123.x under its old Lime3DS id (75p)
         "org.citra.emu" to "3DS",
         "me.magnum.melonds" to "DS",
         "me.magnum.melondualds" to "DS (two screens)",
@@ -47,6 +49,8 @@ object AppSystems {
         "me.magnum.melonds.nightly" to "DS (test builds)",
         "com.virtualapplications.play" to "PlayStation 2",
         "net.rpcsx" to "PlayStation 3",
+        "com.bachatas4.android.github" to "PlayStation 4 (experimental)",
+        "org.capyps5.emulator" to "PlayStation 5 (experimental)",
         "org.citron.citron_emu" to "Switch",
         "com.izzy2lost.x1box" to "Xbox",
         "org.scummvm.scummvm" to "Classic PC adventure games",
@@ -61,6 +65,14 @@ object AppSystems {
         "com.nendo.argosy" to "Game launcher (RomM)",
         "rip.moth.cocoonshell" to "Game launcher",
         "com.iisulauncher" to "Game launcher",
+        "com.radikal.gamelauncher" to "Game launcher",
+        "com.chrisproduction.digibitplay" to "Game launcher",
+        "com.retroidpocket.gamelauncher" to "Game launcher",
+        "com.anbernic.home" to "Game launcher",
+        "com.explusalpha.GbaEmu" to "Game Boy Advance", "com.explusalpha.GbcEmu" to "Game Boy / Game Boy Color",
+        "com.explusalpha.MdEmu" to "Mega Drive / Genesis, Master System", "com.explusalpha.MsxEmu" to "MSX",
+        "com.explusalpha.NeoEmu" to "Neo Geo", "com.explusalpha.NesEmu" to "NES", "com.explusalpha.NgpEmu" to "Neo Geo Pocket",
+        "com.PceEmu" to "PC Engine", "com.explusalpha.Snes9xPlus" to "SNES",
         "com.k2.consolelauncher" to "Game launcher",
         "jr.brian.home" to "Game launcher",
         "pup.app.mimir" to "Game launcher",
@@ -69,6 +81,7 @@ object AppSystems {
         "com.quantumsoul.esde_android" to "Puts Android apps in ES-DE",
         "com.github.catfriend1.syncthingfork" to "Syncs your saves between devices",
         "com.raofflineproxy" to "RetroAchievements offline",
+        SpeakerEq.PACKAGE to "Better speaker sound (Retroid Pocket 5 / Flip 2)",
         "it.ottaviomiele.chd" to "Shrinks disc games (CHD)",
         "de.langerhans.odintools" to "Odin handheld settings",
         "com.moonbench.bifrost" to "Handheld tweaks",
@@ -78,6 +91,7 @@ object AppSystems {
         "com.med.sleepmanager" to "Sleep settings",
         "xyz.blacksheep.mjolnir" to "Handheld tool",
         "com.kei.pulse" to "Handheld performance tool",
+        "games.portallauncher.app" to "Native ports of console and PC games",
         "recompa" to "Native ports of classic games",
         "org.emunix.unipatcher" to "Applies game patches"
     )

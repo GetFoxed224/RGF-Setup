@@ -321,6 +321,58 @@ object Build72cRules {
         }
     }
 
+    /**
+     * 1.0.1 (owner, 1 Dec, Odin 3 Portal run 3: ARMSX2 3.0, Azahar 2127.1 and ARMSX3 1.7.4 were left alone only for being
+     * newer): "older", "newer" or "untested" for a version that isn't proven, by the same comparison as [versionLine].
+     */
+    fun versionKind(version: String, proven: List<String>): String {
+        val mine = versionNumbers(version)
+        val known = proven.mapNotNull { versionNumbers(it) }
+        return when {
+            mine == null || known.isEmpty() -> "untested"
+            known.all { compareVersionNumbers(mine, it) < 0 } -> "older"
+            known.all { compareVersionNumbers(mine, it) > 0 } -> "newer"
+            else -> "untested"
+        }
+    }
+
+    /**
+     * 1.0.1 (owner, 1 Dec): a version RGF Setup hasn't tested still gets its usual steps, because the setup screens rarely
+     * change between versions. Each step finds its button by its text before tapping, so a changed screen stops it instead
+     * of a wrong tap, and destructive buttons are never pressed. Blind scripts (key presses without reading the screen)
+     * still wait for a tested version, because they can't notice a changed screen.
+     */
+    fun tryUntested(blind: Boolean): Boolean = !blind
+
+    /** 1.0.1 (Odin 3 Portal, ARMSX2 3.0): ARMSX2 3.0 and later sign in on their own RetroAchievements page, not by file. */
+    fun armsx2SignsInInApp(version: String): Boolean = (versionNumbers(version)?.firstOrNull() ?: 0) >= 3
+
+    /** The log line when an untested version's steps are tried. */
+    fun tryingLine(app: String, version: String, proven: List<String>): String {
+        val v = version.ifEmpty { "unknown" }
+        return when (versionKind(version, proven)) {
+            "newer" -> "$app $v is newer than RGF Setup has tested (${proven.joinToString()}): trying its usual steps"
+            "older" -> "$app $v is older than RGF Setup has tested (${proven.joinToString()}): trying its usual steps"
+            else -> "$app $v isn't a version RGF Setup has tested (${proven.joinToString()}): trying its usual steps"
+        }
+    }
+
+    /**
+     * 1.0.1 (owner, 1 Dec): what to do when an untested version's steps stop. Older: update the app to its newest version
+     * and run Set Up again, unless the app can't be updated ([canUpdate] false: an app the system protects, such as
+     * GammaOS's own builds), then by hand. Newer or untested: by hand.
+     */
+    fun untestedStopHint(app: String, version: String, proven: List<String>, canUpdate: Boolean = true): String {
+        val v = version.ifEmpty { "unknown" }
+        return when {
+            versionKind(version, proven) == "older" && canUpdate ->
+                "$app $v is older than RGF Setup has tested: update $app to its newest version, then run Set Up again"
+            versionKind(version, proven) == "older" ->
+                "$app $v is older than RGF Setup has tested and comes with this system, so do the rest of its steps by hand"
+            else -> "RGF Setup hasn't tested $app $v yet, so do the rest of its steps by hand"
+        }
+    }
+
     /** 72q (RG557 72o): RPCSX's own GitHub download failed twice: what to do (info, To do by hand; never red). */
     const val RPCSX_DOWNLOAD_LATER = "RPCSX: its own download from GitHub is waiting for GitHub's hourly limit (shared by everything on " +
         "your Wi-Fi): open RPCSX later, while online, and it finishes by itself, then run Set Up again for its firmware"
@@ -333,6 +385,44 @@ object Build72cRules {
 
     /** The app pages are read in English only (review H7): a handheld in another language gets files only, no screen steps. */
     fun englishSystem(language: String): Boolean = language.lowercase().let { it == "en" || it.isEmpty() }
+
+    /**
+     * 1.0.1 language support (plan F1): apps proven to set up on a handheld in another language (a real Set Up with the system
+     * language changed, LANGUAGE_SUPPORT_PLAN.md section 5 step 3). Only these get screen steps on a non-English handheld.
+     * Empty until that run: every other app keeps today's "to do by hand".
+     */
+    val LANGUAGE_PROVEN: Set<String> = setOf(
+        // 3 Dec 2026, test 74y, real Set Up with the system language changed (logs/lang-*): AYN Thor in Chinese (Simplified),
+        // Retroid Pocket 4 Pro in Japanese, Retroid Pocket Flip 2 in Portuguese (Brazil). All Android 13.
+        "org.azahar_emu.azahar",            // Thor, RP4 Pro, Flip 2
+        "org.dolphinemu.dolphinemu",        // Thor, RP4 Pro, Flip 2
+        "dev.eden.eden_emulator",           // Thor, RP4 Pro, Flip 2
+        "com.github.stenzek.duckstation",   // Thor, Flip 2
+        "com.armsx2",                       // Thor (setup), Flip 2
+        "com.magneticchen.daijishou",       // RP4 Pro, Flip 2
+        "org.vita3k.emulator",              // Thor
+        "com.nanodata.armsx",               // RP4 Pro (ARMSX1); also RP4 Pro in Italian
+        // 3 Dec 2026, test 75b: Flip 2 in Spanish, RP4 Pro in Italian (logs/lang-flip2-es, lang-rp4pro-it).
+        "me.magnum.melonds",                // Flip 2 (es), RP4 Pro (it): picker and Allow box passed after the 74z fix
+        // 3 Dec 2026, test 75c, RP4 Pro in Spanish, fresh installs (logs/rp4pro-final): games folder picked and read back.
+        "info.cemu.cemu",                   // picked Roms/wiiu, controls and settings.xml read back
+        "com.flycast.emulator",             // picked Roms/dreamcast, renderer Vulkan read back
+    ) // Not yet: Citra MMJ (games folder not checked), PPSSPP (it saves its language on its first start: an English first start
+      // could leave it English for good; plan F3), X1 Box (already set up).
+
+    /** The pre-start warning on a non-English handheld (plan F12: one text). */
+    fun notEnglishWarning(perAppSupported: Boolean, provenNames: List<String>): String =
+        if (perAppSupported && provenNames.isNotEmpty())
+            "The system language isn't English. RGF Setup shows ${provenNames.joinToString()} in English while it sets them up, then puts " +
+                "them back. For the other apps it installs them and writes their settings files, but their on-screen steps go under " +
+                "To do by hand. To have it all done, set the language to English (Settings > System > Languages) before Start."
+        else "The system language isn't English. RGF Setup reads app screens in English only, so it will install the apps and write " +
+            "their settings files, but every on-screen step goes under To do by hand. To have it all done, set the language " +
+            "to English (Settings > System > Languages) before Start."
+
+    /** Plan F1: on a non-English handheld an app's screens are read only on Android 13+, for a proven app, once it reads back English. */
+    fun screensInThisLanguage(systemEnglish: Boolean, perAppSupported: Boolean, proven: Boolean, switchedOrNotNeeded: Boolean): Boolean =
+        systemEnglish || (perAppSupported && proven && switchedOrNotNeeded)
 
     const val NOT_ENGLISH_TODO = "This handheld's language isn't English. RGF Setup installed the apps and wrote their settings files, " +
         "but it reads app screens in English only, so every app's on-screen steps are listed here to do by hand. " +
@@ -473,7 +563,8 @@ object Build72cRules {
         ".rgf-done-" + doneKey.removeSuffix(pkg).lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "setup" }
 
     /** Apps whose proof is read inside the app (no data RGF can read): their marker is never trusted; the script re-reads it. */
-    private val REPROVE_IN_APP = setOf("com.k2.consolelauncher")
+    // test 74q: the speaker EQ too (a reboot can undo it; its script reads everything first and changes only what is not set).
+    private val REPROVE_IN_APP = setOf("com.k2.consolelauncher", SpeakerEq.PACKAGE)
     fun trustsMarker(pkg: String): Boolean = pkg !in REPROVE_IN_APP
 
     /**
@@ -608,11 +699,65 @@ object Build72cRules {
 
     private val SWITCH_EXT = setOf("nsp", "xci", "nsz", "xcz", "nca", "nro")
 
-    /** Switch game files under [dir] (any depth, dot-files and dot-folders skipped); 0 when [dir] is null. */
-    fun switchGameCount(dir: java.io.File?): Int {
-        if (dir == null || !dir.isDirectory) return 0
+    /** test 74o (E2; Flip 2, 2 Dec: an update-only .nsp counted as "1 Switch game file"): what a Switch file is. */
+    enum class SwitchKind { GAME, UPDATE, DLC }
+
+    private val SWITCH_ID = Regex("(?i)(?<![0-9a-f])(01[0-9a-f]{14})(?![0-9a-f])")
+    private val SWITCH_TIK = Regex("(?i)(01[0-9a-f]{14})[0-9a-f]{16}\\.tik")
+
+    /** A title ID's kind: ends 000 = the base game, 800 = an update, anything else = DLC. */
+    fun switchKindOfId(titleId: String): SwitchKind = when {
+        titleId.endsWith("000") -> SwitchKind.GAME
+        titleId.endsWith("800") -> SwitchKind.UPDATE
+        else -> SwitchKind.DLC
+    }
+
+    /**
+     * test 74o (E2): a Switch file's kind from its [name], else from its first bytes ([head], may be null).
+     * 1. a 16-digit title ID in the name ("[010013C00E930800]"); 2. an "[UPD]"/"[DLC]" tag; 3. .xci/.xcz = a game;
+     * 4. an .nsp/.nsz file table (PFS0) naming a ticket "<title id><16 more>.tik"; else a game, as before (no new false notes).
+     */
+    fun switchKind(name: String, head: ByteArray? = null): SwitchKind {
+        SWITCH_ID.find(name)?.let { return switchKindOfId(it.groupValues[1]) }
+        if (Regex("(?i)[\\[(](upd|update)[\\])]").containsMatchIn(name)) return SwitchKind.UPDATE
+        if (Regex("(?i)[\\[(]dlc[\\])]").containsMatchIn(name)) return SwitchKind.DLC
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext == "xci" || ext == "xcz") return SwitchKind.GAME
+        if (head != null && head.size > 16 && String(head, 0, 4, Charsets.ISO_8859_1) == "PFS0")
+            SWITCH_TIK.find(String(head, Charsets.ISO_8859_1))?.let { return switchKindOfId(it.groupValues[1]) }
+        return SwitchKind.GAME
+    }
+
+    /** The first [max] bytes of [file] (null when unreadable). */
+    private fun headOf(file: java.io.File, max: Int = 65_536): ByteArray? = try {
+        file.inputStream().use { s -> val b = ByteArray(max); var n = 0
+            while (n < max) { val r = s.read(b, n, max - n); if (r <= 0) break; n += r }
+            b.copyOf(n) }
+    } catch (_: Exception) { null }
+
+    /** Every Switch file under [dir] (any depth, dot-files and dot-folders skipped) with its kind; empty when [dir] is null. */
+    fun switchFiles(dir: java.io.File?): List<Pair<java.io.File, SwitchKind>> {
+        if (dir == null || !dir.isDirectory) return emptyList()
         return dir.walkTopDown().onEnter { it == dir || !RomFolders.hidden(it.name) }
-            .count { it.isFile && !RomFolders.hidden(it.name) && it.extension.lowercase() in SWITCH_EXT }
+            .filter { it.isFile && !RomFolders.hidden(it.name) && it.extension.lowercase() in SWITCH_EXT }
+            .map { f -> f to (if (SWITCH_ID.containsMatchIn(f.name)) switchKind(f.name) else switchKind(f.name, headOf(f))) }.toList()
+    }
+
+    /** Switch base-game files under [dir] (updates and DLC are not games: Eden lists nothing for them alone); 0 when [dir] is null. */
+    fun switchGameCount(dir: java.io.File?): Int = switchFiles(dir).count { it.second == SwitchKind.GAME }
+
+    /** test 74o (E2): Eden's plain line for a folder that holds only updates/DLC ([addOns], not empty). */
+    fun edenAddOnsOnly(where: String, addOns: List<Pair<String, SwitchKind>>): String {
+        val kinds = addOns.map { it.second }.toSet()
+        val what = when {
+            addOns.size == 1 && SwitchKind.UPDATE in kinds -> "only an update file"
+            addOns.size == 1 -> "only a DLC file"
+            kinds == setOf(SwitchKind.UPDATE) -> "only update files"
+            kinds == setOf(SwitchKind.DLC) -> "only DLC files"
+            else -> "only update/DLC files"
+        }
+        val names = addOns.take(2).joinToString(", ") { it.first.substringBeforeLast('.') } + if (addOns.size > 2) " and ${addOns.size - 2} more" else ""
+        return "Eden: $what in $where ($names); add the base game there too and Eden will list it"
     }
 
     // ---- Route #2 iiSU artwork link (F1) ----
@@ -714,7 +859,8 @@ object Build72cRules {
 
     private val APP_WORDS = mapOf(
         "org.mupen64plusae.v3.fzurita.pro" to "Mupen64Plus FZ Pro", "org.devmiyax.yabasanshioro2.pro" to "YabaSanshiro 2 Pro",
-        "io.recompiled.redream" to "Redream", "org.ppsspp.ppssppgold" to "PPSSPP Gold", "org.dolphinemu.handheld" to "Dolphin for Handheld")
+        "io.recompiled.redream" to "Redream", "org.ppsspp.ppssppgold" to "PPSSPP Gold", "org.dolphinemu.handheld" to "Dolphin for Handheld",
+        "com.radikal.gamelauncher" to "Beacon Game Launcher")
 
     /** The app's name in a log line (never the package's last word, "pro"). */
     fun appWord(pkg: String): String = APP_WORDS[pkg] ?: pkg.substringAfterLast('.')
@@ -811,6 +957,39 @@ object Build72cRules {
         return focus.contains(pkg) || (orPicker && focus.contains("documentsui"))
     }
 
+    /**
+     * 1.0.1 (Odin 3 Portal run 2, owner 1 Dec): what has the main screen's focus, for the log: its package, "nothing" (no focused
+     * window, e.g. mid-switch), or "?" if the dump has no focus line.
+     */
+    fun focusedPkg(dump: String): String {
+        var display = ""; var first = ""; var main = ""
+        for (line in liveWindowDump(dump).lineSequence()) {
+            val t = line.trim()
+            if (t.startsWith("Display: mDisplayId=")) display = t.removePrefix("Display: mDisplayId=").takeWhile { it.isDigit() }
+            else if (t.startsWith("mCurrentFocus")) {
+                if (first.isEmpty()) first = t
+                if (display == "0" && main.isEmpty()) main = t
+            }
+        }
+        val focus = main.ifEmpty { first }.ifEmpty { return "?" }
+        if (focus.endsWith("=null")) return "nothing"
+        // "mCurrentFocus=Window{ca0c9a4 u0 org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity}" or "Window{14ec9da u0 com.odin.gameassistant}"
+        return focus.substringAfter(" u0 ", focus).substringBefore('/').substringBefore('}').trim().ifEmpty { "?" }
+    }
+
+    /**
+     * 1.0.1 (Odin 3 Portal run 2): PPSSPP's set-up stopped twice "no longer in front" while PPSSPP was open; the Odin puts its own
+     * game assistant windows over a game for a moment. Before giving up, look again for up to [tries] x [gapMs] (3 s): true as soon
+     * as [check] says the app is in front. Nothing is pressed while waiting, so a press can still only reach the right app.
+     */
+    fun stillFront(check: () -> Boolean, sleep: (Long) -> Unit, tries: Int = 7, gapMs: Long = 500): Boolean {
+        repeat(tries) { i ->
+            if (check()) return true
+            if (i < tries - 1) sleep(gapMs)
+        }
+        return false
+    }
+
     /** 72s (Thor 72r 1): the picker is gone only when documentsui shows nothing at all (never from an empty path bar). */
     fun pickerGone(pickerItems: Int): Boolean = pickerItems == 0
 
@@ -874,6 +1053,36 @@ object Build72cRules {
     fun ownAnrText(text: String): Boolean = Regex("(?i)^\\s*RGF Setup isn.t responding").containsMatchIn(text.trim())
 
     fun strayPath(path: String, wanted: List<Regex>): Boolean = path.startsWith("/tree/") && wanted.none { it.containsMatchIn(path) }
+
+    /**
+     * test 74o (D1; Flip 2, 2 Dec: Daijishō 1.5.0 ran out of memory after SYNC on a platform listing "/tree/9C33-6BBD:Roms/gba",
+     * a card that wasn't in the handheld; Android had put its old library back at install): the [listed] sync paths
+     * ("/tree/<storage id>:<path>") Daijishō holds no folder permission for. [grants] are PostChecks.treeGrantsOf strings
+     * ("9C33-6BBD:Roms/gba"); a path is open when a grant is that folder or a folder above it.
+     */
+    fun deadPaths(listed: List<String>, grants: List<String>): List<String> = listed.map { it.trim() }.filter { it.startsWith("/tree/") }.filter { row ->
+        val id = row.removePrefix("/tree/").trimEnd('/')
+        grants.map { it.trimEnd('/') }.none { g -> g == id || id.startsWith(if (g.endsWith(":")) g else "$g/") }
+    }.distinct()
+
+    /** test 74o (D1): the stop reason (SYNC is never pressed with such a path listed). It says what to do, so no "set it by hand". */
+    fun daijishoDeadLine(short: String, dead: List<String>): String =
+        "$short lists ${if (dead.size == 1) "a folder" else "folders"} Daijishō can't open (${dead.take(2).joinToString(", ")}${if (dead.size > 2) " and ${dead.size - 2} more" else ""}): " +
+            "its library is from another card or an older install, and pressing Sync would close Daijishō. " +
+            "Clear Daijishō's data in Android Settings > Apps > Daijishō > Storage, then run Set Up again"
+
+    /** Test 74v: shell command clearing REVIEW_REQUIRED on every permission of the (quoted) package [qPkg] that has it. */
+    fun clearReviewCommand(qPkg: String): String =
+        "for p in \$(dumpsys package $qPkg | grep REVIEW_REQUIRED | grep -oE '[a-z.]+permission\\.[A-Z_]+' | sort -u); " +
+            "do pm clear-permission-flags $qPkg \$p review-required; done; true"
+
+    /** Test 74r (D2a): the line when Daijishō's restored data was cleared and its setup starts again. */
+    fun daijishoClearedLine(dead: List<String>): String =
+        "Daijishō: its library came back from an older install and lists folders it can't open (${dead.take(2).joinToString(", ")}" +
+            "${if (dead.size > 2) " and ${dead.size - 2} more" else ""}), so its app data was cleared (Daijishō keeps no game saves) and it is set up again from the start"
+
+    /** test 74o: a stop reason that already tells the user what to do. */
+    fun saysWhatToDo(reason: String): Boolean = reason.contains("then run Set Up again")
 
     /** 72r (RP6-72q 1): the path bar is exactly <storage> > [path] (the picker opened inside the wanted folder). */
     fun alreadyIn(bar: List<String>, path: List<String>): Boolean = path.isNotEmpty() && bar.size == path.size + 1 && pathBarIs(bar, path)
@@ -985,7 +1194,8 @@ object Build72cRules {
     }
 
     /** ARMSX3's in-app browser path line: "/storage" itself (where ".." from a card lands), "/storage/...", "/sdcard..." (P5). */
-    fun armsxBrowserPath(text: String): Boolean = Regex("^/(storage|sdcard)(/\\S*)?$").matches(text.trim())
+    // 75t (AYANEO Pocket Air Mini, ARMSX3 1.7.6): folder names with spaces ("/storage/F929-FA97/Emulator APKs") are paths too.
+    fun armsxBrowserPath(text: String): Boolean = Regex("^/(storage|sdcard)(/.*)?$").matches(text.trim())
 
     /** The by-hand Lite-mode line is shown unless the pad route set Redream up, or Redream already had its games folder. */
     fun redreamNeedsByHandLine(status: String?, note: String?): Boolean =

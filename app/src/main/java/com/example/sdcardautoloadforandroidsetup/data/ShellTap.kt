@@ -182,6 +182,8 @@ object ShellTap {
                 val cl = Client(s, reader, s.getOutputStream().bufferedWriter())
                 cl.hasScreen = screen
                 if (screen && cl.call("ping") != true) { cl.close(); return "it couldn't read the screen" }
+                // 1.0.1 language support: the folder picker's words in this handheld's language, for the helper's own matching.
+                if (SystemWords.map.isNotEmpty() || SystemWords.title != null) cl.call("words", SystemWords.toJson())
                 // Its extra connections, for commands. Fewer (or none) only means the paired connection is used.
                 val old = current
                 shells.clear()
@@ -239,6 +241,28 @@ object ShellTap {
     internal fun onMain(w: AccessibilityWindowInfo): Boolean =
         android.os.Build.VERSION.SDK_INT < 30 || w.displayId == android.view.Display.DEFAULT_DISPLAY
 
+    /**
+     * Test 75e (RP3+ RP3PLUS_PICKER_FIX.md fix 2): a tap marked as a finger touch on the touchscreen, injected through this
+     * process's UiAutomation (Android 11's `input tap` leaves the tool type unset and the picker's rows drop it).
+     */
+    internal fun fingerTap(x: Float, y: Float): Boolean {
+        val ui = automation ?: return false
+        return try {
+            val down = android.os.SystemClock.uptimeMillis()
+            fun ev(action: Int, time: Long): android.view.MotionEvent {
+                val pp = arrayOf(android.view.MotionEvent.PointerProperties().apply { id = 0; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER })
+                val pc = arrayOf(android.view.MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f })
+                return android.view.MotionEvent.obtain(down, time, action, 1, pp, pc, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+            }
+            val d = ev(android.view.MotionEvent.ACTION_DOWN, down)
+            val ok1 = ui.injectInputEvent(d, true); d.recycle()
+            Thread.sleep(60)
+            val u = ev(android.view.MotionEvent.ACTION_UP, android.os.SystemClock.uptimeMillis())
+            val ok2 = ui.injectInputEvent(u, true); u.recycle()
+            ok1 && ok2
+        } catch (_: Exception) { false }
+    }
+
     /** Runs a command here (this process already has ADB-level rights). */
     internal fun exec(command: String): ShizukuShell.Result {
         val p = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
@@ -275,6 +299,7 @@ object ShellTap {
         val t = TapHelper
         return when (m) {
             "ping" -> (1..10).any { if (it > 1) Thread.sleep(300); t.screen().isNotEmpty() }
+            "words" -> { SystemWords.fromJson(a.getString(0)); true }
             "screen" -> JSONArray().also { out ->
                 t.screen(s(0)).forEach { x ->
                     out.put(JSONObject().put("t", x.text).put("i", x.viewId).put("c", x.clickable).put("p", x.pkg).put("e", x.enabled).put("s", x.cls)
@@ -286,6 +311,9 @@ object ShellTap {
             "pressLast" -> t.pressLast(a.getString(0), s(1))
             "pressId" -> t.pressId(a.getString(0), s(1))
             "clickRow" -> t.clickRow(a.getString(0), a.getString(1), s(2))
+            "focusedText" -> t.focusedText(a.getString(0), s(1)) // test 75d
+            "focusedNode" -> t.focusedNode(s(0))?.let { (b, id) -> JSONArray(listOf(b.left, b.top, b.right, b.bottom, id)) } // 76q RG Home
+            "fingerTap" -> fingerTap(a.getDouble(0).toFloat(), a.getDouble(1).toFloat()) // test 75e
             "pressTab" -> t.pressTab(a.getString(0), s(1))
             "pressRoot" -> t.pressRoot(a.getString(0), a.getString(1))
             "setSwitch" -> t.setSwitch(a.getString(0), a.getBoolean(1), s(2))

@@ -78,7 +78,11 @@ object BiosFolders {
 
     /** The folder holding the first file [match] accepts, searched like [candidates]; else [dir]. */
     fun folderHolding(sdRoot: File, match: (File) -> Boolean): File? =
-        candidates(sdRoot).firstOrNull(match)?.parentFile ?: dir(sdRoot)
+        shallowestFirst(candidates(sdRoot)).firstOrNull(match)?.parentFile ?: dir(sdRoot)
+
+    /** Test 74w (RP4 Pro): a match in a BIOS folder itself wins over one in a subfolder (bios/ before bios/neocd/). */
+    fun shallowestFirst(files: List<File>): List<File> = files.withIndex()
+        .sortedWith(compareBy({ it.value.absolutePath.count { c -> c == '/' } }, { it.index })).map { it.value }
 
     /** 72v (REVIEW_FABLE_29NOV_FLIP2 Fix B): true only if a file [match] accepts exists (no [dir] fallback, unlike [folderHolding]). */
     fun holds(sdRoot: File, match: (File) -> Boolean): Boolean = candidates(sdRoot).any(match)
@@ -86,6 +90,11 @@ object BiosFolders {
     /** A PS2 BIOS image: a 4 MB .bin/.rom (SCPH-…). */
     fun isPs2Bios(f: File): Boolean = f.length() == 4L * 1024 * 1024 && f.extension.lowercase() in setOf("bin", "rom")
 
-    /** A PS1 BIOS image: a 512 KB .bin (SCPH-…, PSXONPSP660…). */
-    fun isPs1Bios(f: File): Boolean = f.length() == 512L * 1024 && f.extension.lowercase() == "bin"
+    /**
+     * A PS1 BIOS image: a 512 KB .bin named like one (SCPH-…, PSXONPSP660…, DTL-H…, ps1/psx…, OpenBIOS).
+     * Test 74w (RP4 Pro, 3 Dec): size alone also matched the Neo Geo CD BIOS in bios/neocd/, so ARMSX1 was given that folder
+     * and said "No recognized PS1 BIOS files were found".
+     */
+    fun isPs1Bios(f: File): Boolean = f.length() == 512L * 1024 && f.extension.lowercase() == "bin" && PS1_NAME.containsMatchIn(f.name)
+    private val PS1_NAME = Regex("(?i)scph|psx|ps1|dtl-?h|openbios")
 }

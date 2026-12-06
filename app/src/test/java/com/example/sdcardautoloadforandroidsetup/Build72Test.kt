@@ -83,7 +83,7 @@ class Build72Test {
 
     @Test fun vulkanStepsAreInAllFourControlsScripts() {
         val src = source("data/TapScripts.kt")
-        assertTrue(src.contains("addGames(pad, \"psx\", \"PlayStation\", \"DuckStation\") + vulkanSteps(\"DuckStation\")"))
+        assertTrue(Regex("""addGames\(pad, "psx", "PlayStation", "DuckStation"\) \+[^\n]*\n[^\n]*fabAdd[^\n]*\n\s*vulkanSteps\("DuckStation"\)""").containsMatchIn(src))
         assertEquals(3, Regex("netherGames\\(pad, \"NetherSX2[^\"]*\"\\) \\+ vulkanSteps\\(").findAll(src).count())
     }
 
@@ -175,7 +175,7 @@ class Build72Test {
         val byHand = m.apps.filter { it.byHand }.map { it.packageName }.toSet()
         for (p in listOf("org.devmiyax.yabasanshioro2.pro", "org.mupen64plusae.v3.fzurita.pro", "emu.x360mobile.com", // Play! left out: automatic since build 72c P9 (Build72cTest)
            
-            "org.scummvm.scummvm", "io.github.gopher64.gopher64", "io.wip.pico8", "app.gamenative", "gamehub.lite", // Swiff, RPCSX firmware: automatic since 72g
+            "org.scummvm.scummvm", "io.github.gopher64.gopher64", /* PICO-8: set up since 1.0.1 */ "app.gamenative", "gamehub.lite", // Swiff, RPCSX firmware: automatic since 72g
             "org.force9.starboard", "com.nendo.argosy")) // Console Launcher, Pegasus: automatic since 72c routes #1, #3
             assertTrue("$p is by hand", p in byHand)
         for (a in m.apps.filter { it.byHand }) {

@@ -32,14 +32,14 @@ Install: download the APK on your handheld, open it, and allow "Install unknown 
 - Save your settings to the SD card and restore them on another handheld.
 - It never deletes your games, BIOS, firmware or saves, and never buys anything for you. Store and Steam sign-ins are left to you.
 
-Tested on the Retroid Pocket 6, Retroid Pocket Flip 2, Retroid Pocket Mini V2, Retroid Pocket Duo, AYN Thor, Anbernic RG557 and Konkr Pocket Block.
+Tested end to end on the Retroid Pocket 6, Flip 2, 5, 4 Pro, 3+, G2, Classic, Duo (and Duo Lite), Nova and Mini V2; AYN Thor, Odin 3 and Odin 3 Portal; Anbernic RG557, RG 55G1 and RG 405V (and 406V); AYANEO Pocket Air Mini; and Konkr Pocket Block.
 
 | Apps | Log and past runs | Storage question |
 |---|---|---|
 | ![Apps](docs/screenshots/02-apps-tick-several.png) | ![Log](docs/screenshots/03-log-and-past-runs.png) | ![Storage](docs/screenshots/05-storage-question.png) |
 
 ## Coming soon
-- **1.0.2:** Syncthing save sync, Share my setup, and GammaOS support on selected handhelds.
+- **Coming next:** Syncthing save sync, Retroid Pocket 2 and 2S support, GammaOS on the Retroid Pocket Duo, and RGF Setup's own screens in your language.
 - Later: tested settings for individual games.
 
 ## Built with AI

@@ -17,8 +17,13 @@ object FirmwareFinder {
         "switch_firmware" to ::isSwitchFirmware,
         "PS3UPDAT.PUP" to { f -> f.isFile && f.name.equals("PS3UPDAT.PUP", true) },
         "PSVUPDAT.PUP" to { f -> f.isFile && f.name.equals("PSVUPDAT.PUP", true) },
-        "PSP2UPDAT.PUP" to { f -> f.isFile && f.name.equals("PSP2UPDAT.PUP", true) }
+        "PSP2UPDAT.PUP" to { f -> f.isFile && f.name.equals("PSP2UPDAT.PUP", true) },
+        // 1.0.1 (owner, 1 Dec): the user's own PICO-8 Raspberry Pi zip (pico-8_0.2.7a6_raspi.zip), picked in the PICO-8 app.
+        PICO8_ZIP to { f -> f.isFile && Regex("(?i)^pico-?8_.*_raspi\\.zip$").matches(f.name) }
     )
+
+    /** The PICO-8 Raspberry Pi zip's key. */
+    const val PICO8_ZIP = "pico-8_raspi.zip"
 
     private val VERSION = Regex("""(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{1,2})(?!\d)""")
 
@@ -47,13 +52,37 @@ object FirmwareFinder {
         }
     }
 
+    /**
+     * RG DS check (1 Dec): the card held an old 19.0.1 prod.keys (master keys up to 0x12) beside a newer one (up to 0x15), and
+     * RGF took the first found, so Eden couldn't list games needing key generation 0x15. Keys are now ranked: the highest
+     * master_key_XX first, then the newest version in the file's path; title.keys: the biggest file first.
+     */
+    fun masterKeyLevel(text: String): Int =
+        Regex("""(?im)^\s*master_key_([0-9a-f]{2})\s*=\s*[0-9a-f]{32}""").findAll(text).maxOfOrNull { it.groupValues[1].toInt(16) } ?: -1
+
+    fun pathVersion(f: File): List<Int> = generateSequence(f) { it.parentFile }.mapNotNull { versionOf(it.name) }.firstOrNull() ?: listOf(-1, -1, -1)
+
+    fun bestKeysFirst(files: List<File>, level: (File) -> Int = { k -> try { masterKeyLevel(k.readText()) } catch (_: Exception) { -1 } }): List<File> {
+        val lv = files.associateWith(level)
+        return files.sortedWith(compareByDescending<File> { lv[it] ?: -1 }
+            .thenComparator { a, b -> val x = pathVersion(a); val y = pathVersion(b); (0..2).map { y[it].compareTo(x[it]) }.firstOrNull { it != 0 } ?: 0 })
+    }
+
+    private fun ranked(k: String, v: List<File>): List<File> = when (k) {
+        "switch_firmware" -> newestFirst(v)
+        "prod.keys" -> bestKeysFirst(v)
+        "title.keys" -> v.sortedByDescending { it.length() }
+        else -> v
+    }
+
     /** Which keys and firmware each emulator uses (package -> keys of [LABELS]). */
     val NEEDS: Map<String, List<String>> = mapOf(
         "dev.eden.eden_emulator" to listOf("prod.keys", "title.keys", "switch_firmware"),
         "org.citron.citron_emu" to listOf("prod.keys", "title.keys", "switch_firmware"),
         "org.vita3k.emulator" to listOf("PSVUPDAT.PUP", "PSP2UPDAT.PUP"),
         "aenu.aps3e" to listOf("PS3UPDAT.PUP"), "net.rpcsx" to listOf("PS3UPDAT.PUP"), // 72c: RPCSX firmware route
-        "com.armsx3" to listOf("PS3UPDAT.PUP")
+        "com.armsx3" to listOf("PS3UPDAT.PUP"),
+        "io.wip.pico8" to listOf(PICO8_ZIP)
     )
 
     /**
@@ -66,6 +95,7 @@ object FirmwareFinder {
         !f.exists() -> "that file can't be read"
         key == "switch_firmware" -> if (f.isDirectory || f.extension.equals("zip", true) && zipHasNca(f)) null else "that isn't a Switch firmware zip"
         key.endsWith(".keys") -> if (f.extension.equals("keys", true)) null else "that isn't a .keys file"
+        key == PICO8_ZIP -> if (f.extension.equals("zip", true)) null else "that isn't the PICO-8 Raspberry Pi zip"
         !f.extension.equals("pup", true) -> "that isn't a .PUP file"
         else -> null
     }
@@ -74,7 +104,7 @@ object FirmwareFinder {
     @Volatile var internalRoots: List<File> = listOf(File("/storage/emulated/0"))
 
     /** Keys whose file an emulator picks inside its own picker, from the card. */
-    val PICKED_ON_CARD = setOf("PS3UPDAT.PUP", "PSVUPDAT.PUP", "PSP2UPDAT.PUP")
+    val PICKED_ON_CARD = setOf("PS3UPDAT.PUP", "PSVUPDAT.PUP", "PSP2UPDAT.PUP", PICO8_ZIP)
 
     /** Why the last [toCard] made no copy, when it was the card's free space (else null). */
     @Volatile var lastProblem: String? = null
@@ -141,7 +171,8 @@ object FirmwareFinder {
         "switch_firmware" to "Switch firmware (zip or folder)",
         "PS3UPDAT.PUP" to "PS3 firmware (PS3UPDAT.PUP)",
         "PSVUPDAT.PUP" to "Vita firmware (PSVUPDAT.PUP)",
-        "PSP2UPDAT.PUP" to "Vita fonts (PSP2UPDAT.PUP)"
+        "PSP2UPDAT.PUP" to "Vita fonts (PSP2UPDAT.PUP)",
+        PICO8_ZIP to "PICO-8 (pico-8_..._raspi.zip)"
     )
 
     /** [overrides]: files the user chose in the app (key -> path); they win over what the scan finds. */
@@ -160,7 +191,7 @@ object FirmwareFinder {
             if (r.absolutePath.trimEnd('/') == sdRoot.absolutePath.trimEnd('/')) continue
             for ((k, v) in allIn(r, 3)) out.getOrPut(k) { mutableListOf() }.addAll(v.filter { it !in out[k].orEmpty() })
         }
-        return out.mapValues { (k, v) -> if (k == "switch_firmware") newestFirst(v) else v }
+        return out.mapValues { (k, v) -> ranked(k, v) }
     }
 
     /** Build 71 (M16): the keys and firmware inside one confirmed folder (two levels deep), the first of each kind. */
@@ -188,7 +219,7 @@ object FirmwareFinder {
             }
         }
         walk(sdRoot, 0)
-        return found.mapValues { (k, v) -> if (k == "switch_firmware") newestFirst(v) else v }
+        return found.mapValues { (k, v) -> ranked(k, v) }
     }
 
     // Braces escaped: Android's regex engine (ICU) rejects a bare "}".

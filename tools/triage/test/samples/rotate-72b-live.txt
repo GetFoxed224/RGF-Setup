@@ -1,0 +1,483 @@
+RGF Setup test 72b live log, 2026-11-28 10:22
+10:22:10 Wi-Fi: on 2.4 GHz, signal -70 dBm
+10:22:21 === SET UP FROM SCRATCH on SD Card ((card)) as Anbernic_RG_Rotate ===
+10:22:31 storage /storage/emulated/0: games /storage/emulated/0/ROMs (1 games) | bios none | Download yes
+10:22:31 storage /storage/(card): games /storage/(card)/ROMs (4060 games) | bios /storage/(card)/ROMs/bios | Download yes
+10:22:31 folders used: games /storage/(card)/ROMs | BIOS /storage/(card)/ROMs/bios | keys and firmware found where they are
+10:22:31 input "retrogame_joypad": gamepad true, face 4, shoulders 2, start/select 2, d-pad true, axes XYZRZ, external true <- the pad
+10:22:31 model RG Rotate: D-pad only true (table true, answer none)
+10:22:31 Tap helper: try 2 (Shizuku or Wireless debugging isn't connected)
+10:22:34 Tap helper: try 3 (Shizuku or Wireless debugging isn't connected)
+10:22:37 ERROR Tap helper: couldn't start through the paired connection (Shizuku or Wireless debugging isn't connected). Steps inside the emulators will be skipped unless it's turned on in Accessibility
+10:22:37 ERROR Wireless debugging dropped during Set Up: waiting up to 10 minutes for it to come back
+10:22:37 ERROR Android turned Wireless debugging off: asked for it to be turned on again
+10:26:22 Wireless debugging is on again: connecting
+10:26:28 Wireless debugging is back: carrying on with Set Up
+10:26:30 Updated /AutoSetup/manifest.json to this app's newer version (old copy kept as manifest.old.json)
+10:26:30 All folders already in place
+10:26:44 BIOS looked for in: /storage/(card)/BIOS, /storage/(card)/ROMs/bios, /storage/(card)/Download, /storage/emulated/0/Download
+10:26:44 RetroArch: fetching its files in the background
+10:26:44 Google's scan of installed apps paused for the installs, as you chose (it's turned back on straight after; safety timer set: on again within 120 minutes at the latest)
+10:27:25 Installed aPS3e 2.43
+10:27:42 Installed ARMSX1 0.3.6 (ARMSX1-0.3.6.apk)
+10:28:17 Installed ARMSX2 2.9.7 (ARMSX2-2.9.7-a11-armv8.2-sdk30.apk)
+10:29:24 Installed ARMSX3 1.7.3 (ARMSX3-1.7.3-a11-armv8.2-sdk30.apk)
+10:30:16 Installed Azahar 2127.0.1 (azahar-android-vanilla-2127.0.1.apk)
+10:30:35 Installed Cemu (DS) 0.5.2
+10:30:54 Installed Citra (MMJ) 20251112 (Citra_MMJ_20251112.apk)
+10:31:30 Installed Dolphin (dolphin-2609b.apk)
+10:33:32 Installed DuckStation (duckstation-android.apk)
+10:33:34 Installed Eden (Eden-Android-v0.2.1-standard.apk)
+10:35:01 Installed Flycast v2.7 (flycast-2.7.apk)
+10:35:44 Gopher64: needs Android 13 or newer (this handheld has Android 12), so it was skipped
+10:35:45 Installed Hakux v1.3.0 (hakuX-1.3.0.apk)
+10:35:59 Installed MelonDS 2.0.1
+10:36:01 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:36:01 Tip: Wi-Fi switched band. For setup, connect this handheld to one band only (for example your 5 GHz network's own name), so Wireless debugging stays on
+10:36:08 Installed NetherSX2 2.2n (NetherSX2-v2.2n-4248.apk)
+10:36:11 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:36:54   Downloading NetherSX2-Turnip (18/46): 100 of 105 MB (95 %)
+10:36:59 Installed NetherSX2-Turnip v0.7 (NetherSX2-v2.2n-4248-Turnip-v0.7.apk)
+10:37:22   Downloading NetherSX2-Turnip Classic 3668 (19/46): 100 of 103 MB (97 %)
+10:37:26 Installed NetherSX2-Turnip Classic 3668 v0.7 (NetherSX2-Classic-v2.2n-3668-Turnip-v0.7.apk)
+10:37:34 Installed PICO-8 1.6.6 (pico8-frontend.apk)
+10:37:39 Installed Play! (Play-release.apk)
+10:37:56 Installed PPSSPP (ppsspp.apk)
+10:37:56 PPSSPP Gold: its APK in Download/PaidAPKs couldn't be read here, so the installer is asked to decide
+10:37:57 ERROR PPSSPP Gold: your own APKs didn't install (Failure [INSTALL_FAILED_OLDER_SDK: Requires newer sdk version #32 (current version is #31)])
+10:39:16   Downloading RetroArch (25/46): 100 of 175 MB (57 %)
+10:39:48 Installed RetroArch (RetroArch_aarch64.apk)
+10:39:49 Installed RPCSX v20250425 (rpcsx-release.apk)
+10:41:01   Downloading ScummVM (27/46): 102 of 123 MB (82 %)
+10:41:18 Installed ScummVM (scummvm-2026.3.0-android-arm64-v8a.apk)
+10:41:18 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:41:19 Installed Starboard v0.60.0 (Starboard-v0.60.0.apk)
+10:41:39   Downloading Swiff (29/46): 114 of 146 MB (78 %)
+10:41:52 Installed Swiff v1.4.1 (swiff-release-1-4-1-arm64.apk)
+10:41:53 Installed Vita3K 4454 (vita3k-4454-6f8e4e23-android.apk)
+10:42:01 Installed WatermelonDS 0.8.0 (WatermelonDS-0.8.0.apk)
+10:42:02 Installed X1 Box 1.3.4 (X1BOX-1.3.4-35-release.apk)
+10:42:06 Installed Xendroid XenDroid-0b11201 (XenDroid_Release_0b11201.apk)
+10:42:17 Installed Argosy v3.1.1 (argosy-v3.1.1-arm64.apk)
+10:42:27   Downloading Cannoli (36/46): 100 of 285 MB (35 %)
+10:42:41   Downloading Cannoli (36/46): 214 of 285 MB (75 %)
+10:42:57 Installed Cannoli v1.9.1 (cannoli-1.9.1-5baa96b.apk)
+10:42:58 ERROR Cocoon FE: couldn't download or install (GitHub's hourly limit reached)
+10:43:16 Installed Console Launcher v2.0.0-beta.8.9 (ConsoleLauncher-v2.0.0-beta.8.9.apk)
+10:43:19 Installed Daijishō v1.5.0
+10:43:21 Installed ES-DE (paid: choose your own APK) 
+10:43:46   Downloading iiSU (41/46): 106 of 123 MB (86 %)
+10:43:50 Installed iiSU 0.0.7.5 (iiSU-Alpha-7.5.apk)
+10:43:55 Installed NeoStation v1.0.0-rc.2+3002 (neostation-android-arm64-v8a-1.0.0-rc.2+3002.apk)
+10:43:57 Installed Pegasus weekly_2024w38 (pegasus-fe_alpha16-82-gc3462e68_android64.apk)
+10:44:14 Installed RetroHrai v0.6.0 (RetroHrai-v0.6.0.apk)
+10:44:15 Installed Obtainium v1.7.5
+10:44:19 ES-DE Custom Systems: not an app; its files go into ES-DE's custom_systems folder once ES-DE is set up
+10:44:20 Saved your app list to the card (AutoSetup/obtainium/golden-card-obtainium.json)
+10:44:20 Google's scan of installed apps is back on (after the last install)
+10:44:30 Opened RetroArch once
+10:44:35 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:44:37 Opened Citra (MMJ) once
+10:44:43 Opened Azahar once
+10:44:49 Opened Flycast once
+10:44:55 Opened DuckStation once
+10:45:02 Opened ARMSX1 once
+10:45:07 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:45:08 Opened NetherSX2 once
+10:45:14 Opened NetherSX2-Turnip Classic 3668 once
+10:45:20 Opened NetherSX2-Turnip 4248 once
+10:45:27 Opened ARMSX2 once
+10:45:33 Opened Dolphin once
+10:45:39 Opened Eden once
+10:45:45 Opened Vita3K once
+10:45:52 Opened Cemu (DS) once
+10:45:58 Opened aPS3e once
+10:46:04 Opened ARMSX3 once
+10:46:05 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:46:11 Opened Hakux once
+10:46:17 Opened X1 Box once
+10:46:23 Opened Xendroid once
+10:46:24 RetroArch: using the card's BIOS folder /storage/(card)/ROMs/bios (nothing copied to the handheld)
+10:46:24 DuckStation: copied 4 BIOS file(s)
+10:46:25 ARMSX1: copied 4 BIOS file(s)
+10:46:25 NetherSX2: copied 1 BIOS file(s)
+10:46:25 NetherSX2-Turnip Classic 3668: copied 1 BIOS file(s)
+10:46:25 NetherSX2-Turnip 4248: copied 1 BIOS file(s)
+10:46:25 ARMSX2: copied 1 BIOS file(s)
+10:46:31 Eden: installed prod.keys
+10:46:31 Eden: installed title.keys
+10:46:35 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:46:48 Eden: installed firmware from Firmware.22.5.0.zip (238 files)
+10:46:48 Cemu: set up controls for retrogame_joypad (Wii U Pro Controller)
+10:46:48 Dolphin: no analog sticks on retrogame_joypad, so the D-pad also drives the main stick
+10:46:49 Dolphin: set up GameCube and Wii (Wii Remote + Nunchuk) controls for retrogame_joypad
+10:46:49 PPSSPP: D-pad-only handheld, the PSP analog stick also works on the D-pad (already set)
+10:46:50 RetroArch: no saved settings on the card yet
+10:46:50 PPSSPP: no saved settings on the card yet
+10:46:50 Citra (MMJ): no saved settings on the card yet
+10:46:50 Azahar: no saved settings on the card yet
+10:46:50 Flycast: no saved settings on the card yet
+10:46:50 DuckStation: no saved settings on the card yet
+10:46:50 ARMSX1: no saved settings on the card yet
+10:46:50 NetherSX2: no saved settings on the card yet
+10:46:50 NetherSX2-Turnip Classic 3668: no saved settings on the card yet
+10:46:50 NetherSX2-Turnip 4248: no saved settings on the card yet
+10:46:50 ARMSX2: no saved settings on the card yet
+10:46:50 Dolphin: no saved settings on the card yet
+10:46:50 Eden: no saved settings on the card yet
+10:46:50 Vita3K: no saved settings on the card yet
+10:46:50 Cemu (DS): no saved settings on the card yet
+10:46:50 aPS3e: no saved settings on the card yet
+10:46:50 ARMSX3: no saved settings on the card yet
+10:46:50 Hakux: no saved settings on the card yet
+10:46:50 X1 Box: no saved settings on the card yet
+10:46:50 Xendroid: no saved settings on the card yet
+10:46:50 ES-DE: no saved settings on the card yet
+10:46:50 NeoStation: no saved settings on the card yet
+10:46:50 iiSU: no saved settings on the card yet
+10:47:11 X1 Box: Xbox BIOS found (/storage/(card)/ROMs/bios/mcpx_1.0.bin, /storage/(card)/ROMs/bios/Complex_4627.bin)
+10:47:27   picked ABCD-0001:ROMs/Psx
+10:47:34 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:47:39 DuckStation: renderer Vulkan (read back)
+10:47:45 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:47:51 DuckStation controls: mapped to retrogame_joypad (games folder: (card):ROMs/Psx)
+10:48:03   picked ABCD-0001:ROMs/Ps2
+10:48:15 NetherSX2: renderer Vulkan (read back)
+10:48:28 NetherSX2 controls: mapped to retrogame_joypad (games folder: (card):Roms/Ps2)
+10:48:34 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:48:39   picked ABCD-0001:ROMs/Ps2
+10:48:49 NetherSX2-Turnip 4248: renderer Vulkan (already Vulkan, read back)
+10:49:01 NetherSX2-Turnip 4248 controls: mapped to retrogame_joypad (games folder: (card):ROMs/Ps2)
+10:49:13   picked ABCD-0001:ROMs/Ps2
+10:49:23 NetherSX2-Turnip Classic 3668: renderer Vulkan (already Vulkan, read back)
+10:49:35 NetherSX2-Turnip Classic 3668 controls: mapped to retrogame_joypad (games folder: (card):ROMs/Ps2)
+10:49:45   picked ABCD-0001:Azahar
+10:49:59   picked ABCD-0001:ROMs/3ds
+10:50:11 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:50:12 Azahar controls: mapped to retrogame_joypad (games folder: (card):ROMs/3ds)
+10:50:13 Vita3K: data folder (saves, firmware, games) moved to /storage/(card)/Vita3K
+10:50:13 Turnip: not an Adreno GPU (unknown), drivers left at default
+10:50:33 X1 Box: Xbox BIOS found (/storage/(card)/ROMs/bios/mcpx_1.0.bin, /storage/(card)/ROMs/bios/Complex_4627.bin)
+10:50:34 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:50:49 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:52:02 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:52:13 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:52:38 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+10:52:48 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+10:54:48 ERROR Cannoli setup: stopped ("^SETTINGS$" didn't appear), set it by hand
+10:54:48   on screen: (redacted for the sample)
+Without this, Cannoli cannot do anything. | Location | SanDisk SD card | /storage/(card)/Cannoli/ | CONTINUE | B | QUIT
+10:55:26 ERROR Vita3K firmware: stopped (Main Firmware still reads Missing (the pick failed: couldn't find "Install" under "Main Firmware")), set it by hand
+10:55:26   on screen: (redacted for the sample)
+10:56:37   picked ABCD-0001:ROMs/ps3
+10:56:50 aPS3e firmware: done (PS3 firmware installed; Games folder empty: add PS3 games to /storage/(card)/ROMs/ps3)
+10:57:14 ERROR ARMSX3 setup: stopped (couldn't find the folder "ROMs" in its firmware browser (in /storage/(card))), set it by hand
+10:57:14   on screen: (redacted for the sample)
+10:57:38   picked ABCD-0001:ROMs/bios
+10:58:16   picked ABCD-0001:ROMs/Ps2
+10:58:28 ARMSX2: its data is in its own storage on this handheld, not on the card
+10:58:33 ARMSX2 setup: done (PCSX2-Android.ini in its own folder (Internal); games folder: (card):ROMs/Ps2)
+10:58:58   picked ABCD-0001:ROMs/bios
+10:59:30   picked ABCD-0001:ROMs/Psx
+10:59:35 ARMSX1 setup: done (armsx2-settings.json in its own folder (Internal); games folder: (card):ROMs/Psx)
+11:00:17 ERROR ES-DE setup: stopped ("^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear), set it by hand
+11:00:17   on screen: (redacted for the sample)
+11:00:36   picked ABCD-0001:PSP
+11:00:44 PPSSPP setup: done (data folder on the card)
+11:00:53   picked ABCD-0001:ROMs/Gc
+11:01:11   picked ABCD-0001:ROMs/Wii
+11:01:20 Dolphin setup: done (games folder set)
+11:01:34   picked ABCD-0001:ROMs/switch
+11:01:36 Eden: Deep scan ticked in its Add game folder box (read back)
+11:01:54 Eden: deep_scan=true in config.ini (read back)
+11:01:58 ERROR Eden: its main screen still says "No files were found"
+11:01:59 Eden setup: done (Games folder empty: add Switch games to /storage/(card)/ROMs/switch; whether games start can't be checked)
+11:02:28   picked ABCD-0001:ROMs/Dreamcast
+11:02:38 Flycast setup: done (games folder set)
+11:02:50   picked ABCD-0001:ROMs/nds
+11:03:04   picked ABCD-0001:ROMs/bios
+11:03:16 MelonDS setup: done (games folder: (card):ROMs/nds)
+11:03:29   picked ABCD-0001:ROMs/nds
+11:03:44   picked ABCD-0001:ROMs/bios
+11:03:56 WatermelonDS setup: done (games folder: (card):ROMs/nds)
+11:04:13 ERROR Xendroid setup: stopped (couldn't find "\QROMs\E"), set it by hand
+11:04:13   on screen: (redacted for the sample)
+11:04:28   picked ABCD-0001:ROMs/xbox
+11:04:34 hakuX setup: done (Games folder empty: add Xbox games to /storage/(card)/ROMs/xbox)
+11:04:55 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:05:15 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:05:40 X1 Box: MCPX and flash BIOS set (it keeps its own copies)
+11:05:54 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:05:56   picked ABCD-0001:ROMs/xbox
+11:05:58 X1 Box: games folder set (xbox); its Game Library shows
+11:06:00 X1 Box setup: done (Games folder empty: add Xbox games to /storage/(card)/ROMs/xbox; MCPX and flash BIOS copied into X1 Box)
+11:06:19 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:06:35   picked ABCD-0001:ROMs
+11:06:42 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:07:08 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:07:25 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:07:36 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:08:02 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:08:04 NeoStation setup: done (games folder: (card):ROMs)
+11:08:14 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:08:36 ERROR RetroHrai setup: stopped (it stayed on its RetroHrai welcome page (pressing it didn't move it on)), set it by hand
+11:08:36   on screen: (redacted for the sample)
+11:08:36 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:08:45   picked ABCD-0001:ROMs/3ds
+11:08:48 Citra MMJ setup: done (no config-mmj.ini yet)
+11:08:56 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:09:09   picked ABCD-0001:ROMs/wiiu
+11:09:18 Cemu: <Entry> in settings.xml after Home (read back)
+11:09:19 Cemu setup: done (games folder and controls set)
+11:09:22 Got the newest app list: obtainium-emulation-pack-v8.0.1.json
+11:09:22 Obtainium: downloaded the Emulation Pack's newest release file (69 apps) to Download/obtainium-emulation-pack-v8.0.1.json
+11:09:49 Obtainium import: done (can't be checked)
+11:11:06 Daijisho: Games folder empty: add Microsoft - Xbox games to /storage/(card)/ROMs/xbox, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Microsoft - Xbox 360 games to /storage/(card)/ROMs/xbox360, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Neo Geo games to /storage/(card)/ROMs/neogeo, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Nintendo Switch games to /storage/(card)/ROMs/switch, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Sega CD games to /storage/(card)/ROMs/segacd, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Sega Genesis games to /storage/(card)/ROMs/genesis, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Sega Naomi games to /storage/(card)/ROMs/naomi, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Sony PS Vita games to /storage/(card)/ROMs/psvita, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Sony PlayStation 3 games to /storage/(card)/ROMs/ps3, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add TurboGrafx-16 games to /storage/(card)/ROMs/pcengine, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add TurboGrafx-CD games to /storage/(card)/ROMs/pcenginecd, then run Set Up again
+11:11:06 Daijisho: Games folder empty: add Windows games to /storage/(card)/ROMs/windows, then run Set Up again
+11:11:19 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:11:33 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:11:47 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:11:57 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:12:06 Daijishō: folder 1 of 24 (3DS)
+11:12:13   picked ABCD-0001:ROMs/3ds
+11:12:15 Wi-Fi: moved from 5 GHz to 2.4 GHz (Android may turn Wireless debugging off; the run goes on)
+11:12:16 Daijishō: folder 2 of 24 (ATOMISWAVE)
+11:12:22   picked ABCD-0001:ROMs/atomiswave
+11:12:26 Daijishō: folder 3 of 24 (CPS1)
+11:12:27 Wi-Fi: moved from 2.4 GHz to 5 GHz (Android may turn Wireless debugging off; the run goes on)
+11:12:33   picked ABCD-0001:ROMs/cps1
+11:12:36 Daijishō: folder 4 of 24 (CPS2)
+11:12:44   picked ABCD-0001:ROMs/cps2
+11:12:47 Daijishō: folder 5 of 24 (CPS3)
+11:12:55   picked ABCD-0001:ROMs/cps3
+11:12:58 Daijishō: folder 6 of 24 (DREAMCAST)
+11:13:06   picked ABCD-0001:ROMs/Dreamcast
+11:13:09 Daijishō: folder 7 of 24 (FBNEO)
+11:13:17   picked ABCD-0001:ROMs/fbneo
+11:13:20 Daijishō: folder 8 of 24 (GB)
+11:13:28   picked ABCD-0001:ROMs/gb
+11:13:31 Daijishō: folder 9 of 24 (GBA)
+11:13:40   picked ABCD-0001:ROMs/gba
+11:13:43 Daijishō: folder 10 of 24 (GBC)
+11:13:52   picked ABCD-0001:ROMs/gbc
+11:13:54 Daijishō: folder 11 of 24 (GC)
+11:14:04   picked ABCD-0001:ROMs/Gc
+11:14:07 Daijishō: folder 12 of 24 (LYNX)
+11:14:14   picked ABCD-0001:ROMs/atarilynx
+11:14:18 Daijishō: folder 13 of 24 (MAME)
+11:14:28   picked ABCD-0001:ROMs/Mame
+11:14:31 Daijishō: folder 14 of 24 (N64)
+11:14:41   picked ABCD-0001:ROMs/n64
+11:14:44 Daijishō: folder 15 of 24 (NDS)
+11:14:54   picked ABCD-0001:ROMs/nds
+11:14:57 Daijishō: folder 16 of 24 (NES)
+11:15:07   picked ABCD-0001:ROMs/nes
+11:15:10 Daijishō: folder 17 of 24 (PS2)
+11:15:20   picked ABCD-0001:ROMs/Ps2
+11:15:23 Daijishō: folder 18 of 24 (PSP)
+11:15:34   picked ABCD-0001:ROMs/Psp
+11:15:37 Daijishō: folder 19 of 24 (PSX)
+11:15:49   picked ABCD-0001:ROMs/Psx
+11:15:52 Daijishō: folder 20 of 24 (SATURN)
+11:16:03   picked ABCD-0001:ROMs/saturn
+11:16:06 Daijishō: folder 21 of 24 (SNES)
+11:16:18   picked ABCD-0001:ROMs/snes
+11:16:21 Daijishō: folder 22 of 24 (VIRTUALBOY)
+11:16:36   picked ABCD-0001:ROMs/virtualboy
+11:16:39 Daijishō: folder 23 of 24 (WII)
+11:16:53   picked ABCD-0001:ROMs/Wii
+11:17:02   picked primary:ROMs/Wii
+11:17:05 Daijishō: folder 24 of 24 (WIIU)
+11:17:25   folder picker took 16 s for ROMs/wiiu: from the top, 2 s to get there
+11:17:25   picked ABCD-0001:ROMs/wiiu
+11:17:54 Daijisho setup: done (24 system folder(s) added)
+11:18:55 iiSU: already set up (it opened on its library, no setup page in 20 s; it can't be checked from outside)
+11:18:56 iiSU setup: done (can't be checked)
+11:18:56 ES-DE Custom Systems: skipped (ES-DE isn't set up yet: "^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear)
+11:18:56 ES-DE theme: skipped (ES-DE isn't set up yet: "^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear)
+11:18:57 Dolphin: on-screen touch controls turned off (the handheld's buttons are mapped)
+11:18:57 Dolphin: video backend set to Vulkan
+11:18:57 Dolphin: Dolphin.ini [Android] ShowInputOverlay = False, [Core] GFXBackend = Vulkan (read back)
+11:19:20 X1 Box: Xbox BIOS found (/storage/(card)/ROMs/bios/mcpx_1.0.bin, /storage/(card)/ROMs/bios/Complex_4627.bin)
+11:19:37 DuckStation covers: done
+11:19:51 NetherSX2 covers: done
+11:20:05 NetherSX2-Turnip Classic 3668 covers: done
+11:20:19 NetherSX2-Turnip 4248 covers: done
+11:20:19 Flycast: renderer Vulkan (pvr.rend = 4, read back)
+11:20:19 D-pad-only handheld: RetroArch's D-pad also works as the left stick
+11:20:20 RetroArch: using controller profile retrogame_joypad.cfg for hotkeys
+11:20:20 RetroArch: its per-core settings were already in place
+11:20:21 RetroArch: set 34 setting(s) in retroarch.cfg (old copy in retroarch)
+11:20:28 RetroArch folder allowed: Set Up can now install cores
+11:20:38 RetroArch cores: 23 wanted (the guide's 21 + handy, retro8 for systems with games)
+11:20:53 RetroArch: installed core fbneo
+11:20:54 RetroArch: installed core mame2003_plus
+11:20:54 RetroArch: installed core puae
+11:20:54 RetroArch: installed core dosbox_pure
+11:20:54 RetroArch: installed core mednafen_pce
+11:20:54 RetroArch: installed core gambatte
+11:20:54 RetroArch: installed core mgba
+11:20:54 RetroArch: installed core mednafen_vb
+11:20:55 RetroArch: installed core melonds
+11:20:55 RetroArch: installed core nestopia
+11:20:55 RetroArch: installed core snes9x
+11:20:55 RetroArch: installed core parallel_n64
+11:20:55 RetroArch: installed core mupen64plus_next_gles3
+11:21:11 RetroArch: installed core scummvm
+11:21:12 RetroArch: installed core genesis_plus_gx
+11:21:12 RetroArch: installed core picodrive
+11:21:13 RetroArch: installed core mednafen_saturn
+11:21:13 RetroArch: installed core yabasanshiro
+11:21:13 RetroArch: installed core flycast
+11:21:14 RetroArch: installed core mednafen_psx_hw
+11:21:14 RetroArch: installed core swanstation
+11:21:14 RetroArch: installed core handy
+11:21:14 RetroArch: installed core retro8
+11:21:14 RetroArch cores: 0 updated
+11:21:28 Still to do by hand:
+11:21:28   - Vita3K: Point Vita3K at its firmware: open Vita3K, choose Install Firmware, and pick /storage/(card)/ROMs/bios/PSVUPDAT.PUP. Then install the font package /storage/(card)/ROMs/bios/PSP2UPDAT.PUP the same way.
+11:21:28   - ARMSX3: Point ARMSX3 at the PS3 firmware: open ARMSX3, choose Install firmware, and pick /storage/(card)/ROMs/bios/PS3UPDAT.PUP.
+11:21:28   - ES-DE: On first launch, choose an ES-DE folder on the SD card (e.g. the card's ES-DE folder) as ES-DE's data folder, so everything, media included, stays on the card.
+11:21:28   - Play!: Open Play!. Menu > Add Folder > your ps2 folder > Use this folder > Allow.
+11:21:28   - ScummVM: Open ScummVM. OK. Add Game > double-tap '<Add a new folder>' > your scummvm folder > Use this folder > Allow > Choose.
+11:21:28   - PICO-8: PICO-8 needs your own PICO-8 Raspberry Pi zip. Open the app, press Grant, then pick your pico-8 zip.
+11:21:28   - Swiff: Open Swiff and press Next to the end.
+11:21:28   - RPCSX: Installed. Open it and follow its own first-run pages.
+11:21:28   - Starboard: Installed. Open it and follow its own first-run pages.
+11:21:28   - Argosy: Installed. Open it and follow its own first-run pages.
+11:21:28   - Console Launcher: Open Console Launcher > Start > Not right now > Skip > Continue > Next > Next > Add game folder > Choose folder > your games folder. Skip the sign-in pages.
+11:21:28   - Pegasus: Open Pegasus and allow file access. Add your games folders in its settings.
+11:21:28   - Azahar: Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay.
+11:21:28   - ARMSX3: Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes).
+11:21:28   - Xendroid: Set game folder > your storage > ROMs > xbox360 > Use this folder.
+11:21:28   - ES-DE: Theme: menu > UI Settings > Theme downloader.
+11:21:28   - iiSU: Open iiSU. Press R1 to move on. On Games Folder press A and choose your games folder (the one whose system folders hold the games). Wait for 'Indexing finished', then R1 to the end.
+11:21:28   - Cannoli: Copy the games you want into Cannoli/Roms yourself.
+11:21:28   - Dolphin for Handheld: Press +, choose your gc folder, Use this folder, Allow.
+11:21:28   - RetroAchievements: Sign in once on RGF Setup's RetroAchievements card, then run Set Up again; it signs in RetroArch, DuckStation, PPSSPP, Dolphin, Flycast, ARMSX2, ARMSX1, ARMSX3, MelonDS, WatermelonDS
+11:21:28 Update to default settings (you said yes before Start): Dolphin for Handheld
+11:21:29 Dolphin for Handheld: games folders already listed; GameCube pad 1 mapped to retrogame_joypad (D-pad also drives the main stick); usage statistics off
+11:21:40 What this run did:
+11:21:40   done: NetherSX2-Turnip 4248, driver (installed and set up; no Turnip driver (this handheld's GPU isn't Adreno))
+11:21:40   done: NetherSX2-Turnip Classic 3668, driver (installed and set up; no Turnip driver (this handheld's GPU isn't Adreno))
+11:21:40   done: aPS3e, install (2.43)
+11:21:40   done: ARMSX1, install (0.3.6)
+11:21:40   done: ARMSX2, install (2.9.7)
+11:21:40   done: ARMSX3, install (1.7.3)
+11:21:40   done: Azahar, install (2127.0.1)
+11:21:40   done: Cemu (DS), install (0.5.2)
+11:21:40   done: Citra (MMJ), install (20251112)
+11:21:40   done: Dolphin, install
+11:21:40   done: Dolphin for Handheld, install (already installed)
+11:21:40   done: DuckStation, install
+11:21:40   done: Eden, install
+11:21:40   done: Flycast, install (v2.7)
+11:21:40   done: Hakux, install (v1.3.0)
+11:21:40   done: MelonDS, install (2.0.1)
+11:21:40   done: NetherSX2, install (2.2n)
+11:21:40   done: NetherSX2-Turnip 4248, install (v0.7)
+11:21:40   done: NetherSX2-Turnip Classic 3668, install (v0.7)
+11:21:40   done: PICO-8, install (1.6.6)
+11:21:40   done: Play!, install
+11:21:40   done: PPSSPP, install
+11:21:40   done: RetroArch, install
+11:21:40   done: RPCSX, install (v20250425)
+11:21:40   done: ScummVM, install
+11:21:40   done: Starboard, install (v0.60.0)
+11:21:40   done: Swiff, install (v1.4.1)
+11:21:40   done: Vita3K, install (4454)
+11:21:40   done: WatermelonDS, install (0.8.0)
+11:21:40   done: X1 Box, install (1.3.4)
+11:21:40   done: Xendroid, install (XenDroid-0b11201)
+11:21:40   done: Argosy, install (v3.1.1)
+11:21:40   done: Cannoli, install (v1.9.1)
+11:21:40   done: Console Launcher, install (v2.0.0-beta.8.9)
+11:21:40   done: Daijishō, install (v1.5.0)
+11:21:40   done: ES-DE, install
+11:21:40   done: iiSU, install (0.0.7.5)
+11:21:40   done: NeoStation, install (v1.0.0-rc.2+3002)
+11:21:40   done: Pegasus, install (weekly_2024w38)
+11:21:40   done: RetroHrai, install (v0.6.0)
+11:21:40   done: Obtainium, install (v1.7.5)
+11:21:40   done: RetroArch, first run
+11:21:40   done: Citra (MMJ), first run
+11:21:40   done: Azahar, first run
+11:21:40   done: Flycast, first run
+11:21:40   done: DuckStation, first run
+11:21:40   done: ARMSX1, first run
+11:21:40   done: NetherSX2, first run
+11:21:40   done: NetherSX2-Turnip Classic 3668, first run
+11:21:40   done: NetherSX2-Turnip 4248, first run
+11:21:40   done: ARMSX2, first run
+11:21:40   done: Dolphin, first run
+11:21:40   done: Eden, first run
+11:21:40   done: Vita3K, first run
+11:21:40   done: Cemu (DS), first run
+11:21:40   done: aPS3e, first run
+11:21:40   done: ARMSX3, first run
+11:21:40   done: Hakux, first run
+11:21:40   done: X1 Box, first run
+11:21:40   done: Xendroid, first run
+11:21:40   done: Cemu, controls
+11:21:40   done: Dolphin, controls
+11:21:40   done: PPSSPP, D-pad (analog stick also on the D-pad)
+11:21:40   done: DuckStation, covers
+11:21:40   done: NetherSX2, covers
+11:21:40   done: NetherSX2-Turnip Classic 3668, covers
+11:21:40   done: NetherSX2-Turnip 4248, covers
+11:21:40   done: Flycast, renderer (Vulkan (read back))
+11:21:40   done: RetroArch, RetroArch packs (0 updated, 34 setting(s))
+11:21:40   done: RetroArch, cores (23 installed, 0 updated, 0 already there, 0 failed)
+11:21:40   done: Dolphin for Handheld, default settings (games folders already listed; GameCube pad 1 mapped to retrogame_joypad (D-pad also drives the main stick); usage statistics off)
+11:21:40   checked: DuckStation, controls (games folder: (card):ROMs/Psx; DuckStation: renderer Vulkan (read back))
+11:21:40   checked: NetherSX2, controls (games folder: (card):Roms/Ps2; NetherSX2: renderer Vulkan (read back))
+11:21:40   checked: NetherSX2-Turnip 4248, controls (games folder: (card):ROMs/Ps2; NetherSX2-Turnip 4248: renderer Vulkan (already Vulkan, read back))
+11:21:40   checked: NetherSX2-Turnip Classic 3668, controls (games folder: (card):ROMs/Ps2; NetherSX2-Turnip Classic 3668: renderer Vulkan (already Vulkan, read back))
+11:21:40   checked: Azahar, controls (games folder: (card):ROMs/3ds)
+11:21:40   checked: aPS3e, setup (PS3 firmware installed; Games folder empty: add PS3 games to /storage/(card)/ROMs/ps3)
+11:21:40   checked: ARMSX2, setup (PCSX2-Android.ini in its own folder (Internal); games folder: (card):ROMs/Ps2; ARMSX2: its data is in its own storage on this handheld, not on the card)
+11:21:40   checked: ARMSX1, setup (armsx2-settings.json in its own folder (Internal); games folder: (card):ROMs/Psx)
+11:21:40   checked: PPSSPP, setup (data folder on the card)
+11:21:40   checked: Dolphin, setup (games folder set)
+11:21:40   checked: Flycast, setup (games folder set)
+11:21:40   checked: MelonDS, setup (games folder: (card):ROMs/nds)
+11:21:40   checked: WatermelonDS, setup (games folder: (card):ROMs/nds)
+11:21:40   checked: Hakux, setup (Games folder empty: add Xbox games to /storage/(card)/ROMs/xbox)
+11:21:40   checked: X1 Box, setup (Games folder empty: add Xbox games to /storage/(card)/ROMs/xbox; MCPX and flash BIOS copied into X1 Box; X1 Box: MCPX and flash BIOS set (it keeps its own copies); X1 Box: games folder set (xbox); its Game Library shows)
+11:21:40   checked: NeoStation, setup (games folder: (card):ROMs)
+11:21:40   checked: Cemu (DS), setup (games folder and controls set; Cemu: <Entry> in settings.xml after Home (read back))
+11:21:40   checked: Daijishō, setup (24 system folder(s) added; Daijisho: Games folder empty: add Microsoft - Xbox games to /storage/(card)/ROMs/xbox, then run Set Up again; Daijisho: Games folder empty: add Microsoft - Xbox 360 games to /storage/(card)/ROMs/xbox360, then run Set Up again; Daijisho: Games folder empty: add Neo Geo games to /storage/(card)/ROMs/neogeo, then run Set Up again; Daijisho: Games folder empty: add Nintendo Switch games to /storage/(card)/ROMs/switch, then run Set Up again; Daijisho: Games folder empty: add Sega CD games to /storage/(card)/ROMs/segacd, then run Set Up again; Daijisho: Games folder empty: add Sega Genesis games to /storage/(card)/ROMs/genesis, then run Set Up again; Daijisho: Games folder empty: add Sega Naomi games to /storage/(card)/ROMs/naomi, then run Set Up again; Daijisho: Games folder empty: add Sony PS Vita games to /storage/(card)/ROMs/psvita, then run Set Up again; Daijisho: Games folder empty: add Sony PlayStation 3 games to /storage/(card)/ROMs/ps3, then run Set Up again; Daijisho: Games folder empty: add TurboGrafx-16 games to /storage/(card)/ROMs/pcengine, then run Set Up again; Daijisho: Games folder empty: add TurboGrafx-CD games to /storage/(card)/ROMs/pcenginecd, then run Set Up again; Daijisho: Games folder empty: add Windows games to /storage/(card)/ROMs/windows, then run Set Up again)
+11:21:40   checked: RetroArch, check (folders set, 23 core(s) installed)
+11:21:40   skipped: Gopher64, install (needs Android 13 or newer)
+11:21:40   skipped: Eden, Turnip (not an Adreno GPU)
+11:21:40   skipped: Azahar, Turnip (not an Adreno GPU)
+11:21:40   skipped: Dolphin, Turnip (not an Adreno GPU)
+11:21:40   skipped: ES-DE Custom Systems, files (skipped (ES-DE isn't set up yet: "^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear))
+11:21:40   skipped: ES-DE theme, theme (skipped (ES-DE isn't set up yet: "^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear))
+11:21:40   skipped: ES-DE, alternative emulators (skipped (ES-DE isn't set up yet: "^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear))
+11:21:40   left alone: Mupen64Plus FZ Pro, app (you already had it)
+11:21:40   left alone: YabaSanshiro 2 Pro, app (you already had it)
+11:21:40   left alone: Redream Premium, app (you already had it)
+11:21:40 ERROR   failed: PPSSPP Gold, install (Failure [INSTALL_FAILED_OLDER_SDK: Requires newer sdk version #32 (current version is #31)])
+11:21:40 ERROR   failed: Cocoon FE, install (GitHub's hourly limit reached)
+11:21:40 ERROR   failed: Cannoli, setup ("^SETTINGS$" didn't appear)
+11:21:40 ERROR   failed: Vita3K, setup (Main Firmware still reads Missing (the pick failed: couldn't find "Install" under "Main Firmware"))
+11:21:40 ERROR   failed: ARMSX3, setup (couldn't find the folder "ROMs" in its firmware browser (in /storage/(card)))
+11:21:40 ERROR   failed: ES-DE, setup ("^Storage permission$|^Application data directory$|^Games \(ROMs\) directory$|^Create system directories|^Setup complete" didn't appear)
+11:21:40 ERROR   failed: Xendroid, setup (couldn't find "\QROMs\E")
+11:21:40 ERROR   failed: RetroHrai, setup (it stayed on its RetroHrai welcome page (pressing it didn't move it on))
+11:21:40   not checked: Eden, setup (Games folder empty: add Switch games to /storage/(card)/ROMs/switch; whether games start can't be checked; Eden: Deep scan ticked in its Add game folder box (read back); Eden: deep_scan=true in config.ini (read back); Eden: its main screen still says "No files were found"; this handheld has about 3 GB of memory: Android may close Eden while a game runs)
+11:21:40   not checked: Citra (MMJ), setup (no config-mmj.ini yet)
+11:21:40   not checked: Obtainium, setup (can't be checked)
+11:21:40   not checked: iiSU, setup (can't be checked; iiSU: already set up (it opened on its library, no setup page in 20 s; it can't be checked from outside))
+11:21:40 === SET UP FINISHED ===

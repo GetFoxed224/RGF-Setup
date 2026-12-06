@@ -55,24 +55,35 @@ object Controllers {
         "rgrotate" to true,               // Anbernic RG Rotate
         "retroidpocketclassic" to true,   // Retroid Pocket Classic
         "rg557" to false,
+        "rg405v" to false,               // Anbernic RG405V: Build.MODEL "RG405V", analogue sticks (read 4 Dec 2026, owner device)
         "retroidpocketflip2" to false,
         "retroidpocket6" to false,
+        "retroidpocketduo" to false,      // Retroid Pocket Duo: Build.MODEL "Retroid Pocket Duo" (read 2 Dec 2026)
         "retroidpocket3plus" to false,
+        // Owner, 2 Dec 2026: the RP3 gets the RP3+'s settings and the RP4 the RP4 Pro's (base models not owned, not tested;
+        // Build.MODEL strings assumed from the + and Pro naming).
+        "retroidpocket3" to false,
+        "retroidpocket4pro" to false,
+        "retroidpocket4" to false,
         "aynthor" to false,
-        "odin2portal" to false
+        "odin2portal" to false,
+        "odin3portal" to false            // AYN Odin 3 Portal: Build.MODEL "Odin3 Portal" (read 1 Dec 2026)
     )
 
     fun modelKey(model: String): String = model.lowercase().filter { it.isLetterOrDigit() }
 
     /** True/false from the model table, or null when the model isn't known. */
-    fun dpadOnlyByModel(model: String): Boolean? = MODELS[modelKey(model)]
+    /** 76j dev test hook (unknown:on): this handheld pretends its model is not in the table, to prove the guess on a real device. */
+    @Volatile var pretendUnknown = false
+
+    fun dpadOnlyByModel(model: String): Boolean? = if (pretendUnknown) null else MODELS[modelKey(model)]
 
     /**
      * Whether the handheld is D-pad only. Order: the user's answer ("Does your handheld have analogue sticks?", changeable
      * later), then the model table, then the old switch, then the pad's axes (unreliable: some pads list sticks they lack).
      */
-    fun dpadOnly(userHasSticks: Boolean?, model: String, oldSwitch: Boolean, axesSayNoSticks: Boolean): Boolean =
-        userHasSticks?.not() ?: dpadOnlyByModel(model) ?: (oldSwitch || axesSayNoSticks)
+    fun dpadOnly(userHasSticks: Boolean?, model: String, oldSwitch: Boolean, axesSayNoSticks: Boolean, guess: Boolean? = null): Boolean =
+        userHasSticks?.not() ?: dpadOnlyByModel(model) ?: guess ?: (oldSwitch || axesSayNoSticks) // 76j: guess = the nearest known handheld's answer, only for an unknown model
 
     /** The question is asked once, only when the model isn't in the table and the user hasn't answered. */
     fun shouldAsk(userHasSticks: Boolean?, model: String): Boolean = userHasSticks == null && dpadOnlyByModel(model) == null

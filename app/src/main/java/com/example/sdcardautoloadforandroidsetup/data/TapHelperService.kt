@@ -80,7 +80,7 @@ object TapHelper {
         var hit: AccessibilityNodeInfo? = null
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || hit != null) return
-            if (n.isVisibleToUser && re.containsMatchIn((n.text ?: "").toString())) { hit = n; return }
+            if (n.isVisibleToUser && re.containsMatchIn(SystemWords.en(n.text?.toString(), n.packageName?.toString()))) { hit = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
         for (l in lists) {
@@ -129,7 +129,7 @@ object TapHelper {
         val re = Regex(text, RegexOption.IGNORE_CASE)
         val win = roots().firstOrNull { r ->
             var hit = false
-            fun walk(n: AccessibilityNodeInfo?) { if (n == null || hit) return; if (re.containsMatchIn((n.text ?: "").toString())) { hit = true; return }; for (i in 0 until n.childCount) walk(kid(n, i)) }
+            fun walk(n: AccessibilityNodeInfo?) { if (n == null || hit) return; if (re.containsMatchIn(SystemWords.en(n.text?.toString(), n.packageName?.toString()))) { hit = true; return }; for (i in 0 until n.childCount) walk(kid(n, i)) }
             walk(r); hit
         } ?: return false
         val sc = mutableListOf<AccessibilityNodeInfo>()
@@ -247,7 +247,7 @@ object TapHelper {
         val out = mutableListOf<Item>()
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null) return
-            val label = (n.text ?: n.contentDescription)?.toString().orEmpty()
+            val label = SystemWords.en((n.text ?: n.contentDescription)?.toString(), n.packageName?.toString())
             val p = n.packageName?.toString().orEmpty()
             // Only what is actually on screen: wizards keep their other pages in the tree off-screen.
             if ((label.isNotBlank() || n.isClickable || radio(n)) && (pkg == null || p == pkg) && n.isVisibleToUser) {
@@ -383,7 +383,7 @@ object TapHelper {
         var found: AccessibilityNodeInfo? = null
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
-            val label = (n.text ?: n.contentDescription)?.toString().orEmpty()
+            val label = SystemWords.en((n.text ?: n.contentDescription)?.toString(), n.packageName?.toString())
             if ((pkg == null || n.packageName?.toString() == pkg) && n.isVisibleToUser && label.isNotBlank() && re.containsMatchIn(label)) { found = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
@@ -458,7 +458,7 @@ object TapHelper {
         var last: AccessibilityNodeInfo? = null
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null) return
-            val label = (n.text ?: n.contentDescription)?.toString().orEmpty()
+            val label = SystemWords.en((n.text ?: n.contentDescription)?.toString(), n.packageName?.toString())
             if ((pkg == null || n.packageName?.toString() == pkg) && n.isVisibleToUser && re.matches(label)) last = n
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
@@ -476,7 +476,7 @@ object TapHelper {
         var found: AccessibilityNodeInfo? = null
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
-            val label = (n.text ?: n.contentDescription)?.toString().orEmpty()
+            val label = SystemWords.en((n.text ?: n.contentDescription)?.toString(), n.packageName?.toString())
             val inPkg = pkg == null || n.packageName?.toString() == pkg
             if (inPkg && label.isNotBlank() && re.containsMatchIn(label) && n.isVisibleToUser) { found = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
@@ -507,7 +507,7 @@ object TapHelper {
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
             val inPkg = pkg == null || n.packageName?.toString() == pkg
-            if (inPkg && n.isVisibleToUser && n.viewIdResourceName.orEmpty().endsWith(idSuffix) && n.text?.toString()?.trim() == text) { found = n; return }
+            if (inPkg && n.isVisibleToUser && n.viewIdResourceName.orEmpty().endsWith(idSuffix) && SystemWords.en(n.text?.toString(), n.packageName?.toString()).trim() == text) { found = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
         roots().forEach { walk(it) }
@@ -515,6 +515,50 @@ object TapHelper {
         while (c != null && !c.isClickable) c = c.parent
         if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { Log.i(TapHelperService.TAG, "Clicked row \"$text\""); return true }
         return false
+    }
+
+    /**
+     * Test 75d (RP3+ picker, 3 Dec): the text of the [idSuffix] view inside the node that has the input focus in [pkg]
+     * ("" if none, null if the focus is on something without one, e.g. the "Can't use this folder" button).
+     */
+    fun focusedText(idSuffix: String, pkg: String? = null): String? {
+        remote?.let { return if (isArmed) it.call("focusedText", idSuffix, pkg) as? String else null }
+        if (!isArmed) return null
+        var focus: AccessibilityNodeInfo? = null
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null || focus != null) return
+            if ((pkg == null || n.packageName?.toString() == pkg) && n.isFocused) { focus = n; return }
+            for (i in 0 until n.childCount) walk(kid(n, i))
+        }
+        roots().forEach { walk(it) }
+        val f = focus ?: return ""
+        var hit: String? = null
+        fun inner(n: AccessibilityNodeInfo?) {
+            if (n == null || hit != null) return
+            if (n.viewIdResourceName.orEmpty().endsWith(idSuffix)) { hit = SystemWords.en(n.text?.toString(), n.packageName?.toString()).trim(); return }
+            for (i in 0 until n.childCount) inner(kid(n, i))
+        }
+        inner(f)
+        return hit
+    }
+
+    /** 76q (RG Home, keys only): where the node with the input focus in [pkg] is, and its view id; null if nothing has the focus. */
+    fun focusedNode(pkg: String? = null): Pair<Rect, String>? {
+        remote?.let { r ->
+            if (!isArmed) return null
+            val a = r.call("focusedNode", pkg) as? org.json.JSONArray ?: return null
+            return Rect(a.getInt(0), a.getInt(1), a.getInt(2), a.getInt(3)) to a.getString(4)
+        }
+        if (!isArmed) return null
+        var focus: AccessibilityNodeInfo? = null
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null || focus != null) return
+            if ((pkg == null || n.packageName?.toString() == pkg) && n.isFocused) { focus = n; return }
+            for (i in 0 until n.childCount) walk(kid(n, i))
+        }
+        roots().forEach { walk(it) }
+        val f = focus ?: return null
+        return Rect().also { f.getBoundsInScreen(it) } to f.viewIdResourceName.orEmpty()
     }
 
     /** Presses the element whose view id ends with [idSuffix] (for buttons with no label, e.g. a "+" button). */
@@ -550,7 +594,7 @@ object TapHelper {
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
             val inPkg = pkg == null || n.packageName?.toString() == pkg
-            if (inPkg && re.matches((n.text ?: n.contentDescription)?.toString().orEmpty())) { found = n; return }
+            if (inPkg && re.matches(SystemWords.en((n.text ?: n.contentDescription)?.toString(), n.packageName?.toString()))) { found = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
         roots().forEach { walk(it) }
@@ -601,7 +645,7 @@ object TapHelper {
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
             val inPkg = pkg == null || n.packageName?.toString() == pkg
-            if (inPkg && n.isVisibleToUser && re.matches(n.text?.toString().orEmpty())) { found = n; return }
+            if (inPkg && n.isVisibleToUser && re.matches(SystemWords.en(n.text?.toString(), n.packageName?.toString()))) { found = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
         roots().forEach { walk(it) }
@@ -630,7 +674,7 @@ object TapHelper {
         var found: AccessibilityNodeInfo? = null
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
-            if ((pkg == null || n.packageName?.toString() == pkg) && n.isVisibleToUser && re.matches(n.text?.toString().orEmpty())) { found = n; return }
+            if ((pkg == null || n.packageName?.toString() == pkg) && n.isVisibleToUser && re.matches(SystemWords.en(n.text?.toString(), n.packageName?.toString()))) { found = n; return }
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
         roots().forEach { walk(it) }
@@ -657,7 +701,7 @@ object TapHelper {
         val re = Regex(idSuffix.removePrefix("label:"), RegexOption.IGNORE_CASE)
         fun has(x: AccessibilityNodeInfo?, depth: Int): Boolean {
             if (x == null || depth > 3) return false
-            if (listOf(x.text, x.hintText, x.contentDescription).any { it != null && re.containsMatchIn(it) }) return true
+            if (listOf(SystemWords.en(x.text?.toString(), x.packageName?.toString()), x.hintText, SystemWords.en(x.contentDescription?.toString(), x.packageName?.toString())).any { it != null && re.containsMatchIn(it) }) return true
             return (0 until x.childCount).any { has(kid(x, it), depth + 1) }
         }
         return has(n, 0)
@@ -745,7 +789,15 @@ object TapHelper {
     }
     fun tapAt(x: Float, y: Float): Boolean {
         if (!isArmed) return false
-        if (service == null && isOn) return MainScreen.input("tap ${x.toInt()} ${y.toInt()}").ok
+        if (service == null && isOn) {
+            // Test 75e (RP3+, RP3PLUS_PICKER_FIX.md fix 2): Android 11's `input tap` sends a touch with no tool type and the
+            // folder picker's rows ignore it; the helper sends one marked as a finger instead.
+            if (android.os.Build.VERSION.SDK_INT < 31) ShellTap.client?.let { c -> if (c.bool("fingerTap", x.toDouble(), y.toDouble())) return true }
+            // Test 75f (RP3+ live watch): a press made INSIDE the helper (a row with no click action, tapped at its centre) has no
+            // client, so it sent `input tap` and the picker's file rows ignored it. The helper holds the UiAutomation itself.
+            if (android.os.Build.VERSION.SDK_INT < 31 && ShellTap.inServer && ShellTap.fingerTap(x, y)) return true
+            return MainScreen.input("tap ${x.toInt()} ${y.toInt()}").ok
+        }
         val s = service ?: return false
         if (CoverScreen.tabContains(x, y)) { CoverScreen.clearTabFor(1_500); Thread.sleep(250) }
         val path = Path().apply { moveTo(x, y) }

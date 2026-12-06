@@ -173,7 +173,10 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
             item {
                 Section("Access") {
                     // Set Up can run commands through Wireless debugging instead of Shizuku.
-                    val viaAdb = state.shizukuReady && ShizukuShell.shizukuState() != ShizukuState.READY
+                    // Test 75i: which route is in use is told truthfully: a Wireless debugging that switched off is rechecked live (a thread), and the Retroid / AYN root service has its own row.
+                    androidx.compose.runtime.LaunchedEffect(Unit) { kotlin.concurrent.thread(isDaemon = true) { try { if (com.example.sdcardautoloadforandroidsetup.data.AdbWireless.supported && !com.example.sdcardautoloadforandroidsetup.data.AdbWireless.recheck()) viewModel.refreshStorageAndPermissions() } catch (_: Exception) {} } }
+                    val viaPS = state.shizukuReady && ShizukuShell.viaPServer
+                    val viaAdb = state.shizukuReady && !viaPS && ShizukuShell.shizukuState() != ShizukuState.READY && com.example.sdcardautoloadforandroidsetup.data.AdbWireless.isConnected
                     AccessRow(
                         title = "All files access",
                         ok = state.hasAllFilesAccess,
@@ -186,10 +189,18 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             )
                         }
                     )
+                    if (viaPS) AccessRow(
+                        title = "Retroid / AYN root service (Recommended)",
+                        ok = true,
+                        detail = "Connected: this handheld's own firmware lets RGF Setup install apps and write settings. Nothing to pair",
+                        actionLabel = "Connected",
+                        onAction = {}
+                    )
                     AccessRow(
                         title = "Install apps",
                         ok = state.hasInstallPackagesAccess,
                         detail = when {
+                            viaPS -> "Not needed while the Retroid / AYN root service is connected"
                             viaAdb -> "Not needed while Wireless debugging is connected"
                             state.shizukuReady -> "Not needed while Shizuku is running"
                             else -> "Needed to install APKs without Wireless debugging or Shizuku"
@@ -211,7 +222,7 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                         title = "Shizuku",
                         ok = state.shizukuReady,
                         detail = when (state.shizukuState) {
-                            ShizukuState.READY -> if (viaAdb) "Not needed: Wireless debugging is connected" else "Running: silent installs and Android/data access on"
+                            ShizukuState.READY -> if (viaPS) "Not needed: the Retroid / AYN root service is connected" else if (viaAdb) "Not needed: Wireless debugging is connected" else "Running: silent installs and Android/data access on"
                             ShizukuState.NEEDS_PERMISSION -> "Running, but this app needs permission"
                             ShizukuState.NOT_RUNNING -> "Not running. Start it in the Shizuku app (needed after every reboot)"
                         },

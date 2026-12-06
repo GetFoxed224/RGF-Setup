@@ -1,5 +1,7 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import androidx.compose.foundation.layout.padding
+import com.example.sdcardautoloadforandroidsetup.ui.theme.ink
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -116,10 +118,21 @@ fun ContactLine(modifier: Modifier = Modifier) {
     // 1.0.0 (owner, 1 Dec): no email address in the app any more; Discord only.
     val discord = stringResource(R.string.support_discord)
     Column(modifier.fillMaxWidth()) {
-        Text("Something went wrong? Export the log, then send it to RetroGodFox:", style = MaterialTheme.typography.bodySmall,
+        Text("Something went wrong? Press Export diagnostics, then send the file to RetroGodFox:", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GoldTextButton(onClick = { openOrSay(c, discord, "Discord: retrogodfox") }) { Text("Discord retrogodfox") }
         }
+    }
+}
+
+/** 1.0.1 (owner, 1 Dec): a newer RGF Setup is out (UpdateCheck). One line with the way to get it; opens only when pressed. */
+@Composable
+fun UpdateBanner(version: String, url: String, modifier: Modifier = Modifier) {
+    val c = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth().ink(MaterialTheme.colorScheme.primaryContainer, 14.dp, 0.dp, 2.dp).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Text("RGF Setup $version is available.", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        GoldTextButton(onClick = { openOrSay(c, url, url.removePrefix("https://")) }) { Text("Get it") }
     }
 }

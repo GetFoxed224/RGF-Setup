@@ -70,6 +70,7 @@ import com.example.sdcardautoloadforandroidsetup.R
 import com.example.sdcardautoloadforandroidsetup.data.AdbWireless
 import com.example.sdcardautoloadforandroidsetup.data.DeviceInfo
 import com.example.sdcardautoloadforandroidsetup.data.Preflight
+import com.example.sdcardautoloadforandroidsetup.data.PServer
 import com.example.sdcardautoloadforandroidsetup.data.RetroArchSetup
 import com.example.sdcardautoloadforandroidsetup.data.ShizukuShell
 import com.example.sdcardautoloadforandroidsetup.model.RunResult
@@ -194,6 +195,8 @@ fun WizardScreen(viewModel: MainViewModel) {
             if (page != 0 && !(onRunPage && state.isRunning)) item {
                 Text(PAGE_TITLES[page], style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
+            // 1.0.1: a newer RGF Setup is out (checked once a day; Info page switch).
+            if (page == 0 && state.updateAvailable.isNotEmpty()) item { UpdateBanner(state.updateAvailable, state.updateUrl) }
             // Owner: Ko-fi, YouTube and Patreon above the fold on short screens (Classic 1080x1240, Konkr 960x720).
             if (page == 0 && short) item {
                 androidx.compose.foundation.layout.FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
@@ -244,20 +247,23 @@ fun WizardScreen(viewModel: MainViewModel) {
     }
 }
 
-/** Exports the log and opens Android's share list (messages, email, save to files...). */
+/**
+ * "Export diagnostics" (1.0.1): one zip with the log, the device report, the blackbox traces and a summary, all redacted,
+ * saved to Download; then Android's share list opens for it (messages, save to files...).
+ */
 internal fun shareLog(context: android.content.Context, viewModel: MainViewModel) {
     // 72u: the export (it looks at each storage's games folder) runs off the main thread; the share list opens when it is ready.
-    viewModel.exportLogThen { f -> shareLogFile(context, viewModel, f) }
+    viewModel.exportDiagnosticsThen { f -> shareLogFile(context, viewModel, f) }
 }
 
 private fun shareLogFile(context: android.content.Context, viewModel: MainViewModel, f: java.io.File) {
     try {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".share", f)
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+        val send = Intent(Intent.ACTION_SEND).setType(if (f.name.endsWith(".zip")) "application/zip" else "text/plain").putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, f.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = android.content.ClipData.newRawUri(f.name, uri)
-        context.startActivity(Intent.createChooser(send, "Export log"))
-    } catch (e: Exception) { viewModel.addLog("Couldn't share the log (${e.localizedMessage})", true) }
+        context.startActivity(Intent.createChooser(send, "Export diagnostics"))
+    } catch (e: Exception) { viewModel.addLog("Couldn't share the diagnostics (${e.localizedMessage})", true) }
 }
 
 // ---------------- shared pieces ----------------
@@ -326,6 +332,8 @@ private fun appName(pkg: String): String = when (pkg) {
     "me.magnum.melondualds" -> "WatermelonDS"
     "com.flycast.emulator" -> "Flycast"
     "org.azahar_emu.azahar" -> "Azahar"
+    "io.github.rfandango.azahar" -> "Azahar RF"
+    "io.github.lime3ds.android" -> "Azahar (older)"
     "org.citra.emu" -> "Citra"
     "xyz.aethersx2.android" -> "NetherSX2"
     "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip" -> "NetherSX2 Turnip"
@@ -471,6 +479,7 @@ private fun WelcomePage(state: DashboardUiState, viewModel: MainViewModel) {
             "${state.deviceChip} · ${DeviceInfo.TIER_NAMES[state.detectedTier.takeIf { it > 0 } ?: state.tier] ?: ""} power",
             readable = true
         ) { StatusTag(true, "Found", "") }
+        if (state.handheldGuess.isNotBlank()) Text(state.handheldGuess, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         GoldTextButton(onClick = { viewModel.saveDeviceReport() }, enabled = !state.isRunning) {
             Text("Not right? Save this handheld's details to the card")
         }
@@ -497,7 +506,7 @@ private fun WelcomePage(state: DashboardUiState, viewModel: MainViewModel) {
         }
         val ctx = LocalContext.current
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoldTextButton(onClick = { shareLog(ctx, viewModel) }, enabled = !state.isRunning) { Text("Export log") }
+            GoldTextButton(onClick = { shareLog(ctx, viewModel) }, enabled = !state.isRunning) { Text("Export diagnostics") }
         }
         if (state.interrupted && !state.isRunning) {
             InfoRow("Carry on where you left off?", "Set Up stopped part-way. Yes skips what is already done and keeps your answers; No starts fresh next time.") {
@@ -541,6 +550,7 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
             lifecycle?.addObserver(observer)
             onDispose { lifecycle?.removeObserver(observer) }
         }
+        LaunchedEffect(resumes) { kotlin.concurrent.thread(isDaemon = true) { try { AdbWireless.recheck() } catch (_: Exception) {} } } // 75i: live check at every refresh
         val notesOn = remember(resumes) { androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() }
         fun openNoteSettings() = try {
             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -551,9 +561,30 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
         }
         val unpaired = adb.status !in setOf(AdbWireless.Status.CONNECTED, AdbWireless.Status.CONNECTING, AdbWireless.Status.NOT_CONNECTED)
         val shizuku = ShizukuShell.shizukuState()
-        if (AdbWireless.supported && shizuku != ShizukuState.READY) {
+        // Test 74u: Retroid's own root service (found 2 Dec 2026). Where it works, nothing needs pairing: the RP3+ crashes
+        // as soon as Wireless debugging pairing starts, so its pairing steps are not shown at all.
+        var rootOff by remember { mutableStateOf(ShizukuShell.rootServiceOff) }
+        val viaPServer = remember(resumes, adb.status, rootOff) { ShizukuShell.viaPServer }
+        // Test 75f (owner): where the root service works, Wireless debugging is shown under it as the fallback (not hidden). Tapping
+        // it brings back the normal pairing and Shizuku rows; the choice is kept. Handhelds without the root service: unchanged.
+        val pserverHere = remember(resumes, adb.status, rootOff) { ShizukuShell.viaPServer || (rootOff && PServer.available()) }
+        val rp3Plus = remember { Build.MODEL.lowercase().replace(Regex("[^a-z0-9]"), "").startsWith("retroidpocket3") }
+        val pairWarn = if (rp3Plus) " Warning: pairing crashes this handheld (Retroid Pocket 3+)." else ""
+        if (viaPServer) {
+            InfoRow("Retroid / AYN root service (Recommended)", "Connected: this Retroid's own firmware lets RGF Setup install apps and write settings. Nothing to pair") {
+                StatusTag(true, "Connected", "")
+            }
+            InfoRow("Wireless debugging (fallback)", "Only if the root service stops working. Brings back the pairing steps and Shizuku.$pairWarn") {
+                GoldTextButton(onClick = { ShizukuShell.rootServiceOff = true; rootOff = true }) { Text("Use instead") }
+            }
+        } else if (pserverHere && rootOff) {
+            InfoRow("Retroid / AYN root service (Recommended)", "Switched off: Wireless debugging is the fallback in use.$pairWarn") {
+                GoldTextButton(onClick = { ShizukuShell.rootServiceOff = false; rootOff = false }) { Text("Use it") }
+            }
+        }
+        if (AdbWireless.supported && shizuku != ShizukuState.READY && !viaPServer) {
             InfoRow("Wireless debugging", if (unpaired && !notesOn) "Turn on notifications for RGF Setup first: the pairing code goes in through its notification" else when (adb.status) {
-                AdbWireless.Status.CONNECTED -> "Connected: installs apps and writes settings without asking each time"
+                AdbWireless.Status.CONNECTED -> if (AdbWireless.isConnected) "Connected: installs apps and writes settings without asking each time" else "Wireless debugging has switched off. Turn it on again, or use the root service where this handheld has one"
                 AdbWireless.Status.GUIDING, AdbWireless.Status.PAIRING -> adb.message.ifEmpty { "Follow the notification" } +
                     ". Pull down the notification shade to see each step and type the pairing code there."
                 AdbWireless.Status.CONNECTING -> "Connecting…"
@@ -582,8 +613,8 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
                 }
             }
         }
-        val viaAdb = adb.status == AdbWireless.Status.CONNECTED
-        InfoRow(if (AdbWireless.supported) "Shizuku (instead of Wireless debugging)" else "Shizuku", when {
+        val viaAdb = (adb.status == AdbWireless.Status.CONNECTED && AdbWireless.isConnected) || viaPServer // 74u: not needed with Retroid's root service either
+        if (!viaPServer) InfoRow(if (AdbWireless.supported) "Shizuku (instead of Wireless debugging)" else "Shizuku", when {
             shizuku == ShizukuState.READY -> "Running: installs apps and writes settings without asking each time"
             viaAdb -> "Not needed: Wireless debugging is connected"
             shizuku == ShizukuState.NEEDS_PERMISSION -> "Running, but RGF Setup needs permission"
@@ -831,6 +862,7 @@ private fun FrontEndPage(state: DashboardUiState, viewModel: MainViewModel) {
                 "com.neogamelab.neostation" -> "Imports ES-DE's artwork"
                 "rip.moth.cocoonshell" -> "Finds your emulators itself; uses both screens on two-screen handhelds"
                 "com.iisulauncher" -> "Finds your consoles and emulators itself"
+                "com.radikal.gamelauncher" -> "Paid (Play Store). RGF Setup adds a platform for each system with games, with its emulator and folder"
                 else -> "Set up with the shared artwork folder"
             }
             SwitchRow(name, detail, pkg in state.frontEndsOn) {
@@ -883,11 +915,16 @@ private fun YourFolders(state: DashboardUiState, viewModel: MainViewModel) {
 @Composable
 private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, preflight: PreflightState?) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (state.handheldGuess.isNotBlank()) Text(state.handheldGuess, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) // 76i
         if (preflight != null) PreflightRows(preflight, info = true)
         // Build 71 (RUN70 M6): asked once on a handheld that isn't in the controls table; the Run card's switch changes it later.
         if (state.askSticks) RowCard {
             ChoiceRow("Does your handheld have analogue sticks?", listOf("Yes" to false, "No" to false)) { i -> viewModel.answerSticks(i == 0) }
         } else InfoRow("Controls", if (state.dpadOnly) "D-pad only: the D-pad also works as the left stick" else "Analogue sticks", readable = true)
+        // 75m (owner, 3 Dec): which button is A. Xbox is the default on the Odin 2 / 3 Portal, Nintendo on every other handheld.
+        RowCard {
+            ChoiceRow("Button layout", com.example.sdcardautoloadforandroidsetup.data.ButtonLayout.entries.map { it.label to (it.id == state.buttonLayout) }) { i -> viewModel.setButtonLayout(com.example.sdcardautoloadforandroidsetup.data.ButtonLayout.entries[i].id) }
+        }
         YourFolders(state, viewModel)
         if (state.fromScratch) {
             InfoRow("New setup", "${state.systemsOn.size} system group(s) · ${state.frontEndsOn.size} front end(s)", readable = true) {
@@ -912,6 +949,9 @@ private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, pre
                 if (state.lookResolution) "Resolution to suit this chip" else "Resolution left as it is"
             ).joinToString(" · "), readable = true)
         if (state.gpuDrivers.isNotEmpty()) InfoRow("Graphics driver", state.gpuDriver.label, readable = true)
+        // test 74q: only on a Retroid Pocket 5 or Flip 2, and only for a new setup; off unless the user switches it on.
+        if (state.speakerEqOffered && state.fromScratch) SwitchRow("Better speaker sound (JamesDSP)",
+            (if (state.speakerEq) "On: " else "Off. ") + com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.WARNING, state.speakerEq) { viewModel.setSpeakerEq(it) }
         SwitchRow("Skip Google's scan for these installs", if (state.skipScan) "On: Google Play Protect doesn't scan the apps RGF Setup installs during a run, so none waits for your tap. Turned back on straight after the installs, or within 2 hours at the latest"
             else "Off: an app Google flags (e.g. RA Offline Proxy) waits for you to tap More details, then Install anyway", state.skipScan) { viewModel.setSkipScan(it) }
         InfoRow("RetroAchievements", state.raUser?.let { "$it · ${if (state.raHardcore) "Hardcore" else "Softcore"}" } ?: "Not signed in", readable = true)
@@ -920,8 +960,15 @@ private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, pre
                 GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text("Access") }
             }
         }
+        // 1.0.1 language support: Android 13+ switches each app to English for the run by itself; older Androids can't.
+        if (!com.example.sdcardautoloadforandroidsetup.data.AppLocale.perAppSupported && com.example.sdcardautoloadforandroidsetup.data.AppLocale.handheldNotEnglish())
+            InfoRow("Language", com.example.sdcardautoloadforandroidsetup.data.AppLocale.OLD_ANDROID_NOTE, readable = true)
+        // Plan F5: apps a cut-off run left in English.
+        val stillEnglish = remember(state.isRunning) { com.example.sdcardautoloadforandroidsetup.data.AppLocale.leftOver() }
+        if (stillEnglish.isNotEmpty())
+            InfoRow("Language", "${stillEnglish.size} app(s) are still in English from the last run. " + com.example.sdcardautoloadforandroidsetup.data.AppLocale.RETRY_NOTE, readable = true)
         if (!state.canRun) {
-            InfoRow("Not ready yet", "Finish the Access page first (all files access, and Wireless debugging or Shizuku connected)") {
+            InfoRow("Not ready yet", "Finish the Access page first (all files access, and Wireless debugging, Shizuku or the Retroid / AYN root service connected)") {
                 GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text("Access") }
             }
         }

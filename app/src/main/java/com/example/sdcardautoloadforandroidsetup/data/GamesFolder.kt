@@ -30,6 +30,28 @@ object GamesFolder {
     /** True when a note or detail is the empty-folder line (done, but the step runs again once games are added). */
     fun isEmptyLine(text: String): Boolean = text.contains("Games folder empty: ")
 
+    /**
+     * Owner, 4 Dec (75n): an empty games folder is done, and its To do line is always this one, with the system's name:
+     * "Add your games to the PS4 Roms folder". [path] (when known) goes after it.
+     */
+    fun emptyTodo(systemName: String, path: String? = null): String =
+        "Add your games to the $systemName Roms folder" + if (path.isNullOrBlank()) "" else " ($path)"
+
+    /** The To do line for a "Games folder empty: add <system> games to <path>" note, else null. */
+    fun emptyTodoFor(line: String): String? =
+        Regex("Games folder empty: add (.+?) games to (.+)$").find(line)?.let { m ->
+            val sys = m.groupValues[1].let { if (it.equals("your", true)) "games" else it }
+            if (sys == "games") "Add your games to your Roms folder (${m.groupValues[2]})" else emptyTodo(sys, m.groupValues[2])
+        }
+
+    /** File names that count as a game in a PS4 / PS5 folder (a game is a folder with an eboot.bin, or a package). */
+    private val PS_GAME_NAMES = setOf("eboot.bin")
+
+    /** Whether [files] (names found under a system's folder, up to a few levels) hold a PS4 / PS5 game. */
+    fun hasPsGame(files: Collection<String>): Boolean = files.any { n ->
+        val l = n.lowercase(); l in PS_GAME_NAMES || (l.substringAfterLast('.', "") in setOf("pkg") )
+    }
+
     /** "Not enough space on <storage>: <n> MB free, <m> MB needed". */
     fun noSpace(storage: String, freeBytes: Long, needBytes: Long): String =
         "Not enough space on $storage: ${maxOf(0L, freeBytes) / 1_000_000} MB free, ${(needBytes + 999_999) / 1_000_000} MB needed"
@@ -38,7 +60,7 @@ object GamesFolder {
     fun label(system: String, folderName: String = system): String = LABELS[system.lowercase()] ?: folderName
 
     private val LABELS = mapOf(
-        "psx" to "PS1", "ps2" to "PS2", "ps3" to "PS3", "psp" to "PSP", "psvita" to "PS Vita", "xbox" to "Xbox",
+        "psx" to "PS1", "ps2" to "PS2", "ps3" to "PS3", "ps4" to "PS4", "ps5" to "PS5", "psp" to "PSP", "psvita" to "PS Vita", "xbox" to "Xbox",
         "xbox360" to "Xbox 360", "switch" to "Switch", "nds" to "DS", "n3ds" to "3DS", "gc" to "GameCube", "wii" to "Wii",
         "wiiu" to "Wii U", "dreamcast" to "Dreamcast", "n64" to "N64", "gba" to "GBA", "snes" to "SNES", "nes" to "NES",
     )

@@ -15,6 +15,8 @@ object RomFolders {
         "psx" to listOf("psx", "ps1", "ps", "playstation", "psone", "playstation1"),
         "ps2" to listOf("ps2", "playstation2"),
         "ps3" to listOf("ps3", "playstation3"),
+        "ps4" to listOf("ps4", "playstation4"),
+        "ps5" to listOf("ps5", "playstation5"),
         "psp" to listOf("psp", "playstationportable"),
         "psvita" to listOf("psvita", "vita", "psv", "playstationvita"),
         "switch" to listOf("switch", "ns", "nsw", "nintendoswitch", "Nintendo Switch", "nswitch"),
@@ -205,8 +207,10 @@ object RomFolders {
      */
     fun nestedOf(top: File): File? {
         val nested = top.listFiles()?.firstOrNull { it.isDirectory && isRomsName(it.name) } ?: return null
-        if (anyGamesIn(top)) return null
-        return if (anyGamesIn(nested)) nested else null
+        if (!anyGamesIn(top)) return if (anyGamesIn(nested)) nested else null
+        // 76r (G2, 6 Dec: ROMs/Pico8 held 1 "game", ROMs/Roms held 2,000+): when both levels have games, the one with more wins.
+        // Counted once per storage (romsRoot keeps the answer).
+        return if (gamesIn(nested) > gamesIn(top)) nested else null
     }
 
     /** True as soon as one system folder directly under [roms] has a game ([roms]'s own "roms" and "bios" left out). */
@@ -352,7 +356,7 @@ object RomFolders {
         "org.ppsspp.ppsspp" to listOf("psp"), "org.ppsspp.ppssppgold" to listOf("psp"),
         "me.magnum.melonds" to listOf("nds"), "me.magnum.melonds.nightly" to listOf("nds"), "me.magnum.melondualds" to listOf("nds"),
         "com.flycast.emulator" to listOf("dreamcast"), "io.recompiled.redream" to listOf("dreamcast"),
-        "org.azahar_emu.azahar" to listOf("n3ds"), "org.citra.emu" to listOf("n3ds"),
+        "org.azahar_emu.azahar" to listOf("n3ds"), "io.github.rfandango.azahar" to listOf("n3ds"), "io.github.lime3ds.android" to listOf("n3ds"), "org.citra.emu" to listOf("n3ds"),
         "xyz.aethersx2.android" to listOf("ps2"), "xyz.aethersx2.cturnip" to listOf("ps2"), "xyz.aethersx2.tturnip" to listOf("ps2"), "com.armsx2" to listOf("ps2"),
         "org.dolphinemu.dolphinemu" to listOf("gc", "wii"),
         "org.vita3k.emulator" to listOf("psvita"),
@@ -360,6 +364,7 @@ object RomFolders {
         "dev.eden.eden_emulator" to listOf("switch"),
         "info.cemu.cemu" to listOf("wiiu"),
         "aenu.aps3e" to listOf("ps3"), "com.armsx3" to listOf("ps3"), "net.rpcsx" to listOf("ps3"), "net.rpcs3" to listOf("ps3"),
+        "com.bachatas4.android.github" to listOf("ps4"), "org.capyps5.emulator" to listOf("ps5"), // 75n
         "xendroid.compose" to listOf("xbox360"),
         "org.devmiyax.yabasanshioro2.pro" to listOf("saturn"), "org.uoyabause.uranus.pro" to listOf("saturn"), "org.uoyabause.android" to listOf("saturn"),
         "org.dolphinemu.handheld" to listOf("gc", "wii"), "com.virtualapplications.play" to listOf("ps2"),

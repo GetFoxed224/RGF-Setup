@@ -42,7 +42,7 @@ class DirectoryStructureBuilder {
         val manifest = File(root, "AutoSetup/${AppManifest.FILE_NAME}")
         if (!manifest.exists()) {
             try {
-                manifest.writeText(bundledManifest)
+                StorageAccess().writeBytes(manifest, bundledManifest.toByteArray()) // 76r: shell retry (RP4 Pro card EPERM)
                 onLog("Wrote a starter manifest.json to /AutoSetup/ (edit it to change apps or paths)", false)
             } catch (e: Exception) {
                 onLog("Couldn't write manifest.json: ${e.localizedMessage}", true)
@@ -50,8 +50,8 @@ class DirectoryStructureBuilder {
         } else if (AppManifest.versionOf(manifest.readText()) < AppManifest.versionOf(bundledManifest)) {
             // This app has newer instructions: keep the card's old copy next to the new one.
             try {
-                manifest.copyTo(File(manifest.parentFile, "manifest.old.json"), overwrite = true)
-                manifest.writeText(bundledManifest)
+                StorageAccess().writeBytes(File(manifest.parentFile, "manifest.old.json"), manifest.readBytes())
+                StorageAccess().writeBytes(manifest, bundledManifest.toByteArray()) // 76r: shell retry (RP4 Pro card EPERM)
                 onLog("Updated /AutoSetup/manifest.json to this app's newer version (old copy kept as manifest.old.json)", false)
             } catch (e: Exception) {
                 onLog("Couldn't update manifest.json: ${e.localizedMessage}", true)

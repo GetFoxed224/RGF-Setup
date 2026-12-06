@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="geq_nodes">GraphicEQ: 347 0; 450 -4.5; 500 -8; 600 -4.5; 1015 -17.5; 1500 -13; 2300 -8; 4000 -8.5; 6000 -13.5; 7000 -16.5; 8500 -22.5; 11000 -12; 12000 -4; 16000 0; </string>
+    <boolean name="geq_enable" value="true" />
+</map>

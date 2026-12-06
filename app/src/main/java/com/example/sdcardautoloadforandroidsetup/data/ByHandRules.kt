@@ -8,7 +8,7 @@ object ByHandRules {
     /**
      * Whether an AUTO-PARTIAL line is shown. [whenShown]: "always"; "ra" (only with a RetroAchievements sign-in);
      * "twoScreens" (only with a second screen); "Turnip" (only when a Turnip zip was used, and its Turnip part was not done
-     * or checked); "unproven:<tag>" (a script recorded "<pkg>:<tag>" in [unproven]); any other word is a result part ("setup", "controls", "sign-in"): shown unless [pkg] has that part done
+     * or checked); "done:<part>" (test 74n: only when [pkg] has that part done this run, e.g. how to undo a setting RGF made); "unproven:<tag>" (a script recorded "<pkg>:<tag>" in [unproven]); any other word is a result part ("setup", "controls", "sign-in"): shown unless [pkg] has that part done
      * or checked in [results].
      */
     fun shown(whenShown: String, pkg: String, results: List<RunResult>, raSignedIn: Boolean, twoScreens: Boolean, turnip: Boolean,
@@ -20,7 +20,8 @@ object ByHandRules {
             "twoscreens" -> twoScreens
             "turnip" -> turnip && !proven("Turnip")
             // "unproven:<tag>": a script said that part could not be proven (e.g. Eden's deep_scan=true not read back).
-            else -> if (whenShown.trim().startsWith("unproven:", true)) "$pkg:${whenShown.trim().substringAfter(':')}" in unproven
+            else -> if (whenShown.trim().startsWith("done:", true)) results.any { it.pkg == pkg && it.part.equals(whenShown.trim().substringAfter(':').trim(), true) && it.status == RunStatus.DONE }
+                else if (whenShown.trim().startsWith("unproven:", true)) "$pkg:${whenShown.trim().substringAfter(':')}" in unproven
                 else !proven(whenShown.trim())
         }
     }

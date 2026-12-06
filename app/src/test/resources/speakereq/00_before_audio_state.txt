@@ -1,0 +1,19 @@
+58:  (no effects)
+60:  path: /vendor/lib/soundfx/libeffectproxy.so
+124:  (no effects)
+127:  (no effects)
+130:  (no effects)
+138:XML effect configuration partially loaded, skipped 1 elements.
+179:  Effect buffer: 0xb4000072cabfa440
+277:  0 Effect Chains
+348:  Effect buffer: 0xb4000072fabee020
+426:  0 Effect Chains
+496:  Effect buffer: 0xb4000072dabff8c0
+532:  0 Effect Chains
+563:  Effect buffer: 0xb4000072cac02c80
+599:  0 Effect Chains
+626:Device Effects:
+657:IEffect binder call profile:
+677:EffectHalHidl binder call profile:
+-rw-r--r-- 1 root root 7774 2009-01-01 11:00 /vendor/etc/audio_effects.xml
+0

@@ -72,4 +72,12 @@ class DolphinMappingTest {
         assertFalse(ParkRules.parkCompile("com.armsx2", compiling = true, count = "19 of 76", parkingOn = true))
         assertFalse(ParkRules.parkCompile("com.armsx3", compiling = true, count = "19 of 76", parkingOn = false))
     }
+
+    @Test fun lastWaitingAppStaysInFront() {
+        // Thor 72x, 2 Dec: ARMSX3 only, RGF swapped back 3 times; at the end with one app waiting it now stays on screen.
+        assertTrue(ParkRules.stayInFront(finalWait = true, waiting = 1))
+        assertFalse(ParkRules.stayInFront(finalWait = true, waiting = 2))   // two waiting: they take turns
+        assertFalse(ParkRules.stayInFront(finalWait = false, waiting = 1))  // mid-run: other apps are set up meanwhile
+        assertFalse(ParkRules.stayInFront(finalWait = true, waiting = 0))
+    }
 }

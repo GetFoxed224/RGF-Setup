@@ -77,7 +77,9 @@ data class AppManifest(
         /** Reads /AutoSetup/manifest.json from the card, falling back to the copy bundled in the app. */
         fun load(context: Context, sdRoot: File?): Pair<AppManifest, String> {
             val onCard = sdRoot?.let { File(it, "AutoSetup/$FILE_NAME") }
-            if (onCard != null && onCard.isFile) {
+            // 1.0.1 (security review H2): only developer builds read a manifest from the card; a release uses its own built-in
+            // copy, so a card can't change which files or apps RGF Setup works with.
+            if (com.example.sdcardautoloadforandroidsetup.BuildConfig.TEST_HOOKS && onCard != null && onCard.isFile) {
                 val cardText = onCard.readText()
                 // A card copy older than this app's is replaced by Set Up; until then use the newer one.
                 if (versionOf(cardText) >= versionOf(bundledText(context))) {

@@ -153,6 +153,8 @@ class BiosDeployer {
     ): Int {
         var written = 0
         for (k in app.keys) {
+            // 1.0.1 (security review H2): no "..", absolute or drive paths in either name.
+            if (!SecurityRules.safeRel(k.from) || !SecurityRules.safeRel(k.to)) { onLog("${app.name}: key path ${k.to} isn't allowed, skipped", true); continue }
             val src = File(sdCardRoot, "AutoSetup/keys/${k.from}")
             if (!src.isFile) {
                 onLog("${app.name}: AutoSetup/keys/${k.from} not on the card", true)
@@ -183,6 +185,8 @@ class BiosDeployer {
     ): Int {
         var written = 0
         for (f in app.files) {
+            // 1.0.1 (security review H2): no "..", absolute or drive paths in either name.
+            if (!SecurityRules.safeRel(f.from) || !SecurityRules.safeRel(f.to)) { onLog("${app.name}: file path ${f.to} isn't allowed, skipped", true); continue }
             val src = File(sdCardRoot, f.from)
             if (!src.isFile) {
                 onLog("${app.name}: ${f.from} not on the card", true)

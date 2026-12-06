@@ -73,7 +73,24 @@ object AdbWireless {
     val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
     /** Kept by connect() and run(); libadb's own isConnected waits on its connect lock, so it is never asked. */
     @Volatile private var connected = false
-    val isConnected: Boolean get() = connected
+    /** Test 75i: live, not just the remembered flag: Wireless debugging switched off (reboot, Wi-Fi change) ends it at once. */
+    val isConnected: Boolean get() = connected && wifiDebuggingOn()
+    private fun wifiDebuggingOn(): Boolean = try { appContext?.let { Settings.Global.getInt(it.contentResolver, "adb_wifi_enabled", 1) == 1 } ?: true } catch (_: Exception) { true }
+
+    /**
+     * Test 75i: checks the remembered connection against the handheld now (the Wireless debugging switch, then adbd's port)
+     * and forgets it when it is gone, so the Access page and the routing never claim a connection that has dropped.
+     * Blocking for a moment (a socket test): not on the main thread. True while still connected.
+     */
+    fun recheck(): Boolean {
+        if (!connected) return false
+        val c = appContext
+        val m = manager
+        val off = !wifiDebuggingOn()
+        val portDead = !off && c != null && try { !open(portFile(c).readText().trim().toInt()) } catch (_: Exception) { false }
+        if ((off || portDead) && m != null) lost(m)
+        return connected && !off && !portDead
+    }
     private val connecting = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var lastAttempt = 0L
     private const val RETRY_MS = 45_000L

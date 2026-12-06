@@ -228,11 +228,12 @@ object PostChecks {
             // at): its Library count, read by the script, is the proof; only the picker route has a grant to check.
             "com.k2.consolelauncher" -> if (allFilesAllowed(pkg)) unknown("its games folder is kept as a path (all-files access); its Library count is in the log") else romsRootOf(pkg, cardRoot)
             "rip.moth.cocoonshell" -> cocoon(cardRoot)
+            "com.radikal.gamelauncher" -> beacon()
             "com.magneticchen.daijishou" -> daijisho(pkg, cardRoot, asked)
             "org.dolphinemu.dolphinemu" -> dolphin(pkg, cardRoot, access)
             "com.flycast.emulator" -> flycast(pkg, cardRoot, access)
             "org.ppsspp.ppsspp" -> ppsspp(pkg, cardRoot, access)
-            "org.azahar_emu.azahar" -> azahar(pkg, cardRoot)
+            "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android" -> azahar(pkg, cardRoot) // Azahar RF (1.0.1) uses the same card Azahar folder
             "com.armsx2" -> armsx(pkg, cardRoot, "ARMSX2", "PCSX2-Android.ini", "ps2")
             "com.nanodata.armsx" -> armsx(pkg, cardRoot, "ARMSX1", "armsx2-settings.json", "psx")
             "com.armsx3" -> armsx3(cardRoot, access)
@@ -243,6 +244,10 @@ object PostChecks {
             "info.cemu.cemu" -> cemu(pkg, access)
             RetroArchSetup.PACKAGE -> retroArch(cardRoot, access, context, retroArchTree)
             "com.raofflineproxy" -> raOfflineProxy()
+            SpeakerEq.PACKAGE -> speakerEq()
+            // 1.0.1 (Odin, 1 Dec 22:43): PICO-8 started from the user's zip = its own data/log.txt in Documents/pico8.
+            "io.wip.pico8" -> if (java.io.File(RomFolders.INTERNAL, "Documents/pico8/data/log.txt").isFile) ok("PICO-8 started from your zip (its data folder is there)")
+                else notSet("PICO-8 hasn't started yet (no Documents/pico8/data)")
             "dev.imranr.obtainium" -> obtainium(access)
             // Build 72c P10: redream.cfg read back (games folder and the controller on port A).
             "io.recompiled.redream" -> read(access, access.resolve("Android/data/io.recompiled.redream/files/redream.cfg")).let { t ->
@@ -258,6 +263,17 @@ object PostChecks {
         }
     } catch (e: Exception) {
         unknown("couldn't check (${e.localizedMessage ?: e.javaClass.simpleName})")
+    }
+
+    /**
+     * Beacon keeps its platforms in its private Room database (app.db: game_platform, game). Readable only with root (GammaOS
+     * Magisk, X55 3 Dec: 21 platforms, 7746 games; here the Retroid / AYN root service); elsewhere not checked.
+     */
+    private fun beacon(): Check {
+        val db = "/data/data/com.radikal.gamelauncher/databases/app.db"
+        val out = try { ShizukuShell.run("sqlite3 $db \"select (select count(*) from game_platform) || ' ' || (select count(*) from game)\"").text.trim() } catch (_: Exception) { "" }
+        val n = out.split(" ").mapNotNull { it.trim().toIntOrNull() }
+        return if (n.size == 2 && n[0] > 0) ok("${n[0]} platforms, ${n[1]} games in its library") else unknown("its platforms are kept in its private database")
     }
 
     /** Cocoon FE writes its last library scan to its data folder (the card's Cocoon folder): "Games found: 4694". */
@@ -293,6 +309,23 @@ object PostChecks {
         return if (n > 1) ok("$n apps in its list (read back)") else notSet("its list holds only Obtainium itself: the import didn't add the apps")
     }
 
+    /**
+     * test 74q: the speaker EQ, from what the shell can read: Jdsp4rp5's sound files mounted, JamesDSP's library loaded by
+     * Android's sound service, and its effect enabled in a sound chain. JamesDSP's own values are private (read on its page by
+     * the script). Not mounted after a reboot = start at boot was off, or the firmware changed.
+     */
+    private fun speakerEq(): Check {
+        val mounts = ShizukuShell.run("mount").text
+        val flinger = ShizukuShell.run("dumpsys media.audio_flinger").text
+        if (flinger.isBlank()) return unknown("Android's sound service couldn't be read")
+        if (!SpeakerEq.mounted(mounts) || !SpeakerEq.libraryLoaded(flinger)) return notSet("JamesDSP's sound files aren't mounted (open Jdsp4rp5 and press Enable JDSP)")
+        return when (SpeakerEq.effect(flinger)) {
+            SpeakerEq.Effect.PROCESSING -> ok("JamesDSP is processing sound (effect enabled on audio session ${SpeakerEq.effectSession(flinger) ?: "?"}, read back from Android's sound service)")
+            SpeakerEq.Effect.OFF -> notSet("JamesDSP's effect is there but switched off (its power button)")
+            SpeakerEq.Effect.ABSENT -> notSet("JamesDSP's effect is in no sound chain (open JamesDSP; cog > Audio processing > Legacy mode on)")
+        }
+    }
+
     /** RAOfflineProxy's own status (its documented automation API, read only). Starting it is left to the user. */
     private fun raOfflineProxy(): Check {
         val r = ShizukuShell.run("content call --uri content://com.raofflineproxy.config --method status")
@@ -311,6 +344,7 @@ object PostChecks {
 
     private fun melon(pkg: String, cardRoot: File, seen: Boolean): Check {
         val games = games(pkg, cardRoot, "nds", seen)
+        if (!Build75uRules.melonChecksBios(pkg)) return games // 75u: MelonDS works without BIOS; its games folder is the whole check
         val bios = BiosFolders.dir(cardRoot) ?: return games // build 71 (M1)
         if (games.verdict == Verdict.NOT_SET || allGrants() == null || holds(pkg, bios)) return games
         val detail = "no access to the card's ${bios.name} folder; ${games.detail}"

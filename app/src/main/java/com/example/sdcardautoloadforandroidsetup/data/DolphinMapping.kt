@@ -96,6 +96,13 @@ object ParkRules {
     fun parkCompile(pkg: String, compiling: Boolean, count: String, parkingOn: Boolean): Boolean =
         parkingOn && pkg == "com.armsx3" && compiling && count.isNotEmpty()
 
+    /**
+     * Test 74p (Thor 72x, 2 Dec: RGF jumped back 3 times during an ARMSX3-only run; the compile slowed to about a third while
+     * ARMSX3 was off screen): at the end of the run, with one app left waiting, it stays in front until its job is done
+     * instead of swapping with RGF Setup every 20 s. With two or more waiting, they still take turns.
+     */
+    fun stayInFront(finalWait: Boolean, waiting: Int): Boolean = finalWait && waiting == 1
+
     /** Looks further apart than this don't count towards "stopped moving" (another app was being set up meanwhile). */
     const val LOOK_GAP_MS = 90_000L
     /** Overall limit for one parked job (the old in-front limit for ARMSX3's compile). */

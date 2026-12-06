@@ -1,0 +1,18 @@
+DuckStation controls: couldn't find "App Settings"
+written 2026-11-29 00:33:01
+main screen 1920x1080 380 dpi, screens 1, keys go to screen 0
+00:32:28.735 WaitFor(regex=Navigate up|^All Games$|^Add Game Directory$|Welcome to DuckStation, timeoutMs=15000, optional=t
+00:32:28.805 IfShown Welcome to DuckStation
+00:32:28.821 WaitFor(regex=^Add Game Directory$|^All Games$, timeoutMs=20000, optional=false, why=couldn't find the games l
+00:32:28.835 Pause(ms=1500)
+00:32:30.336 WaitFor(regex=^Add Game Directory$|No games (in supported formats )?were found, timeoutMs=4000, optional=true,
+00:32:34.650 IfNotShown ^Add Game Directory$
+00:32:34.680 IfShown No games (in supported formats )?were found
+00:32:34.699 IfShown ^Add Game Directory$
+00:32:34.716 WaitFor(regex=Navigate up|Start BIOS|Start File, timeoutMs=15000, optional=false, why=couldn't find its game l
+00:32:34.735 IfNotShown Start BIOS|Start File
+00:32:34.754 Press(regex=Navigate up, exact=true, optional=false, inPkg=null, scroll=false)
+00:32:35.639 Pause(ms=1000)
+00:32:36.641 WaitFor(regex=Start BIOS|Start File, timeoutMs=10000, optional=false, why=its menu didn't open for the rendere
+00:32:36.681 Press(regex=App Settings, exact=true, optional=false, inPkg=null, scroll=true)
+on screen: (redacted for the sample)

@@ -40,12 +40,12 @@ class SwitchInstaller(private val access: StorageAccess) {
             written++
             log("$appName: installed $name", false)
         }
-        if (found["prod.keys"] == null) log("$appName: no prod.keys found (set it in Keys and firmware)", true)
+        if (found["prod.keys"] == null) log(Build75sRules.KEYS_WARN.replace("%s", appName), false)
 
         // Firmware.
         val fw = found["switch_firmware"]
         if (fw == null) {
-            log("$appName: no Switch firmware found (set it in Keys and firmware)", true)
+            log(Build75sRules.FIRMWARE_WARN.replace("%s", appName), false)
             return written
         }
         val registered = File(user, "nand/system/Contents/registered")

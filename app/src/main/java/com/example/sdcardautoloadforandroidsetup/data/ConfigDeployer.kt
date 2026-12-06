@@ -125,6 +125,10 @@ class ConfigDeployer {
         var skipped = 0
         for (file in srcDir.walkTopDown().filter { it.isFile }) {
             val rel = file.relativeTo(srcDir).path
+            // 1.0.1 (security review M1): only back into this app's own settings paths, never elsewhere in internal storage.
+            if (!SecurityRules.restoreAllowed(rel, app.configs)) {
+                onLog("${app.name}: $rel isn't one of its settings paths, so it wasn't restored", true); continue
+            }
             val dest = access.resolve(rel)
             if (!access.canReach(dest)) { skipped++; continue }
             try {

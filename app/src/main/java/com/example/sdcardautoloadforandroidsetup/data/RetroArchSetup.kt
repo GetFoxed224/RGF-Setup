@@ -315,7 +315,9 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         /** Null = leave the screen shape, shaders and fast forward as they are. */
         look: Look? = null,
         /** The packs already being fetched ([startPacks]); null = fetch them now. */
-        packs: PackFetch? = null
+        packs: PackFetch? = null,
+        /** 75m: which key is the printed A (Nintendo: right button; Xbox: bottom button). */
+        layout: ButtonLayout = ButtonLayout.NINTENDO
     ): Result {
         val base = access.resolve("RetroArch")
         val settings = linkedMapOf<String, String>()
@@ -372,6 +374,23 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
             // Android one (Android button codes, D-pad as hat) so RetroArch maps the pad and hotkeys work.
             profile = writeGenericProfile(File(base, "autoconfig/android"), controllers.first(), log)
         }
+        // 75m (owner, 3 Dec): the button layout. RetroPad A (and the hotkeys on the face buttons) follow the printed labels: the
+        // profile's face buttons are swapped in the file once (backed up) when the layout is Xbox, and back when it is Nintendo.
+        profile?.let { pr ->
+            val adj = ButtonLayoutRules.retroProfile(pr.second, layout)
+            if (adj != pr.second) {
+                val f = File(base, "autoconfig/android/${pr.first}")
+                try {
+                    val old = String(access.readBytes(f))
+                    val bak = File(backupDir, "autoconfig/${pr.first}")
+                    if (!bak.exists()) { bak.parentFile?.mkdirs(); bak.writeText(old) }
+                    access.writeBytes(f, ButtonLayoutRules.retroProfileText(old, layout).toByteArray())
+                    log("RetroArch: controller profile ${pr.first} set to the ${layout.label} layout (face buttons: a=${adj["input_a_btn"]} b=${adj["input_b_btn"]} x=${adj["input_x_btn"]} y=${adj["input_y_btn"]}; old copy in ${backupDir.name})", false)
+                    profile = pr.first to adj
+                } catch (e: Exception) { log("RetroArch: couldn't set the button layout in ${pr.first} (${e.localizedMessage}); its face buttons were left as they were", true) }
+            }
+        }
+        settings[ButtonLayoutRules.MENU_SWAP_KEY] = ButtonLayoutRules.MENU_SWAP_VALUE // the printed A confirms in the menu in both layouts
         if (profile == null) {
             log("RetroArch: no controller profile matched this handheld's controls, so hotkeys were left as they were", true)
         } else {
@@ -473,7 +492,7 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         if (found.isEmpty()) return 0
         val keep = setOf("savefile_directory", "savestate_directory", "system_directory")
         // Anbernic's launcher has its own buttons and menu look (its Function-key menu): those are left as they are.
-        val values = settings.filterKeys { k -> k !in keep && k != "menu_driver" && (!k.startsWith("input_") || k == "input_overlay_hide_when_gamepad_connected") }
+        val values = settings.filterKeys { k -> k !in keep && k != "menu_driver" && (!k.startsWith("input_") || k == "input_overlay_hide_when_gamepad_connected") && k != ButtonLayoutRules.MENU_SWAP_KEY }
         var changed = 0; var files = 0; var locked = 0
         for (path in found) {
             val f = File(path)
