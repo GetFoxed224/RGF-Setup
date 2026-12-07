@@ -12,6 +12,8 @@ File: `RGFSetup-1.0.2.apk` (versionName 1.0.2, signed RetroGodFox). Installs ove
 - **YabaSanshiro and Eden:** games folder (and Yaba's Saturn BIOS) set for you, no more "set it by hand".
 - **DigiBit Play** gets its pictures and plays more systems; **ARMSX1** signs in to RetroAchievements for you.
 - **Phones and tablets keep their touch buttons** in every emulator.
+- **Retroid Pocket 2+ (Android 9) now supported,** with limits: apps that need Android 10 or newer (ES-DE, ARMSX2, Azahar, Cemu and a few others) are skipped with a plain note. The Pocket 2S is the same chip family and should work the same way, but hasn't been tested yet.
+- **RetroArch cores for ES-DE:** MAME, Game & Watch, DS, NES, PSP and 3DS games no longer hang on a black screen when started from ES-DE. RGF Setup now installs the core ES-DE asks for, including MAME - Current.
 
 **Coming next**
 - Syncthing save sync between your handhelds and PC
@@ -22,6 +24,9 @@ Play on!
 
 ### New
 
+- **Retroid Pocket 2+ support.** RGF Setup now installs and runs on Android 9. On the Pocket 2+ it uses Retroid's built-in
+  service (no pairing, no Shizuku, no computer). Apps that need a newer Android are skipped with a plain line ("needs Android
+  10 or newer"), never a red error. The Pocket 2S should work the same way (same chip family); not tested yet.
 - **Dual-screen emulators** on two-screen handhelds (AYN Thor, Retroid Pocket Duo, and other two-screen models): GBA DS, GBA Duo,
   Retro DS (SNES and PlayStation) and Cemu Plus (Wii U). They have their own "Dual-screen apps" section on the Apps page, between
   the emulators and the front ends. RGF Setup installs them and points each one at your games folder (Retro DS also gets your
@@ -40,6 +45,11 @@ Play on!
 
 ### Fixed
 
+- **RetroArch cores ES-DE asks for:** MAME, Game & Watch, DS, NES, PSP and 3DS games started from ES-DE hung on a black screen,
+  because ES-DE asked RetroArch for a core RGF Setup hadn't installed. RGF Setup now reads which core ES-DE will use for each
+  system you have games for and installs it (MAME uses MAME - Current). GameCube, Wii, PS1 and PS2 open in their own emulator
+  apps. Missing cores start downloading as soon as Set Up starts. Tested on the Retroid Pocket Nova.
+- **DuckStation on D-pad-only handhelds:** it uses the Digital Controller, so the D-pad moves in games.
 - **Games on internal storage and the SD card:** when a system has games in one place and a folder in the other, RGF Setup now
   asks which one to use, and nothing is chosen for you. If it isn't asked, the SD card is kept. RGF Setup also no longer switches
   away from your SD card when it holds a lot of games and counting them takes a while.
