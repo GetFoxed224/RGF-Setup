@@ -22,8 +22,19 @@ object EsdeAltRules {
         "cps3" to (listOf("FinalBurn Neo", "FB Neo") to "fbneo"),
         "switch" to (listOf("Eden (Standalone)") to "dev.eden.eden_emulator"),
         "xbox" to (listOf("hakuX (Standalone)") to "com.rfandango.haku_x"),
-        "xbox360" to (listOf("X360 Mobile (Standalone)", "X360 Mobile") to "emu.x360mobile.com")
+        "xbox360" to (listOf("X360 Mobile (Standalone)", "X360 Mobile") to "emu.x360mobile.com"),
+        // Test 76w8 (RP Nova core test, 7 Dec 2026): ES-DE 3.5.0 starts these with a RetroArch core RGF doesn't install
+        // (dolphin, mednafen_psx, pcee2, mamemess). The standalone apps RGF sets up are used instead; on the Nova, where ES-DE
+        // already had these choices, each one opened its own app and ran (MEASURED n=1 each). Only filled in: see [FILL_ONLY].
+        "gc" to (listOf("Dolphin (Standalone)") to "org.dolphinemu.dolphinemu"),
+        "wii" to (listOf("Dolphin (Standalone)") to "org.dolphinemu.dolphinemu"),
+        "psx" to (listOf("DuckStation (Standalone)") to "com.github.stenzek.duckstation"),
+        "ps2" to (listOf("AetherSX2 (Standalone)") to "xyz.aethersx2.android"),
+        "gameandwatch" to (listOf("Handheld Electronic (GW)") to "gw")
     )
+
+    /** Test 76w8: systems set only when ES-DE has no alternative emulator yet; a choice already made is kept. */
+    val FILL_ONLY: Set<String> = setOf("gc", "wii", "psx", "ps2", "gameandwatch")
 
     /** The command labels ES-DE offers for [system] in an es_systems.xml text (empty = no such system there). */
     fun labelsFor(esSystems: String, system: String): List<String> {

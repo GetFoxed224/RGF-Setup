@@ -65,6 +65,7 @@ object AppSystems {
         "com.nendo.argosy" to "Game launcher (RomM)",
         "rip.moth.cocoonshell" to "Game launcher",
         "com.iisulauncher" to "Game launcher",
+        "fyi.slot.konkr" to "Game launcher (cartridges)",
         "com.radikal.gamelauncher" to "Game launcher",
         "com.chrisproduction.digibitplay" to "Game launcher",
         "com.retroidpocket.gamelauncher" to "Game launcher",
@@ -97,7 +98,7 @@ object AppSystems {
     )
 
     /** What [pkg] plays ("" = not known). */
-    fun plays(pkg: String): String = PLAYS[pkg].orEmpty()
+    fun plays(pkg: String): String = PLAYS[pkg] ?: DualScreenApps.PLAYS[pkg].orEmpty()
 
     /** The name shown for an app: "Cemu (DS)" reads like Nintendo DS to a beginner (it's the dual-screen build of the Wii U emulator). */
     fun shownName(pkg: String, name: String): String = if (pkg == "info.cemu.cemu") "Cemu" else name

@@ -47,6 +47,10 @@ object DigiBitCfg {
         activity = "com.dsemu.drastic.DraSticActivity", romExtra = "GAMEPATH")
     private val DUCK = Emu("com.github.stenzek.duckstation", "DuckStation", "component",
         activity = "com.github.stenzek.duckstation.EmulationActivity", romExtra = "bootPath", extrasBool = mapOf("resumeState" to false))
+    // 76x5 (Moto G57, 7 Dec 2026, MEASURED n=1 each): DigiBit's tap opened the game in both. ARMSX2 needs its Main screen named:
+    // a plain open-with brings up Android's chooser (two of its screens take games).
+    private val GOPHER64 = viewOnly("io.github.gopher64.gopher64", "Gopher64")
+    private val ARMSX2 = Emu("com.armsx2", "ARMSX2", "view", activity = "com.armsx2.Main")
     private fun aether(pkg: String, name: String) = Emu(pkg, name, "component", activity = "xyz.aethersx2.android.EmulationActivity", romExtra = "bootPath")
 
     /**
@@ -57,7 +61,7 @@ object DigiBitCfg {
         Sys("nes", "nes", listOf(ra("nestopia", "Nestopia"))),
         Sys("snes", "snes", listOf(ra("snes9x", "Snes9x"))),
         Sys("n64", "n64", listOf(viewOnly("org.mupen64plusae.v3.fzurita.pro", "Mupen64Plus FZ Pro"), viewOnly("org.mupen64plusae.v3.fzurita", "Mupen64Plus FZ"),
-            ra("mupen64plus_next_gles3", "Mupen64Plus-Next"))),
+            GOPHER64, ra("mupen64plus_next_gles3", "Mupen64Plus-Next"))),
         Sys("gb", "gb", listOf(ra("gambatte", "Gambatte"))),
         Sys("gbc", "gbc", listOf(ra("gambatte", "Gambatte"))),
         Sys("gba", "gba", listOf(ra("mgba", "mGBA"))),
@@ -71,7 +75,7 @@ object DigiBitCfg {
         Sys("md", "genesis", listOf(ra("genesis_plus_gx", "Genesis Plus GX"))),
         Sys("dc", "dreamcast", listOf(viewOnly("com.flycast.emulator", "Flycast"), ra("flycast", "Flycast"))),
         Sys("ps1", "psx", listOf(DUCK)),
-        Sys("ps2", "ps2", listOf(aether("xyz.aethersx2.android", "AetherSX2"), aether("xyz.aethersx2.cturnip", "NetherSX2"))),
+        Sys("ps2", "ps2", listOf(aether("xyz.aethersx2.android", "AetherSX2"), aether("xyz.aethersx2.cturnip", "NetherSX2"), ARMSX2)),
         Sys("ps3", "ps3", emptyList()),
         Sys("psp", "psp", listOf(viewOnly("org.ppsspp.ppssppgold", "PPSSPP Gold"), viewOnly("org.ppsspp.ppsspp", "PPSSPP"))),
         Sys("atari2600", "atari2600", emptyList()),
@@ -97,7 +101,8 @@ object DigiBitCfg {
      * `[art] scrape_source=4` (LaunchBox, MEASURED on the Duo 5 Dec: 3 is LibRetro Thumbnails) and `[platforms] setup_done=true`. Every other key and section, and `[library] games`, stay as
      * they were, byte for byte; `[achievements]` is never looked at.
      */
-    fun merge(old: String?, paths: Map<String, List<String>>, trees: Map<String, String>, emulators: Map<String, String>, esdeMedia: String?): String {
+    fun merge(old: String?, paths: Map<String, List<String>>, trees: Map<String, String>, emulators: Map<String, String>, esdeMedia: String?,
+              games: Map<String, String>? = null): String {
         val text = (old ?: "").replace("\r\n", "\n")
         val lines: MutableList<String> = if (text.isEmpty()) mutableListOf() else text.split("\n").toMutableList()
         setKey(lines, "library", "paths", dict(paths.toSortedMap().map { (k, v) -> q(k) to v.joinToString(", ", "[", "]") { q(it) } }))
@@ -108,6 +113,13 @@ object DigiBitCfg {
             dict(kept.entries.map { it.key to it.value })
         }
         if (esdeMedia != null) setKey(lines, "library", "esde_media_path", q(esdeMedia))
+        // 76x (owner 7 Dec 2026): RGF writes the game list itself (no Scan folder press per system). A system DigiBit already
+        // lists (the user scanned it) keeps its own list; only empty or missing ones get RGF's ([games]: id -> list text).
+        if (!games.isNullOrEmpty()) setKey(lines, "library", "games", null) { existing ->
+            val kept = existing?.let { topLevel(it) } ?: linkedMapOf()
+            games.toSortedMap().forEach { (k, v) -> val have = kept[q(k)]; if (have == null || have.replace(Regex("\\s"), "") == "[]") kept[q(k)] = v }
+            dict(kept.entries.map { it.key to it.value })
+        }
         setKey(lines, "art", "scrape_source", "4")
         setKey(lines, "platforms", "setup_done", "true")
         return lines.joinToString("\n").let { if (it.endsWith("\n")) it else it + "\n" }

@@ -47,10 +47,10 @@ android {
         // Owner, 27 Nov: the installed package. The Kotlin namespace (source packages, R, BuildConfig, ShellTapMain) stays
         // com.example.sdcardautoloadforandroidsetup: only the applicationId is what Android and the shell see.
         applicationId = "com.retrogodfox.rgfsetup"
-        minSdk = 29
+        minSdk = 28 // 76u: Retroid Pocket 2+ (Android 9). Android 10+ calls are guarded.
         targetSdk = 37
         versionCode = 96
-        versionName = "test 76t"
+        versionName = "test 76y16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // handhelds are ARM: no x86 libraries (owner, 27 Nov)
@@ -134,8 +134,9 @@ tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkReleaseKey) 
 // Build 72 (release candidate base, owner 28 Nov): the release build is "1.0.0", versionCode 100 (above every test build).
 // Debug/tester builds keep versionName "test NN" from defaultConfig. Release = TEST_HOOKS false, not debuggable, signed
 // only with the private key above (checkReleaseKey stops it otherwise). Build it with: gradlew app:assembleRelease
-val releaseVersionName = "1.0.1"
-val releaseVersionCode = 102 // 1.0.1 (owner, 1 Dec): security hotfix (card manifest, install identity, restore paths)
+val releaseVersionName = "1.0.2"
+val releaseVersionCode = 103 // 1.0.2 (owner, 7 Dec): dual-screen apps, storage question, graphics by chip, Yaba/Eden folders
+// 1.0.1 was 102 (owner, 1 Dec): security hotfix (card manifest, install identity, restore paths)
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { out ->

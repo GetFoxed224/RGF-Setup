@@ -37,8 +37,48 @@ object CoreRules {
         "pico8" to "retro8",
         "cps1" to "fbneo",
         "cps2" to "fbneo",
-        "cps3" to "fbneo"
+        "cps3" to "fbneo",
+        // Test 76w8 (owner 7 Dec 2026, RP Nova core test): ES-DE starts MAME with "MAME - Current" (mamearcade, 61 MB
+        // download). Without it a MAME game from ES-DE is a black screen. The owner chose this core over MAME 2003-Plus.
+        "mame" to "mamearcade",
+        // ES-DE's "Handheld Electronic (GW)" (0.1 MB); its default "Multi (MESS)" is 62 MB, so ES-DE is pointed at GW instead.
+        "gameandwatch" to "gw"
     )
+
+    /**
+     * Test 76w8: cores bigger than this (download KB) are not added just because ES-DE asks for them; they are logged.
+     * [BIG_OK] are the ones the owner said yes to.
+     */
+    const val ESDE_MAX_KB = 20_000L
+    val BIG_OK: Set<String> = setOf("mamearcade")
+
+    /** Test 76w8: (ES-DE system name, its games folder name under the games root) for each system in an es_systems.xml text. */
+    fun esdeSystems(esSystems: String): List<Pair<String, String>> =
+        Regex("(?s)<system>(.*?)</system>").findAll(esSystems).mapNotNull { m ->
+            val b = m.groupValues[1]
+            val name = Regex("<name>\\s*([^<]+?)\\s*</name>").find(b)?.groupValues?.get(1) ?: return@mapNotNull null
+            val folder = Regex("<path>\\s*%ROMPATH%/([^<]+?)\\s*</path>").find(b)?.groupValues?.get(1) ?: return@mapNotNull null
+            name to folder
+        }.toList()
+
+    /**
+     * Test 76w8: the RetroArch core ES-DE starts for [system]: the command labelled [alt] (ES-DE's alternative emulator), else
+     * its first command. Null when that command is not a RetroArch core (a standalone app) or the system isn't in [esSystems].
+     */
+    fun esdeCore(esSystems: String, system: String, alt: String?): String? {
+        val block = Regex("(?s)<system>(.*?)</system>").findAll(esSystems).map { it.groupValues[1] }
+            .firstOrNull { Regex("<name>\\s*" + Regex.escape(system) + "\\s*</name>").containsMatchIn(it) } ?: return null
+        val cmds = Regex("(?s)<command\\s+label=\"([^\"]*)\"\\s*>(.*?)</command>").findAll(block)
+            .map { unescape(it.groupValues[1]) to it.groupValues[2] }.toList()
+        val cmd = (alt?.let { a -> cmds.firstOrNull { it.first.equals(a, ignoreCase = true) } } ?: cmds.firstOrNull())?.second ?: return null
+        return Regex("cores/([a-z0-9_]+)_libretro_android\\.so").find(cmd)?.groupValues?.get(1)
+    }
+
+    /** Test 76w8: may a core ES-DE asks for be added automatically? Yes when it's small enough or the owner said yes. */
+    fun mayAutoAdd(core: String, listed: Map<String, Listed>?): Boolean =
+        core in BIG_OK || (listed?.get(zipName(core))?.kb ?: Long.MAX_VALUE) <= ESDE_MAX_KB
+
+    private fun unescape(s: String) = s.replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 
     fun soName(core: String) = "${core}_libretro_android.so"
     fun zipName(core: String) = "${core}_libretro_android.so.zip"

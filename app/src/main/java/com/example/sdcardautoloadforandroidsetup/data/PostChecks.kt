@@ -223,7 +223,7 @@ object PostChecks {
             "dev.eden.eden_emulator" -> eden(pkg, cardRoot)
             "me.magnum.melonds", "me.magnum.melonds.nightly" -> melon(pkg, cardRoot, seen = true)
             "me.magnum.melondualds" -> melon(pkg, cardRoot, seen = false)
-            "com.neogamelab.neostation", "com.retrohrai.launcher" -> romsRootOf(pkg, cardRoot)
+            "com.neogamelab.neostation", "com.retrohrai.launcher", "fyi.slot.konkr" -> romsRootOf(pkg, cardRoot)
             // Build 72c CL-72f: with all-files access Console Launcher keeps its games folder as a path (no folder grant to look
             // at): its Library count, read by the script, is the proof; only the picker route has a grant to check.
             "com.k2.consolelauncher" -> if (allFilesAllowed(pkg)) unknown("its games folder is kept as a path (all-files access); its Library count is in the log") else romsRootOf(pkg, cardRoot)
@@ -242,6 +242,16 @@ object PostChecks {
             "dev.cannoli.scorza" -> cannoli(cardRoot)
             "org.citra.emu" -> citraMmj(access)
             "info.cemu.cemu" -> cemu(pkg, access)
+            // 76y: the two-screen apps (DualScreenApps). GBA Duo and Cemu Plus hold their folder by Android's picker grant;
+            // GBA DS and Retro DS keep it in their own settings file.
+            DualScreenApps.GBA_DUO -> games(pkg, cardRoot, "gba", seen = true)
+            DualScreenApps.CEMU_PLUS -> games(pkg, cardRoot, "wiiu", seen = true)
+            DualScreenApps.GBA_DS -> DualScreenApps.getKey(read(access, access.resolve(DualScreenApps.GBA_DS_CFG)), "rom_dir")
+                ?.let { ok("games folder $it (gba-ds.cfg)") } ?: notSet("no games folder in GBA DS/gba-ds.cfg")
+            DualScreenApps.RETRO_DS -> read(access, access.resolve(DualScreenApps.RETRO_DS_CFG)).let { t ->
+                val snes = DualScreenApps.getKey(t, "rom_dir"); val psx = DualScreenApps.getKey(t, "rom_dir_psx")
+                if (snes == null && psx == null) notSet("no games folder in RetroDS/retrods.cfg") else ok("SNES ${snes ?: "-"}, PS1 ${psx ?: "-"} (retrods.cfg)")
+            }
             RetroArchSetup.PACKAGE -> retroArch(cardRoot, access, context, retroArchTree)
             "com.raofflineproxy" -> raOfflineProxy()
             SpeakerEq.PACKAGE -> speakerEq()

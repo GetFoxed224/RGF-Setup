@@ -94,10 +94,16 @@ object ArtSystems {
 
 /** The artwork folder made when there is none to fill: laid out as an ES-DE folder, so ES-DE and NeoStation read it as it is. */
 object ArtFolder {
-    const val NAME = "RGF Artwork"
+    /** 76w (owner, 6 Dec): "Game Artwork", laid out like ES-DE (downloaded_media + gamelists); only when ES-DE isn't there. */
+    const val NAME = "Game Artwork"
+    /** Before 76w: an existing one with pictures is still used (nothing downloaded twice). */
+    const val OLD_NAME = "RGF Artwork"
     const val MEDIA = "downloaded_media"
 
     fun media(cardRoot: File) = File(cardRoot, "$NAME/$MEDIA")
+
+    /** The artwork root on [cardRoot] that holds pictures already (new name first, then the old one), or null. */
+    fun existing(cardRoot: File): File? = listOf(NAME, OLD_NAME).map { File(cardRoot, it) }.firstOrNull { hasPictures(File(it, MEDIA)) }
 
     /**
      * Where pictures go in a folder the user [chose]: its downloaded_media, as in an ES-DE folder (RetroHrai and NeoStation

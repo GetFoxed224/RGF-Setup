@@ -83,7 +83,9 @@ class Test74qTest {
         // Listed only where offered, and a pack or card entry with its id is dropped everywhere else.
         val vm = src("ui/MainViewModel.kt")
         assertTrue(vm.contains("if (!com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.offered(Build.MODEL)) emptyList()"))
-        assertTrue(vm.contains("it.id != com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE }) + speakerEq"))
+        // 76y: the two-screen apps' filter and list were added to the same line, so it is checked in two parts.
+        assertTrue(vm.contains("it.id != com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE "))
+        assertTrue(vm.contains(") + speakerEq"))
     }
 
     @Test fun manifest_hasItsEntry() {

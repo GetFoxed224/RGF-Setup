@@ -85,6 +85,11 @@ object Controllers {
     fun dpadOnly(userHasSticks: Boolean?, model: String, oldSwitch: Boolean, axesSayNoSticks: Boolean, guess: Boolean? = null): Boolean =
         userHasSticks?.not() ?: dpadOnlyByModel(model) ?: guess ?: (oldSwitch || axesSayNoSticks) // 76j: guess = the nearest known handheld's answer, only for an unknown model
 
+    /** 76w: makers of gaming handhelds (Build.MANUFACTURER + BRAND): their pads count as built in even when Android calls them external. */
+    private val HANDHELD_BRANDS = Regex("(?i)retroid|moorechip|\\bayn\\b|ayaneo|anbernic|konkr|mangmi|logitech|razer|gpd|ayntec|powkiddy|miyoo|trimui|retroflag|abernic")
+
+    fun handheldBrand(makerAndBrand: String): Boolean = HANDHELD_BRANDS.containsMatchIn(makerAndBrand)
+
     /** The question is asked once, only when the model isn't in the table and the user hasn't answered. */
     fun shouldAsk(userHasSticks: Boolean?, model: String): Boolean = userHasSticks == null && dpadOnlyByModel(model) == null
 

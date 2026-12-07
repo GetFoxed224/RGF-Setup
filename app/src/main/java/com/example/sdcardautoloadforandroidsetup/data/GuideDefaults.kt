@@ -250,7 +250,7 @@ object GuideDefaults {
             val kept = if (wrote) "" else if (back == "True" && saveStates == "True") " (already set)" else " (your own settings, left as they are)"
             host.log("Dolphin: GFX.ini [Settings] $key = $back; Dolphin.ini [Core] EnableSaveStates = $saveStates (read back)$kept", back == null)
             host.result(pkg, PART, if (back == null) RunStatus.FAILED else if (wrote) RunStatus.DONE else RunStatus.CHECKED,
-                "save states = $saveStates, compile shaders before starting = $back" + kept)
+                "save states = ${saveStates ?: "not set (Dolphin's own default)"}, compile shaders before starting = ${back ?: "not set"}" + kept)
         } catch (e: StorageAccess.LockedSettings) {
             host.log("Dolphin: save states and shader compiling are left to you (this handheld's own copy keeps its settings private)", false)
         }

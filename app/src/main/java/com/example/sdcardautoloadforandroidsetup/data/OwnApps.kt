@@ -8,7 +8,8 @@ object OwnApps {
     /** Paid apps sold on the Play Store: never downloaded by RGF Setup (owner, 27 Nov). */
     val PLAY_PAID = setOf("org.ppsspp.ppssppgold", "org.mupen64plusae.v3.fzurita.pro", "io.recompiled.redream", "org.devmiyax.yabasanshioro2.pro", BEACON, DRASTIC)
 
-    /** 76n (owner, 5 Dec): DraStic DS (paid, Play Store only, no public repo) and DigiBitPlay (free front end, Play Store only). */
+    /** 76n (owner, 5 Dec): DraStic DS (paid, Play Store only, no public repo). DigiBit Play: free front end from Chris Production's
+     * Patreon (free tier); not on the Play Store (its store page is a 404, 7 Dec 2026). */
     const val DRASTIC = "com.dsemu.drastic"
     const val DIGIBITPLAY = "com.chrisproduction.digibitplay"
     /** 76o: Retroid Launcher, Retroid's own front end (system app): listed only where it is installed. */
@@ -30,7 +31,13 @@ object OwnApps {
     val OWN_APK_APPS = EX_APPS.map { (p, v) -> p to v.first } + listOf(
         "org.ppsspp.ppssppgold" to "PPSSPP Gold", "org.mupen64plusae.v3.fzurita.pro" to "Mupen64Plus FZ Pro", "io.recompiled.redream" to "Redream Premium",
         "org.dolphinemu.handheld" to "Dolphin for Handheld", "org.devmiyax.yabasanshioro2.pro" to "YabaSanshiro 2 Pro",
-        BEACON to "Beacon Game Launcher (paid)", DRASTIC to "DraStic DS (paid)", DIGIBITPLAY to "DigiBitPlay (Play Store)", RETROID_LAUNCHER to "Retroid Launcher", RgHome.PACKAGE to "RG Home")
+        BEACON to "Beacon Game Launcher (paid)", DRASTIC to "DraStic DS (paid)", DIGIBITPLAY to "DigiBit Play", RETROID_LAUNCHER to "Retroid Launcher", RgHome.PACKAGE to "RG Home")
+
+    /** 76x7 (owner, 7 Dec): own-APK apps RGF Setup sets up that are always in the app list, installed or not. */
+    val ALWAYS_LISTED = setOf(DIGIBITPLAY)
+
+    /** Where to get [DIGIBITPLAY] when it isn't installed. */
+    const val DIGIBIT_WHERE = "get it free from Chris Production's Patreon (free tier) and install it"
 
     /** The icon keys of the Extras page (the app's own icon, or the project's logo when it has none). */
     val EXTRAS_ICONS = listOf("recompa", "games.portallauncher.app", "org.emunix.unipatcher")

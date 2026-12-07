@@ -145,6 +145,10 @@ data class DashboardUiState(
     val dpadOnly: Boolean = false,
     /** Build 71 (M6): ask "Does your handheld have analogue sticks?" (model not in the table, not answered yet). */
     val askSticks: Boolean = false,
+    /** 76w: the "How will you play?" pop-up (no controller found, or only a Bluetooth/USB one on a phone or tablet). */
+    val askPlay: Boolean = false,
+    /** 76w: "A controller" was chosen but none is connected yet. */
+    val padMissing: Boolean = false,
     /** 75m: the face-button layout id ("nintendo" or "xbox"): the saved choice, else the default for this handheld. */
     val buttonLayout: String = "nintendo",
     /** Build 71 (M16): the "Your folders" rows (games, BIOS, keys and firmware). */
@@ -295,6 +299,8 @@ data class ArtUi(
 
 /** ES-DE's package (confirmed from ES-DE 3.5.0-65). It's paid, so it is installed from the user's own APK. */
 const val ESDE_ID = "org.es_de.frontend"
+/** 76w: the answer to "How will you play?": touch, pad (Bluetooth/USB controller) or handheld. */
+const val PLAY_MODE = "play_mode"
 const val ESDE_CUSTOM_ID = "767644078"
 /** Part of StorageAccess.LockedSettings' message: a handheld's own copy that keeps its settings private. */
 const val LOCKED_TEXT = "keeps its settings private"
@@ -312,6 +318,9 @@ private const val RPCSX_PKG = "net.rpcsx"
 private const val COCOON_PKG = "rip.moth.cocoonshell" // build 72c F2
 /** Test 72a: the most time the Welcome page's games count may take per storage. */
 private const val GAMES_SCAN_MS = 4000L
+
+/** 76y8: the Apps page heading for the two-screen apps (GBA DS, GBA Duo, Retro DS, Cemu Plus). */
+const val DUAL_SCREEN_SECTION = "Dual-screen apps"
 
 /** One row in the "choose apps" list. */
 data class PickerRow(
@@ -568,7 +577,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(mediaFolder = prefs.getString("media_folder", "").orEmpty()) }
             applyConfirmedFolders() // build 71 (M16)
             _uiState.update { it.copy(raUser = ra.login?.user, raHardcore = ra.hardcore,
-                dpadOnly = isDpadOnly(null), askSticks = com.example.sdcardautoloadforandroidsetup.data.Controllers.shouldAsk(userHasSticks(), android.os.Build.MODEL),
+                dpadOnly = isDpadOnly(null), askSticks = com.example.sdcardautoloadforandroidsetup.data.Controllers.shouldAsk(userHasSticks(), android.os.Build.MODEL), askPlay = shouldAskPlay(),
                 buttonLayout = buttonLayout().id) }
             _uiState.update { it.copy(tapHelperOn = com.example.sdcardautoloadforandroidsetup.data.TapHelper.isOn,
                 tapHelperAuto = com.example.sdcardautoloadforandroidsetup.data.TapHelper.service == null && shell == ShizukuState.READY) }
@@ -613,7 +622,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         else "${g.size} system(s), ${g.values.sum()} game(s) ($top${if (g.size > 6) ", …" else ""})"
                 }
                 val now = _uiState.value.selectedVolume
-                val better = if (!autoPick || now == null || games[now.path.absolutePath].orEmpty().isNotEmpty()) null
+                // 76y5 (owner, 7 Dec, Odin 3 Portal: "Games found on Internal Storage: chose it" with 24789 games on the card, its
+                // count cut off by the time limit): a storage with its own games folder is never swapped away silently.
+                val better = if (!autoPick || now == null || games[now.path.absolutePath].orEmpty().isNotEmpty() ||
+                    RomFolders.romsRoot(now.path.absolutePath) != null) null
                     else volumes.filter { v -> games[v.path.absolutePath].orEmpty().isNotEmpty() }
                         .maxByOrNull { v -> games[v.path.absolutePath].orEmpty().values.sum() }
                 _uiState.update { s ->
@@ -888,7 +900,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val sticks = listOf(android.view.MotionEvent.AXIS_X to "X", android.view.MotionEvent.AXIS_Y to "Y", android.view.MotionEvent.AXIS_Z to "Z", android.view.MotionEvent.AXIS_RZ to "RZ")
                     .filter { d.getMotionRange(it.first, js) != null }.joinToString("") { it.second }
                 if (!i.gamepadSource && i.face == 0 && !i.dpad) continue
-                appendLine("input \"${d.name}\": gamepad ${i.gamepadSource}, face ${i.face}, shoulders ${i.shoulders}, start/select ${i.startSelect}, d-pad ${i.dpad}, axes ${sticks.ifEmpty { "none" }}, external ${d.isExternal}${if (pad?.id == d.id) " <- the pad" else ""}")
+                appendLine("input \"${d.name}\": gamepad ${i.gamepadSource}, face ${i.face}, shoulders ${i.shoulders}, start/select ${i.startSelect}, d-pad ${i.dpad}, axes ${sticks.ifEmpty { "none" }}, external ${android.os.Build.VERSION.SDK_INT >= 29 && d.isExternal}${if (pad?.id == d.id) " <- the pad" else ""}")
             }
             appendLine("model ${Build.MODEL}: D-pad only ${isDpadOnly(pad)} (table ${com.example.sdcardautoloadforandroidsetup.data.Controllers.dpadOnlyByModel(Build.MODEL) ?: "not listed"}, answer ${prefs.getString("has_sticks", null) ?: "none"})")
         }
@@ -1262,9 +1274,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ?.replace("&quot;", "\"")?.replace("&amp;", "&").orEmpty() } catch (_: Exception) { "" }
             if (set.isNotBlank() && File(set).isDirectory) return File(set)
         }
-        // ES-DE's own folder, if it has pictures already: its gaps are filled. Otherwise a folder of our own, which no front end owns.
+        // 76w (owner, 6 Dec): ES-DE there = its own downloaded_media, even when still empty. Every front end RGF Setup connects
+        // (NeoStation, RetroHrai, iiSU, Cocoon, Cannoli, Daijisho) reads an ES-DE folder, so one folder serves them all.
         val own = esde ?: sd.listFiles()?.firstOrNull { it.isDirectory && it.name.equals("ES-DE", true) }
-        if (own != null && com.example.sdcardautoloadforandroidsetup.data.ArtFolder.hasPictures(File(own, "downloaded_media"))) return File(own, "downloaded_media")
+        if (own != null) return File(own, "downloaded_media")
+        // No ES-DE: the folder with pictures already (Game Artwork, or RGF Artwork from before 76w), else a new Game Artwork.
+        com.example.sdcardautoloadforandroidsetup.data.ArtFolder.existing(sd)?.let { return File(it, "downloaded_media") }
         return com.example.sdcardautoloadforandroidsetup.data.ArtFolder.media(sd)
     }
 
@@ -1275,6 +1290,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ArtFront(NEOSTATION, "NeoStation", "Runs its own Import from ES-DE. Nothing is copied"),
         ArtFront(DAIJISHO, "Daijishō", "Imports box art for each system by pressing its buttons: about half a minute a system, and it needs Wireless debugging. Leave the handheld alone meanwhile"),
         ArtFront(RETROHRAI, "RetroHrai", "Sets its external media folder. Nothing is copied"),
+        // 76x5 (owner 7 Dec 2026): DigiBit Play keeps its own picture folder, so the pictures are copied in (as its own Import does).
+        ArtFront(com.example.sdcardautoloadforandroidsetup.data.TapScripts.DIGIBIT, "DigiBit Play", "Copies the pictures into its own folder (takes up space again)"),
         // Build 72c route #2 (F1): iiSU's ES-DE link to the artwork folder (needs iiSU set up first, and the gamelists the Artwork step writes).
         ArtFront(IISU_PKG, "iiSU", "Links its ES-DE metadata to this folder, then reloads it. Nothing is copied"),
         // Build 72c F2: Cocoon's own ES-DE link to the artwork folder. Build 72o (owner-approved release plan): by hand for 1.0.0
@@ -1326,6 +1343,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 ?: throw IllegalStateException("the pictures aren't in a folder called downloaded_media, so it can't link them")), "connected (its ES-DE link reads this folder). Box art shows in iiSU")
                             RETROHRAI -> true to runArtScript(com.example.sdcardautoloadforandroidsetup.data.TapScripts.retroHraiArt(dest.takeIf { it.name.equals("downloaded_media", true) }?.parentFile?.let { cardPath(sd, it) }
                                 ?: throw IllegalStateException("the pictures aren't in a folder called downloaded_media, so it can't find them")), "connected")
+                            com.example.sdcardautoloadforandroidsetup.data.TapScripts.DIGIBIT -> true to com.example.sdcardautoloadforandroidsetup.data.TapScripts.digibitArtFrom(sd.absolutePath,
+                                (dest.takeIf { it.name.equals("downloaded_media", true) }?.parentFile
+                                    ?: throw IllegalStateException("the pictures aren't in a folder called downloaded_media, so it can't find them")).absolutePath)
                             else -> null to ""
                         }
                     } catch (e: Throwable) { false to (e.message ?: why(e)) }
@@ -1611,6 +1631,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Count again, so the page shows what is there now.
         runScope.launch {
             while (_uiState.value.isRunning) kotlinx.coroutines.delay(300)
+            // 76w (Moto G57, owner 6 Dec: ES-DE never pointed at the pictures): the ticked front ends are connected straight after
+            // (ES-DE first; Daijisho stays a choice of its own: it takes minutes). Only after a finished download.
+            if (_uiState.value.art.ended.startsWith("Done") && _uiState.value.art.frontsOn.isNotEmpty()) {
+                connectArt()
+                kotlinx.coroutines.delay(500)
+                while (_uiState.value.isRunning) kotlinx.coroutines.delay(300)
+            }
             if (_uiState.value.art.open) scanArt()
         }
     }
@@ -1894,7 +1921,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val asks = com.example.sdcardautoloadforandroidsetup.data.RomFolders.inBoth(card, systems).map { (s, i, c) -> RomAsk(s, romLabel(s), i, c) }.sortedBy { it.label }
             _uiState.update {
                 if (asks.isEmpty()) it.copy(wizardPage = next)
-                else it.copy(romAsk = asks, romAskNext = next, romPlaces = asks.associate { a -> a.system to (saved[a.system] ?: (a.internal > a.card)) })
+                else it.copy(romAsk = asks, romAskNext = next, romPlaces = asks.associate { a -> a.system to (saved[a.system] ?: false) })
             }
         }
     }
@@ -2072,9 +2099,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else {
                     // 1.0.0 (known issue 2): a ticked app's system with games on both storages is asked about, as the wizard does.
                     // Each starts on its saved answer, else the storage with more of its games (RP6 73b: 16 internal vs 1 on the card).
-                    val saved = romPicks() // the Systems page's saved answer, else the storage with more of its games (as the wizard does)
+                    val saved = romPicks() // the saved answer, else the SD card ticked first (76y11, owner 7 Dec: no "more games wins")
                     pendingRomAsk = start
-                    _uiState.update { it.copy(romAsk = asks, romPlaces = asks.associate { a -> a.system to (saved[a.system] ?: (a.internal > a.card)) }) }
+                    _uiState.update { it.copy(romAsk = asks, romPlaces = asks.associate { a -> a.system to (saved[a.system] ?: false) }) }
                 }
             }
         }
@@ -2437,7 +2464,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun wizardStart(mode: String) {
         val sd = _uiState.value.selectedVolume?.path ?: run { addLog("No SD card found", true); return }
         if (!_uiState.value.canRun) { addLog("Finish the Access page first", true); return }
-        askRaThen(if (mode == "restore") installed(cannoliPkg) else cannoliPkg in _uiState.value.frontEndsOn, scope = if (mode == "restore") null else ({ wizardChoiceNow().ids.toSet() })) { if (mode == "restore") wizardStartNow(mode, sd) else askOwnApksThen({ wizardChoiceNow().ids }) { wizardStartNow(mode, sd) } }
+        askRaThen(if (mode == "restore") installed(cannoliPkg) else cannoliPkg in _uiState.value.frontEndsOn, scope = if (mode == "restore") null else ({ wizardChoiceNow().ids.toSet() })) { if (mode == "restore") askRomPlacesThen(null) { wizardStartNow(mode, sd) } else askOwnApksThen({ wizardChoiceNow().ids }) {
+            askRomPlacesThen(wizardChoiceNow().ids.map(::pkgForId).toSet()) { wizardStartNow(mode, sd) } } }
+    }
+
+    /**
+     * 76y7 (owner, 7 Dec, Odin 3 Portal: a from-scratch run sent Switch to internal Roms/Switch and no question came up; the
+     * Systems page's question only shows when that page is passed): right before Start, a system of these [packages] (null =
+     * every system) with games on internal storage and its folder on the card, not answered this run, is asked about. The
+     * answer goes through [romAskDone] (pendingRomAsk), like "Only some apps"; Back cancels the run.
+     */
+    private fun askRomPlacesThen(packages: Set<String>?, go: () -> Unit) {
+        val card = _uiState.value.selectedVolume?.path?.absolutePath.orEmpty()
+        val answered = romPlacesThisRun.keys
+        _uiState.update { it.copy(lookingAtGames = true) }
+        runScope.launch {
+            val asks = try {
+                val systems = packages?.flatMap { RomFolders.PACKAGE_SYSTEMS[it].orEmpty() }?.toSet() ?: RomFolders.ALIASES.keys
+                RomFolders.inBoth(card, systems.filter { it !in answered }).map { (s, i, c) -> RomAsk(s, romLabel(s), i, c) }.sortedBy { it.label }
+            } catch (_: Exception) { emptyList() } finally { _uiState.update { it.copy(lookingAtGames = false) } }
+            if (asks.isEmpty()) { go(); return@launch }
+            val saved = romPicks() // the saved answer, else the SD card (no "fuller wins" guess)
+            pendingRomAsk = go
+            _uiState.update { it.copy(romAsk = asks, romPlaces = asks.associate { a -> a.system to (saved[a.system] ?: false) }) }
+        }
     }
 
     private fun wizardStartNow(mode: String, sd: File) {
@@ -2691,6 +2741,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * The labels are read from the installed ES-DE's own es_systems.xml (its APK; ES-DE Custom Systems' copy first when it
      * has that system). Only systems with games, and only when the app or core it needs is there. Read back after writing.
      */
+    /**
+     * 76w8 (RP Nova core test, 7 Dec 2026): the RetroArch cores ES-DE will ask for. For each ES-DE system whose games folder
+     * (under the games root) has games: its alternative emulator if one is set, else its first command, read from the installed
+     * ES-DE's own es_systems.xml (Custom Systems' copy first). Returns (cores to add, "system (core)" left out for size).
+     */
+    private fun esdeAskedCores(sdRoot: File, listed: Map<String, com.example.sdcardautoloadforandroidsetup.data.CoreRules.Listed>?): Pair<List<String>, List<String>> {
+        val none = emptyList<String>() to emptyList<String>()
+        if (!installed(ESDE_ID)) return none
+        val rules = com.example.sdcardautoloadforandroidsetup.data.CoreRules
+        val alts = com.example.sdcardautoloadforandroidsetup.data.EsdeAltRules
+        val esde = com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(sdRoot.absolutePath)
+            ?: File("/storage/emulated/0/ES-DE").takeIf { File(it, "settings/es_settings.xml").isFile }
+        val bundled = try {
+            java.util.zip.ZipFile(app.packageManager.getApplicationInfo(ESDE_ID, 0).sourceDir).use { z ->
+                z.getEntry("assets/systems/android/es_systems.xml")?.let { e -> z.getInputStream(e).bufferedReader().use { it.readText() } }
+            }
+        } catch (_: Exception) { null } ?: return none
+        val custom = esde?.let { File(it, "custom_systems/es_systems.xml") }?.takeIf { it.isFile }?.let { try { it.readText() } catch (_: Exception) { null } }
+        val roms = com.example.sdcardautoloadforandroidsetup.data.RomFolders.romsRoot(sdRoot.absolutePath) ?: return none
+        val add = mutableListOf<String>(); val big = mutableListOf<String>()
+        val systems = (custom?.let { rules.esdeSystems(it) }.orEmpty() + rules.esdeSystems(bundled)).distinctBy { it.first }
+        for ((sys, folder) in systems) {
+            if (com.example.sdcardautoloadforandroidsetup.data.RomFolders.gameCount(File(roms, folder)) == 0) continue
+            val alt = esde?.let { d -> File(d, "gamelists/$sys/gamelist.xml").takeIf { it.isFile }?.let { f -> alts.altOf(try { f.readText() } catch (_: Exception) { null }) } }
+            val text = if (custom != null && alts.labelsFor(custom, sys).isNotEmpty()) custom else bundled
+            val core = rules.esdeCore(text, sys, alt) ?: continue
+            if (rules.mayAutoAdd(core, listed)) add += core else big += "$sys ($core)"
+        }
+        return add.distinct() to big.distinct()
+    }
+
+    /**
+     * 76w9: starts the missing cores' downloads at the start of a run (only when RGF already has access to RetroArch's folder,
+     * so it knows which are missing). Same list as the RetroArch step: the guide's, the systems with games', ES-DE's.
+     */
+    private fun startCorePrefetch(sdRoot: File): com.example.sdcardautoloadforandroidsetup.data.RetroArchCores.Prefetch? {
+        val tree = prefs.getString("ra_tree", null)?.let { android.net.Uri.parse(it) }
+        if (tree == null || !retroArchCores.hasAccess(tree)) return null
+        addLog("RetroArch cores: missing ones start downloading now, while the run goes on")
+        return retroArchCores.startPrefetch(tree, File(app.getExternalFilesDir(null), "downloads/cores-early")) {
+            val rules = com.example.sdcardautoloadforandroidsetup.data.CoreRules
+            val asked = try { esdeAskedCores(sdRoot, retroArchCores.listing()).first } catch (_: Exception) { emptyList() }
+            rules.coresFor(rules.systemsWithGames(sdRoot.absolutePath)) + asked
+        }
+    }
+
     private fun esdeAltEmulators(sdRoot: File) {
         if (!installed(ESDE_ID) || !mayChange(ESDE_ID)) return
         val name = "ES-DE"
@@ -2714,7 +2810,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         for ((system, want) in rules.WANTED) {
             if (system !in withGames) continue
             val (labels, needs) = want
-            val haveIt = if (needs.contains('.')) installed(needs) else installed(RetroArchSetup.PACKAGE) && (raCores.isEmpty() || "$needs=" in raCores)
+            // 76w8: a core RGF installs in this same run (the RetroArch step comes after this one) counts as there.
+            val haveIt = if (needs.contains('.')) installed(needs) else installed(RetroArchSetup.PACKAGE) &&
+                (raCores.isEmpty() || "$needs=" in raCores || needs in com.example.sdcardautoloadforandroidsetup.data.CoreRules.coresFor(withGames))
             if (!haveIt) { notes += "$system: ${if (needs.contains('.')) nameOf(needs) else "the $needs core"} isn't installed"; continue }
             val offered = custom?.let { rules.labelsFor(it, system) }?.takeIf { it.isNotEmpty() } ?: rules.labelsFor(bundled, system)
             val label = rules.choose(offered, labels)
@@ -2722,6 +2820,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val f = File(esde, "gamelists/$system/gamelist.xml")
             val before = if (f.isFile) f.readText() else null
             if (rules.altOf(before) == label) { set += "$system $label (already)"; continue }
+            // 76w8: for these, a choice the user (or a pack) already made in ES-DE is kept.
+            if (system in rules.FILL_ONLY && rules.altOf(before) != null) { set += "$system ${rules.altOf(before)} (kept, already chosen)"; continue }
             if (!closed) { ShizukuShell.run("am force-stop $ESDE_ID"); closed = true } // it writes its gamelists when it closes
             if (before != null) backupOnce(f)
             val after = rules.withAlt(before, label)
@@ -2746,18 +2846,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!installed(pkg) || !mayChange(pkg)) return
         val cfg = access.resolve("Android/data/$pkg/files/emu.cfg")
         val rules = com.example.sdcardautoloadforandroidsetup.data.Build72bRules
+        // 76x7 (owner rule, 7 Dec 2026): Vulkan on Snapdragon 865 and stronger, OpenGL on every other chip.
+        val gfx = com.example.sdcardautoloadforandroidsetup.data.GraphicsApi
+        val vulkan = com.example.sdcardautoloadforandroidsetup.data.DeviceInfo.let { it.vulkanStandard(it.chipCodes()) }
+        val api = gfx.name(vulkan)
         ShizukuShell.run("am force-stop $pkg")
         val old = backupOnce(cfg)?.let { String(it) }
-        if (old == null) { addLog("Flycast: no emu.cfg yet, so Vulkan wasn't set (open Flycast once, then run Set Up again)")
+        if (old == null) { addLog("Flycast: no emu.cfg yet, so $api wasn't set (open Flycast once, then run Set Up again)")
             result("Flycast", pkg, "renderer", RunStatus.SKIPPED, "no emu.cfg yet"); return }
-        if (rules.flycastRenderer(old) == rules.FLYCAST_VULKAN) { addLog("Flycast: renderer Vulkan (already Vulkan, read back)")
-            result("Flycast", pkg, "renderer", RunStatus.DONE, "Vulkan (already)"); return }
-        val new = rules.flycastVulkan(old) ?: run { addLog("Flycast: its emu.cfg has no [config] part yet, so Vulkan wasn't set")
+        val cur = rules.flycastRenderer(old)
+        val want = gfx.flycastRend(cur, vulkan) ?: run { addLog("Flycast: renderer pvr.rend = $cur is not OpenGL or Vulkan, kept")
+            result("Flycast", pkg, "renderer", RunStatus.DONE, "own choice kept"); return }
+        if (cur == want) { addLog("Flycast: renderer $api (already $api, read back)")
+            result("Flycast", pkg, "renderer", RunStatus.DONE, "$api (already)"); return }
+        val new = rules.flycastRend(old, want) ?: run { addLog("Flycast: its emu.cfg has no [config] part yet, so $api wasn't set")
             result("Flycast", pkg, "renderer", RunStatus.SKIPPED, "emu.cfg has no [config] yet"); return }
         access.writeBytes(cfg, new.toByteArray())
         val back = try { rules.flycastRenderer(String(access.readBytes(cfg))) } catch (_: Exception) { null }
-        if (back == rules.FLYCAST_VULKAN) { addLog("Flycast: renderer Vulkan (pvr.rend = 4, read back)"); result("Flycast", pkg, "renderer", RunStatus.DONE, "Vulkan (read back)") }
-        else { addLog("Flycast: Vulkan didn't read back in emu.cfg (pvr.rend = ${back ?: "nothing"})", true); result("Flycast", pkg, "renderer", RunStatus.FAILED, "Vulkan didn't read back") }
+        if (back == want) { addLog("Flycast: renderer $api (pvr.rend = $want, read back)"); result("Flycast", pkg, "renderer", RunStatus.DONE, "$api (read back)") }
+        else { addLog("Flycast: $api didn't read back in emu.cfg (pvr.rend = ${back ?: "nothing"})", true); result("Flycast", pkg, "renderer", RunStatus.FAILED, "$api didn't read back") }
     }
 
     private fun failedNow(): Int = _uiState.value.results.count { it.status == RunStatus.FAILED }
@@ -3088,6 +3195,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 packFetch?.stop()
                 packFetch = null
+                corePrefetch?.stop()
+                corePrefetch = null
                 com.example.sdcardautoloadforandroidsetup.data.ShellTap.stop()
                 coverJob?.cancel()
                 cover.end()
@@ -3179,6 +3288,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
              else apkManager.scanApks(sdRoot).any { it.packageName == RetroArchSetup.PACKAGE }))
         packFetch = if (retroArchComing) retroArch.startPacks(File(app.getExternalFilesDir(null), "downloads")) else null
         if (packFetch != null) addLog("RetroArch: fetching its files in the background")
+        // 76w9 (owner 7 Dec 2026): its missing cores start downloading now too, while the apps install.
+        corePrefetch?.stop()
+        corePrefetch = if (retroArchComing) startCorePrefetch(sdRoot) else null
 
         // 3a. Download and install the ticked apps (Set up from scratch only). Google's scan is paused for the installs only
         // and put back straight after the last one, before any setup script (owner, 27 Nov, final 69).
@@ -3286,7 +3398,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (shizuku) attempt("Dolphin", DOLPHIN, "controls") { biosFiles += writeDolphinControls() }
         // 75m: emulators that map their own buttons can't follow the button layout choice: said under To do.
         com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.todos(
-            com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.OWN_MAPPING.keys.filter { apkManager.isPackageInstalled(it) && mayChange(it) }, buttonLayout())
+            com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.OWN_MAPPING.keys.filter { apkManager.isPackageInstalled(it) && mayChange(it) && builtInPad() != null }, buttonLayout()) // 76x4: no controller, nothing to swap
             .forEach { (p, t) -> if (runTodoExtra.none { it.pkg == p && it.text == t }) runTodoExtra += TodoItem(nameOf(p), p, t) }
         // Review finding 8: only set up by itself when RGF Setup installed it and it was never set up (no Dolphin.ini yet).
         // A "yes" to "Update to default settings?" is done at the end (applyPaidPreAnswered); "No" or no answer leaves it.
@@ -3377,6 +3489,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             attempt("Azahar", "org.azahar_emu.azahar", "two screens") { azaharTwoScreens(sdRoot) }
             attempt("Azahar RF", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF, "two screens") { azaharTwoScreens(sdRoot, com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF) }
             attempt("Azahar (older)", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_LIME, "two screens") { azaharTwoScreens(sdRoot, com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_LIME) }
+            dualScreenFiles(sdRoot) // 76y: GBA DS and Retro DS games folders by file (two-screen apps)
             checkStop()
             if (turnipZip.isNotBlank()) attempt("Set Up", "", "Turnip") {
                 runTapScripts(taps.TURNIP, controls = false, marker = "turnip_${turnipZip}_", part = "Turnip")
@@ -3396,8 +3509,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // these apps), for the apps that keep it in a file; Eden and ES-DE closed first, backed up once, read back.
             // Build 72c route #3: Pegasus' collections file, after every app is set up (it lists the emulator set up for each system).
             attempt("Pegasus", com.example.sdcardautoloadforandroidsetup.data.PegasusMeta.PKG, "setup") { pegasusMeta(sdRoot) }
-            attempt("Eden", "dev.eden.eden_emulator", "touch buttons") { edenOverlayOff() }
-            attempt("ES-DE", ESDE_ID, "touch buttons") { esdeOverlayOff(sdRoot) }
+            // 76w (Moto G57, owner 6 Dec: ES-DE had no touch buttons on a phone): off only on a handheld with its own controls.
+            // A phone or tablet (no controller, or only a Bluetooth/USB one) keeps them.
+            if (hasOwnControls()) {
+                attempt("Eden", "dev.eden.eden_emulator", "touch buttons") { edenOverlayOff() }
+                attempt("ES-DE", ESDE_ID, "touch buttons") { esdeOverlayOff(sdRoot) }
+            } else {
+                addLog("Touch buttons kept on in Eden and ES-DE (a phone or tablet: ${if (builtInPad() == null) "no controller" else "a Bluetooth/USB controller"})")
+                // 76x (owner 7 Dec 2026, Moto G57): a phone played by touch needs them ON; a run before 76w turned them off.
+                if (builtInPad() == null && prefs.getString(PLAY_MODE, null) != "pad") attempt("Set Up", "", "touch buttons on") { touchButtonsOn(sdRoot) }
+            }
             val bad = failedNow() - before
             step("apps", if (bad == 0) StepStatus.COMPLETED else StepStatus.FAILED, if (bad == 0) "" else "$bad problem(s)")
         }
@@ -3491,16 +3612,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val c = try {
                         // Build 72b item 3/3b: the guide group always, plus a core for each system with games; old cores updated.
                         val systems = com.example.sdcardautoloadforandroidsetup.data.CoreRules.systemsWithGames(sdRoot.absolutePath)
-                        val wanted = com.example.sdcardautoloadforandroidsetup.data.CoreRules.coresFor(systems)
+                        val listed = retroArchCores.listing()
+                        // 76w8 (RP Nova core test): plus the core ES-DE itself will ask for on each of its systems with games.
+                        val (asked, tooBig) = try { esdeAskedCores(sdRoot, listed) } catch (e: Exception) {
+                            addLog("RetroArch cores: couldn't read ES-DE's choices (${e.localizedMessage})", true); emptyList<String>() to emptyList() }
+                        val wanted = (com.example.sdcardautoloadforandroidsetup.data.CoreRules.coresFor(systems) + asked).distinct()
                         val extra = wanted - RetroArchSetup.GUIDE_CORES.values.flatten().toSet()
                         addLog("RetroArch cores: ${wanted.size} wanted (the guide's ${wanted.size - extra.size}" +
-                            (if (extra.isEmpty()) "" else " + ${extra.joinToString()} for systems with games") + ")")
-                        val listed = retroArchCores.listing()
+                            (if (extra.isEmpty()) "" else " + ${extra.joinToString()} for systems with games and the cores ES-DE asks for") + ")")
+                        if (tooBig.isNotEmpty()) addLog("RetroArch cores: not added, over ${com.example.sdcardautoloadforandroidsetup.data.CoreRules.ESDE_MAX_KB / 1000} MB: ${tooBig.joinToString()} (ES-DE asks for them; those games won't start from ES-DE until another emulator is chosen there)")
                         retroArchCores.install(
                             tree!!, wanted,
                             File(app.getExternalFilesDir(null), "downloads"), log,
                             { s -> _uiState.update { it.copy(runningLabel = s) } },
-                            listed, com.example.sdcardautoloadforandroidsetup.data.CoreRules.readSizes(prefs.getString("ra_core_sizes", null))
+                            listed, com.example.sdcardautoloadforandroidsetup.data.CoreRules.readSizes(prefs.getString("ra_core_sizes", null)),
+                            early = corePrefetch
                         ).also { r -> prefs.edit().putString("ra_core_sizes", com.example.sdcardautoloadforandroidsetup.data.CoreRules.writeSizes(r.sizes)).apply() }
                     } catch (e: Exception) {
                         addLog("RetroArch cores stopped: ${e.localizedMessage}", true); null
@@ -3535,6 +3661,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         checkStop()
         // After RetroArch: cores that have a shader are left at their own resolution.
         if (runResolution && shizuku) attempt("Set Up", "", "resolution") { setResolutions(sdRoot) }
+        if (shizuku) attempt("Set Up", "", "graphics") { setGraphicsApi(sdRoot) }
         checkStop()
         buildTodo(sdRoot, installedApps)
     }
@@ -3587,17 +3714,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (rpcsxLeft.isNotEmpty()) addLog("RPCSX: still preparing its firmware ($rpcsxLeft)")
         val rpcsxTodo = rpcsxLeft.takeIf { it.isNotEmpty() }?.let { TodoItem("RPCSX", "net.rpcsx", com.example.sdcardautoloadforandroidsetup.data.Build72cRules.rpcsxStillPreparing(it)) }
         // 75s (owner): a run that failed or crashed with more than one front end in it.
-        val oneAtATime = com.example.sdcardautoloadforandroidsetup.data.Build75sRules.oneAtATimeNeeded(_uiState.value.results, DeviceInfo.FRONT_ENDS.map { it.first }.toSet(), _uiState.value.interrupted)
-            .takeIf { it }?.let { TodoItem("Front ends", "", com.example.sdcardautoloadforandroidsetup.data.Build75sRules.ONE_AT_A_TIME_TODO) }
+        // 76x4 (owner 7 Dec 2026): only when a front end itself failed, named, in a run with more than one front end.
+        val feIds = DeviceInfo.FRONT_ENDS.map { it.first }.toSet()
+        val feInRun = _uiState.value.results.filter { it.pkg in feIds && it.status != RunStatus.LEFT_ALONE && it.status != RunStatus.SKIPPED }.map { it.pkg }.toSet()
+        val oneAtATime = if (feInRun.size < 2) null else _uiState.value.results.filter { it.pkg in feIds && it.status == RunStatus.FAILED }
+            .map { it.pkg }.distinct().map { p -> TodoItem(nameOf(p), p, com.example.sdcardautoloadforandroidsetup.data.Build76xRules.frontEndFailedTodo(nameOf(p))) }
         val todo = manual + listOfNotNull(rpcsxTodo) + listOfNotNull(screenReturn) + listOfNotNull(raNote?.let { TodoItem("RetroAchievements", "", it) }) +
             listOfNotNull(if (dolphinOverlayByHand) TodoItem("Dolphin", DOLPHIN, DOLPHIN_OVERLAY_HAND.replaceFirstChar { it.uppercase() }) else null) +
             signIns.map { (pkg, name) -> TodoItem(name, pkg, "Sign in yourself (the app never types that password)") } +
             listOfNotNull(if (com.example.sdcardautoloadforandroidsetup.data.RunRestore.scanStillOff(app))
                 TodoItem("Google's scan", "", "Google's scan is still off: it is turned back on as soon as RGF Setup is opened, or by its 2-hour safety timer") else null) +
-            listOfNotNull(oneAtATime) + runTodoExtra.toList()
-        if (todo.isNotEmpty()) addLog("Still to do by hand:")
-        todo.forEach { addLog("  - ${it.app}: ${it.text}") }
-        _uiState.update { it.copy(todo = todo) }
+            oneAtATime.orEmpty() + runTodoExtra.toList()
+        // 76x4 (owner 7 Dec 2026): one entry per app with dot points, no repeated names, no line twice.
+        val signInPkgs = signIns.map { it.first }.toSet()
+        val grouped = com.example.sdcardautoloadforandroidsetup.data.Build76xRules.groupTodo(
+            todo.filterNot { it.pkg in signInPkgs && it.text.startsWith("Installed. Open it and follow its own first-run pages") }
+                .filterNot { it.pkg == ESDE_ID && it.text.startsWith("On first launch, choose an ES-DE folder") && esdeUsesItsFolder(sdRoot) }
+                .map { Triple(it.app, it.pkg, it.text) }).map { TodoItem(it.first, it.second, it.third) }
+        if (grouped.isNotEmpty()) addLog("Still to do by hand:")
+        grouped.forEach { t -> t.text.lines().forEach { l -> addLog("  - ${t.app}: ${l.removePrefix("• ")}") } }
+        _uiState.update { it.copy(todo = grouped) }
     }
 
     /**
@@ -3605,14 +3741,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * "when": always; a result part, shown unless that part was done or checked this run; "ra" with a RetroAchievements
      * sign-in; "twoScreens" on a handheld with a second screen; "Turnip" only when a Turnip zip was used. A data change only.
      */
+    /** 76x4: ES-DE has been opened with RGF's folder as its data folder (its own log file is in that folder). */
+    private fun esdeUsesItsFolder(sdRoot: File): Boolean = listOf(File(sdRoot, "ES-DE"), File(RomFolders.INTERNAL, "ES-DE"))
+        .any { File(it, "logs/es_log.txt").isFile || File(it, "es_log.txt").isFile }
+
     private fun byHandLineItems(apps: List<AppEntry>, found: Map<String, java.io.File>): List<TodoItem> {
         val results = _uiState.value.results
         val twoScreens = try {
             (app.getSystemService(android.content.Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).displays.size > 1
         } catch (_: Exception) { false }
+        val ownControls = hasOwnControls()
         return apps.filter { !it.byHand }.flatMap { a ->
             a.byHandLines.filter { l -> com.example.sdcardautoloadforandroidsetup.data.ByHandRules.shown(l.whenShown, a.packageName, results, ra.login != null, twoScreens, turnipZip.isNotBlank(),
-                com.example.sdcardautoloadforandroidsetup.data.TapScripts.unproven.toSet()) }
+                com.example.sdcardautoloadforandroidsetup.data.TapScripts.unproven.toSet(), ownControls) }
                 .map { TodoItem(a.name, a.packageName, FirmwareFinder.fill(it.text, found)) }
         }.distinctBy { it.pkg to it.text }
     }
@@ -3650,6 +3791,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             result("Set Up", "", "resolution", RunStatus.DONE, privateDefaults.joinToString() + " left at the 1x default (this handheld keeps their settings private)")
         if (problems.isNotEmpty()) result("Set Up", "", "resolution", RunStatus.FAILED, problems.joinToString("; "))
         else if (n > 0) result("Set Up", "", "resolution", RunStatus.DONE, "$n setting(s) changed")
+        _uiState.update { it.copy(runningLabel = "Setting up") }
+    }
+
+    /** 76x7 (owner rule, 7 Dec 2026): Vulkan on Snapdragon 865 and stronger, OpenGL on every other chip (PPSSPP, Dolphin, Azahar). */
+    private fun setGraphicsApi(sdRoot: File) {
+        val info = com.example.sdcardautoloadforandroidsetup.data.DeviceInfo
+        val vulkan = info.vulkanStandard(info.chipCodes())
+        val gfxProblems = mutableListOf<String>()
+        val g = com.example.sdcardautoloadforandroidsetup.data.GraphicsApi.apply(
+            vulkan = vulkan, sdRoot = sdRoot, access = access,
+            installed = { !RunControl.stopRequested && apkManager.isPackageInstalled(it) && mayChange(it) },
+            backup = { f -> try { backupOnce(f) != null } catch (e: Exception) { noteDropped(); addLog("Backup: ${why(e)}", true); false } },
+            log = { text, isError ->
+                if (isError && text.contains(LOCKED_TEXT)) addLog(text.substringBefore(':').trim() + ": graphics left as they are (this handheld keeps its settings private)")
+                else { addLog(text, isError); if (isError) gfxProblems += text }
+            }
+        )
+        val api = com.example.sdcardautoloadforandroidsetup.data.GraphicsApi.name(vulkan)
+        if (gfxProblems.isNotEmpty()) result("Set Up", "", "graphics", RunStatus.FAILED, gfxProblems.joinToString("; "))
+        else if (g > 0) result("Set Up", "", "graphics", RunStatus.DONE, "$api in $g app(s)")
         _uiState.update { it.copy(runningLabel = "Setting up") }
     }
 
@@ -3918,8 +4079,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!_uiState.value.hasAllFilesAccess) {
                 repeat(20) { if (!ShizukuShell.isReady) kotlinx.coroutines.delay(1_000) }
                 if (ShizukuShell.isReady) {
-                    ShizukuShell.run("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow")
-                    val back = String(ShizukuShell.run("appops get ${app.packageName} MANAGE_EXTERNAL_STORAGE").out).trim()
+                    // 76u (RP2+, Android 9): All files access is Android 11+; before that it is the old storage permission.
+                    val back = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                        ShizukuShell.run("pm grant ${app.packageName} android.permission.READ_EXTERNAL_STORAGE")
+                        ShizukuShell.run("pm grant ${app.packageName} android.permission.WRITE_EXTERNAL_STORAGE")
+                        if (ContextCompat.checkSelfPermission(app, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) "storage permission granted" else ""
+                    } else {
+                        ShizukuShell.run("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow")
+                        String(ShizukuShell.run("appops get ${app.packageName} MANAGE_EXTERNAL_STORAGE").out).trim()
+                    }
                     addLog("All files access for RGF Setup: asked the root service/shell to allow it, read back: ${back.ifBlank { "nothing" }}")
                     refreshStorageAndPermissions()
                     repeat(20) { if (_uiState.value.selectedVolume == null || !_uiState.value.hasAllFilesAccess) kotlinx.coroutines.delay(500) }
@@ -4010,27 +4178,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else -> if (action.startsWith("gamertag:")) {
                     prefs.edit().putString("gamertag", action.removePrefix("gamertag:").filter { it.isLetterOrDigit() || it in "-_." }).apply()
                     addLog("Gamer name saved")
-                } else if (action.startsWith("only:")) {
-                    // Test: "Set up only the ticked apps" with these comma-separated picker ids.
+                } else if (action.startsWith("only:") || action.startsWith("onlyask:")) {
+                    // Test: "Set up only the ticked apps" with these comma-separated picker ids. 76y10 "onlyask:": the same, with
+                    // the questions left on (folder box, games-in-two-places question), to prove them on a device by tapping.
+                    if (action.startsWith("onlyask:")) raAskOff = false
                     setFromScratch(true)
                     openPicker(remembered = true)
                     kotlinx.coroutines.delay(500)
                     repeat(120) { if (_uiState.value.pickerLoading) kotlinx.coroutines.delay(500) }
-                    _uiState.update { it.copy(pickerSelected = action.removePrefix("only:").split(",").toSet(), pickerOnly = true) }
+                    _uiState.update { it.copy(pickerSelected = action.substringAfter(":").split(",").toSet(), pickerOnly = true) }
                     confirmPicker()
                 } else if (action.startsWith("unknown:")) { // 76j dev hook: pretend this handheld's model is not on the list (on|off), to prove the guess on a real device
                     val on = action.removePrefix("unknown:") == "on"
                     prefs.edit().putBoolean("force_unknown", on).commit()
                     addLog("Unknown-handheld test: ${if (on) "on (this handheld pretends its model is not known)" else "off"}")
                     val guess = computeHandheldGuess(_uiState.value.detectedTier.takeIf { it > 0 } ?: _uiState.value.tier, log = true)
-                    _uiState.update { it.copy(handheldGuess = guess, gpuDrivers = if (isAdreno) GpuDriver.choices() else emptyList(), dpadOnly = isDpadOnly(null), askSticks = com.example.sdcardautoloadforandroidsetup.data.Controllers.shouldAsk(userHasSticks(), android.os.Build.MODEL)) }
+                    _uiState.update { it.copy(handheldGuess = guess, gpuDrivers = if (isAdreno) GpuDriver.choices() else emptyList(), dpadOnly = isDpadOnly(null), askSticks = com.example.sdcardautoloadforandroidsetup.data.Controllers.shouldAsk(userHasSticks(), android.os.Build.MODEL), askPlay = shouldAskPlay()) }
                 } else if (action.startsWith("layout:")) { // test 75m: the Ready page's Button layout choice, for test runs
                     setButtonLayout(action.removePrefix("layout:"))
                     addLog("Button layout: ${buttonLayout().label}")
+                } else if (action.startsWith("look:")) { // test 76x7: the look page's shader choice (a ShaderSet name), for test runs
+                    val set = RetroArchSetup.ShaderSet.entries.firstOrNull { it.name == action.removePrefix("look:").uppercase() }
+                    if (set != null) { setLook(apply = true, shaderSet = set); addLog("Look for test runs: on, shaders ${set.label}") }
                 } else if (action.startsWith("langtest:")) { // test 74y: lift the language gate for every app (the run that proves LANGUAGE_PROVEN)
                     val on = action.removePrefix("langtest:") == "on"
                     prefs.edit().putBoolean("lang_test_all", on).commit()
                     addLog("Language test: every app ${if (on) "treated as proven in another language (test builds only)" else "back to the proven list"}")
+                } else if (action.startsWith("racores:")) { // test 76w7 dev hook: list | backup | wipe RetroArch's cores (adb can't reach that folder)
+                    val tree = prefs.getString("ra_tree", null)?.let { android.net.Uri.parse(it) }
+                    if (!retroArchCores.hasAccess(tree)) addLog("RetroArch cores: RGF has no access to RetroArch's folder", true)
+                    else when (action.removePrefix("racores:")) {
+                        "list" -> {
+                            val files = retroArchCores.coreFiles(tree!!)
+                            addLog("RetroArch cores: ${files?.size ?: 0} files, ${(files ?: emptyList()).sumOf { it.second.coerceAtLeast(0) } / 1_048_576} MB")
+                            files?.forEach { addLog("racore ${it.first} ${it.second}") }
+                        }
+                        "backup" -> {
+                            val dest = java.io.File(android.os.Environment.getExternalStorageDirectory(),
+                                "Download/RGF-core-backup-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()))
+                            val (ok, bad) = retroArchCores.backupCores(tree!!, dest) { m, e -> addLog(m, e) }
+                            addLog("RetroArch cores: backed up $ok, failed $bad, to ${dest.path}", bad > 0)
+                        }
+                        "wipe" -> {
+                            val (ok, bad) = retroArchCores.wipeCores(tree!!) { m, e -> addLog(m, e) }
+                            addLog("RetroArch cores: deleted $ok, failed $bad", bad > 0)
+                        }
+                        else -> addLog("RetroArch cores: unknown command", true)
+                    }
                 } else if (action.startsWith("ls:")) { // test 74u: read-only file list through RGF's shell (RP3+: adb's shell can't see storage)
                     val p = action.removePrefix("ls:")
                     val r = com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("ls -ln ${com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.q(p)}")
@@ -4192,8 +4386,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // test 74q: the JamesDSP speaker EQ is listed on a Retroid Pocket 5 or Flip 2 only (never ticked by the list itself:
         // it isn't on the golden list), and on no other model, whatever a pack or a card list says.
         val speakerEq = if (!com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.offered(Build.MODEL)) emptyList() else try { downloader.parseApps(com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.LIST_ENTRY) } catch (_: Exception) { emptyList() }
+        // 76y (owner, 7 Dec): the four apps made for two screens (GBA DS, GBA Duo, Retro DS, Cemu Plus) are listed on a handheld
+        // with a second screen only, never ticked by the list itself; elsewhere they never show, whatever a pack or card list says.
+        val dual = com.example.sdcardautoloadforandroidsetup.data.DualScreenApps
+        val dualApps = if (!dual.offered(Build.MODEL, builtInScreens())) emptyList() else try { downloader.parseApps(dual.LIST_ENTRY) } catch (_: Exception) { emptyList() }
         val base = ((packApps ?: goldenApps).let { b -> b + goldenApps.filter { g -> b.none { it.id == g.id } } }
-            .filter { it.id !in NEVER_LISTED && it.id != com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE }) + speakerEq
+            .filter { it.id !in NEVER_LISTED && it.id != com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE && it.id !in dual.PACKAGES }) + speakerEq + dualApps
         // Apps added from a pasted link (remembered), unless the list already has that link.
         val links = prefs.getStringSet("links", emptySet()).orEmpty()
             .map { downloader.fromLink(it) }
@@ -4203,9 +4401,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         for (a in base) TURNIP_BUILDS[a.id]?.let { (_, filter, _) -> a.settings.put("apkFilterRegEx", filter) }
         // Own-APK emulators (paid, or from other sources): listed when their APKs are in Download/PaidAPKs/<package>/ or the app is installed.
         // Paid ones always (the Play Store has them); the rest only when installed or their APK is here.
-        val own = OWN_APK_APPS.filter { (pkg, _) -> base.none { it.id == pkg } && (pkg in PLAY_PAID || paidApkDir(pkg).isDirectory || installed(pkg)) }
+        val own = OWN_APK_APPS.filter { (pkg, _) -> base.none { it.id == pkg } && (pkg in PLAY_PAID || pkg in com.example.sdcardautoloadforandroidsetup.data.OwnApps.ALWAYS_LISTED || paidApkDir(pkg).isDirectory || installed(pkg)) }
             .map { (pkg, name) -> ObtainiumApp(pkg, name, "", "LOCAL", JSONObject().put("about",
-                if (pkg in PLAY_PAID) "Paid app: buy and install it from the Play Store; RGF Setup sets it up once it is installed" else "Your own copy of the app"), JSONObject().put("id", pkg)) }
+                if (pkg in PLAY_PAID) "Paid app: buy and install it from the Play Store; RGF Setup sets it up once it is installed"
+                else if (pkg == com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBITPLAY && !installed(pkg) && !paidApkDir(pkg).isDirectory)
+                    "Free front end, not on the Play Store: " + com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBIT_WHERE + ", then RGF Setup sets it up"
+                else "Your own copy of the app"), JSONObject().put("id", pkg)) }
         // Build 72b item 1 (RG557: "Xemu Android" in Choose apps, Ready and the log): a list entry for an app in manifest.json
         // takes the manifest's name; the pack's (or the APK's) own name is never shown.
         // 75n: experimental PS4 / PS5 emulators: listed, never ticked by the list itself.
@@ -4358,18 +4559,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         pkg = pkgForId(a.id)
     )
 
-    private val SECTIONS = listOf("Emulators", "Front ends", "Other", "Not set up yet (installs only)", "Tracked only")
+    // 76y8 (owner, 7 Dec): the two-screen apps get their own section (with their tiles), between the emulators and the front ends.
+    private val SECTIONS = listOf("Emulators", DUAL_SCREEN_SECTION, "Front ends", "Other", "Not set up yet (installs only)", "Tracked only")
 
-    /** Emulators first (PC games included), then front ends, then the rest, then what Golden Card doesn't set up. */
+    /** Emulators first (PC games included), then dual-screen apps, then front ends, then the rest, then what RGF doesn't set up. */
     private fun sectionOf(a: ObtainiumApp): Int {
         val category = a.raw.optJSONArray("categories")?.optString(0).orEmpty()
         return when {
+            pkgForId(a.id) in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.PACKAGES -> 1
             // Emulators and front ends RGF Setup doesn't set up yet; the rest of the pack (tools, streaming, driver packs) is tracked only.
             // Beacon Game Launcher (test 75g): a paid front end, listed with the other front ends (no setup script yet).
-            a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.BEACON -> 1
-            !isSupported(a.id) -> if (category in setOf("Emulator", "PC Emulation", "Frontend")) 3 else 4
-            DeviceInfo.FRONT_ENDS.any { it.first == a.id } || category == "Frontend" -> 1
-            a.id == AppDownloader.OBTAINIUM_PACKAGE || a.id == "com.raofflineproxy" || a.id == "com.xgdtool.android" || a.id == com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE || a.id.startsWith("link:") -> 2
+            a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.BEACON -> 2
+            // 76x7 (owner, 7 Dec: "DigiBit Play not in the list"): it showed with the emulators; it is a front end.
+            a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBITPLAY -> 2
+            !isSupported(a.id) -> if (category in setOf("Emulator", "PC Emulation", "Frontend")) 4 else 5
+            DeviceInfo.FRONT_ENDS.any { it.first == a.id } || category == "Frontend" -> 2
+            a.id == AppDownloader.OBTAINIUM_PACKAGE || a.id == "com.raofflineproxy" || a.id == "com.xgdtool.android" || a.id == com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE || a.id.startsWith("link:") -> 3
             else -> 0
         }
     }
@@ -4646,12 +4851,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (a.source == "LOCAL" && a.id != ESDE_ID) {
                 skipped++
                 val why = if (paidDir.isDirectory) "its APKs in Download/PaidAPKs/${pkgForId(a.id)} couldn't be read or are another app"
-                    else if (pkgForId(a.id) in PLAY_PAID) "install it from the Play Store, then run Set Up again" else "install it from your own APK, then run Set Up again"
+                    else if (pkgForId(a.id) in PLAY_PAID) "install it from the Play Store, then run Set Up again"
+                    else if (pkgForId(a.id) == com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBITPLAY) com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBIT_WHERE + ", then run Set Up again"
+                    else "install it from your own APK, then run Set Up again"
                 result(shown, pkgForId(a.id), "install", RunStatus.SKIPPED, why)
                 addLog("${a.name}: not installed: $why")
                 continue
             }
+            // 76u (RP2+, Android 9): every ES-DE for Android needs Android 10 (3.4 and 3.5 both minSdk 29), and Android 9 can't even
+            // read a too-new APK, so it was a red "no ES-DE APK found" with the APK right there. Now a plain skip.
+            if (a.id == ESDE_ID && Build.VERSION.SDK_INT < 29) {
+                skipped++
+                val why = com.example.sdcardautoloadforandroidsetup.data.Build72bRules.tooOld(29, Build.VERSION.SDK_INT) ?: "needs Android 10 or newer"
+                result(shown, ESDE_ID, "install", RunStatus.SKIPPED, why)
+                addLog("${a.name}: not installed: $why")
+                continue
+            }
             if (dir.usableSpace > 2L * 1024 * 1024 * 1024) queue.getOrNull(i + 1)?.let { fetchAhead(it) }
+            // 76x1 (fast mode A3, owner 7 Dec 2026): a second app ahead too (three at once), when there is room for it.
+            if (dir.usableSpace > 3L * 1024 * 1024 * 1024) queue.getOrNull(i + 2)?.let { fetchAhead(it) }
             val early = ahead.remove(a.id)?.let { t ->
                 // Still coming down: the run line and the log say how far (every 2 s / every 100 MB).
                 var logged = 0L
@@ -4888,7 +5106,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try { backupOnce(dest) } catch (_: Exception) {}
         }
         if (pad == null) {
-            addLog("Cemu: no built-in controller found, so its controls were left to set by hand", true)
+            addLog("Cemu: no controller found, so its touch buttons are used (connect a controller and run Set Up again to map one)")
             result("Cemu", pkg, "controls", RunStatus.SKIPPED, "no built-in controller found")
             return 0
         }
@@ -5444,6 +5662,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return ids.size >= 2 || twoScreenModels.containsMatchIn(android.os.Build.MODEL.orEmpty() + " " + _uiState.value.deviceName)
     }
 
+    /** 76y: how many screens Android shows (DisplayManager: no shell needed, so the app list can ask it too). */
+    private fun builtInScreens(): Int = try {
+        (app.getSystemService(android.content.Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).displays.size
+    } catch (_: Exception) { 1 }
+
+    /**
+     * 76y (owner, 7 Dec; crawled on the AYN Thor, maps/<package>/crawl-thor-7dec): GBA DS and Retro DS are drawn by the app
+     * (nothing readable), so their games folders go in by file ([com.example.sdcardautoloadforandroidsetup.data.DualScreenApps]):
+     * GBA DS/gba-ds.cfg rom_dir (+ states/prefs.cfg language_asked = 1, so its first start opens on the game list) and
+     * RetroDS/retrods.cfg rom_dir / rom_dir_psx. Each app closed first, each file backed up once, then read back.
+     * A folder the user already chose (one that is there) is kept.
+     */
+    private fun dualScreenFiles(sdRoot: File) {
+        val dual = com.example.sdcardautoloadforandroidsetup.data.DualScreenApps
+        val card = sdRoot.absolutePath
+        fun edit(pkg: String, rel: String, change: (String?) -> com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.Change): String? {
+            val f = access.resolve(rel)
+            val now = if (isThere(f)) String(access.readBytes(f)) else null
+            val c = change(now)
+            val text = c.text ?: return null.also { addLog("${nameOf(pkg)}: $rel left as it is (${c.why})") }
+            ShizukuShell.run("am force-stop $pkg")
+            backupOnce(f)
+            access.writeBytes(f, text.toByteArray())
+            if (String(access.readBytes(f)) != text) throw java.io.IOException("$rel didn't read back as written")
+            addLog("${nameOf(pkg)}: $rel: ${c.why}")
+            return c.why
+        }
+        fun exists(p: String) = try { File(p).isDirectory } catch (_: Exception) { false }
+        if (installed(dual.GBA_DS) && mayChange(dual.GBA_DS)) attempt(nameOf(dual.GBA_DS), dual.GBA_DS, "setup") {
+            val gba = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(card, "gba")
+            if (gba == null) { result(nameOf(dual.GBA_DS), dual.GBA_DS, "setup", RunStatus.SKIPPED, "no GBA folder on the card"); return@attempt }
+            val did = edit(dual.GBA_DS, dual.GBA_DS_CFG) { dual.gbaDsCfg(it, gba.absolutePath, ::exists) }
+            edit(dual.GBA_DS, dual.GBA_DS_PREFS) { dual.gbaDsPrefs(it) }
+            val set = dual.getKey(String(access.readBytes(access.resolve(dual.GBA_DS_CFG))), "rom_dir")
+            result(nameOf(dual.GBA_DS), dual.GBA_DS, "setup", if (did != null) RunStatus.DONE else RunStatus.CHECKED, "games folder $set (gba-ds.cfg, read back)")
+        }
+        if (installed(dual.RETRO_DS) && mayChange(dual.RETRO_DS)) attempt(nameOf(dual.RETRO_DS), dual.RETRO_DS, "setup") {
+            val snes = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(card, "snes")
+            val psx = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(card, "psx")
+            if (snes == null && psx == null) { result(nameOf(dual.RETRO_DS), dual.RETRO_DS, "setup", RunStatus.SKIPPED, "no SNES or PS1 folder on the card"); return@attempt }
+            val did = edit(dual.RETRO_DS, dual.RETRO_DS_CFG) { dual.retroDsCfg(it, snes?.absolutePath, psx?.absolutePath, ::exists) }
+            val t = String(access.readBytes(access.resolve(dual.RETRO_DS_CFG)))
+            result(nameOf(dual.RETRO_DS), dual.RETRO_DS, "setup", if (did != null) RunStatus.DONE else RunStatus.CHECKED,
+                "SNES ${dual.getKey(t, "rom_dir") ?: "-"}, PS1 ${dual.getKey(t, "rom_dir_psx") ?: "-"} (retrods.cfg, read back)")
+        }
+    }
+
     /** Azahar on a two-screen handheld: Landscape Screen Layout = Single Screen (owner, 24 Nov). Only if it was never set. */
     private fun azaharTwoScreens(sdRoot: File, pkg: String = "org.azahar_emu.azahar") {
         if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg) || !hasTwoScreens()) return
@@ -5485,6 +5750,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 76x (owner 7 Dec 2026, Moto G57 phone with no controller): touch buttons back ON in Eden (config.ini [Overlay]), ES-DE
+     * (es_settings.xml InputTouchOverlay) and PPSSPP (ppsspp.ini ShowTouchControls), where an earlier run turned them off.
+     * Each app closed first, its file backed up once, read back. RetroArch's overlay is already on (its default).
+     */
+    private fun touchButtonsOn(sdRoot: File) {
+        val r = com.example.sdcardautoloadforandroidsetup.data.Build76xRules
+        fun flip(name: String, pkg: String, file: File?, isOn: (String) -> Boolean, on: (String) -> String) {
+            if (file == null || !installed(pkg) || !mayChange(pkg) || !isThere(file)) return
+            val now = try { String(access.readBytes(file)) } catch (_: Exception) { return }
+            if (isOn(now)) return
+            ShizukuShell.run("am force-stop $pkg")
+            val old = backupOnce(file)?.let { String(it) } ?: return
+            val new = on(old)
+            if (new != old) access.writeBytes(file, new.toByteArray())
+            if (isOn(try { String(access.readBytes(file)) } catch (_: Exception) { "" })) {
+                addLog("$name: touch buttons turned back on (a phone with no controller; read back)")
+                result(name, pkg, "touch buttons", RunStatus.CHECKED, "touch buttons on (read back)")
+            } else {
+                addLog("$name: couldn't turn its touch buttons back on", true)
+                result(name, pkg, "touch buttons", RunStatus.FAILED, "touch buttons on didn't read back")
+            }
+        }
+        flip("Eden", "dev.eden.eden_emulator", access.resolve("Android/data/dev.eden.eden_emulator/files/config/config.ini"), r::edenOverlayIsOn, r::edenOverlayOn)
+        val esde = com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(sdRoot.absolutePath)
+            ?: File("/storage/emulated/0/ES-DE").takeIf { File(it, "settings/es_settings.xml").isFile }
+        flip("ES-DE", ESDE_ID, esde?.let { File(it, "settings/es_settings.xml") }, r::esdeOverlayIsOn, r::esdeOverlayOn)
+        flip("PPSSPP", "org.ppsspp.ppsspp", File(sdRoot, "PSP/SYSTEM/ppsspp.ini"), r::ppssppTouchIsOn, r::ppssppTouchOn)
+    }
+
     /** Dolphin's touch buttons off (Dolphin.ini [Android] ShowInputOverlay), where the handheld has its own controls. Only if never set. */
     private fun dolphinTouchButtonsOff() {
         val pkg = "org.dolphinemu.dolphinemu"
@@ -5505,7 +5800,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val look = com.example.sdcardautoloadforandroidsetup.data.StandaloneLook
             // Build 72 (BUILD72_SPEC 10; maps/org.dolphinemu.dolphinemu/DOLPHIN_CRAWL_2609b_rp6.md): the usage statistics question
             // answered No by file too ([Analytics] Enabled = False, PermissionAsked = True).
-            fun unset(t: String) = listOf(Triple("Android", "ShowInputOverlay", "False"), Triple("Core", "GFXBackend", "Vulkan"),
+            fun unset(t: String) = listOf(Triple("Android", "ShowInputOverlay", "False"), // 76x7: GFXBackend is per chip now (GraphicsApi)
                 Triple("Analytics", "Enabled", "False"), Triple("Analytics", "PermissionAsked", "True"),
                 com.example.sdcardautoloadforandroidsetup.data.GuideDefaults.DOLPHIN_SAVE_STATES) // test 74n (GAP_FIX_PLAN M2): save states on, where never set
                 .filter { look.getKey(t, it.first, it.second) == null }
@@ -5520,8 +5815,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             for ((s, k, v) in todo) out = look.setKey(out, s, k, v)
             access.writeBytes(ini, out.toByteArray())
             if (todo.any { it.second == "ShowInputOverlay" }) addLog("Dolphin: on-screen touch controls turned off (the handheld's buttons are mapped)")
-            // Owner, 25 Nov: Vulkan, not the default OpenGL (a custom Turnip driver only works with Vulkan).
-            if (todo.any { it.second == "GFXBackend" }) addLog("Dolphin: video backend set to Vulkan")
             val back = try { String(access.readBytes(ini)) } catch (_: Exception) { "" }
             if (todo.all { look.getKey(back, it.first, it.second) == it.third }) addLog("Dolphin: Dolphin.ini " + todo.joinToString { "[" + it.first + "] " + it.second + " = " + it.third } + " (read back)")
             else addLog("Dolphin: Dolphin.ini didn't read back as written", true)
@@ -5737,12 +6030,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val touch = Regex("(?m)^ShowTouchControls = True")
             val noDir = Regex("(?m)^CurrentDirectory =[ \\t]*$")
             val games = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "psp")
-            fun wants(t: String) = touch.containsMatchIn(t) || (games != null && noDir.containsMatchIn(t))
+            // 76x (Moto G57 phone): touch controls off only on a handheld with its own controls.
+            val ownControls = hasOwnControls()
+            fun wants(t: String) = (ownControls && touch.containsMatchIn(t)) || (games != null && noDir.containsMatchIn(t))
             if (!wants(text)) return
             ShizukuShell.run("am force-stop org.ppsspp.ppsspp")
             val latest = (backupOnce(ini)?.let { String(it) } ?: return).replace("\r\n", "\n")
             var out = latest
-            if (touch.containsMatchIn(out)) {
+            if (ownControls && touch.containsMatchIn(out)) {
                 out = out.replace(touch, "ShowTouchControls = False")
                 addLog("PPSSPP: on-screen touch controls turned off (the handheld's buttons are mapped)")
             }
@@ -5782,7 +6077,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val have = bios.joinToString { it.name }.ifEmpty { "none found in the card's bios folder" }
         val where = games?.absolutePath?.removePrefix(sdRoot.absolutePath)?.trimStart('/') ?: "Roms/saturn"
-        return RunStatus.DONE to "Saturn BIOS: $have${if (copied > 0) " ($copied copied)" else ""}; set by hand in its Settings: Bios = ${bios.firstOrNull()?.name ?: "a real BIOS"}, and add the games folder $where in its Add tab"
+        return RunStatus.DONE to "Saturn BIOS: $have${if (copied > 0) " ($copied copied)" else ""}; next, Set Up chooses the BIOS in its Settings and adds the games folder $where in its Add tab" // 76y15: both done by its script now
     }
 
     /**
@@ -5897,7 +6192,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg)) return 0
         val pad = builtInPad() ?: run {
             result("Dolphin", pkg, "controls", RunStatus.SKIPPED, "no built-in controller found")
-            addLog("Dolphin: no built-in controller found, so its controls were left to set by hand", true); return 0
+            addLog("Dolphin: no controller found, so its touch buttons are used (connect a controller and run Set Up again to map one)"); return 0
         }
         var written = 0
         var problem = ""
@@ -6007,6 +6302,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return devs[info.indexOf(pick)]
     }
 
+    /**
+     * 76w: the handheld has controls of its own (a pad that isn't Bluetooth/USB, a handheld in the controls table, or the user
+     * said so). Phones and tablets (no pad, only an external one, or "Touch screen" / "A controller" answered) keep touch buttons.
+     */
+    private fun hasOwnControls(): Boolean =
+        // 76x4 (owner, 7 Dec 2026): "when phone/tablet: on-screen overlay controls on; when it is a handheld from our handhelds
+        // list, then and only then overlays off". Our list: retrocatalog.com's Android handhelds (HandheldList) and our proven controls table.
+        com.example.sdcardautoloadforandroidsetup.data.Build76xRules.ownControls(prefs.getString(PLAY_MODE, null), inHandheldList())
+
+    private fun inHandheldList(): Boolean =
+        com.example.sdcardautoloadforandroidsetup.data.Controllers.dpadOnlyByModel(android.os.Build.MODEL) != null ||
+            com.example.sdcardautoloadforandroidsetup.data.HandheldList.match(android.os.Build.MANUFACTURER, android.os.Build.MODEL) != null
+
+    /**
+     * 76w: ask "How will you play?" when it was never answered and either no controller is found, or the only one is a
+     * Bluetooth/USB controller on a device that isn't a known handheld (a phone or tablet with its controller connected).
+     */
+    private fun shouldAskPlay(): Boolean {
+        if (prefs.getString(PLAY_MODE, null) != null) return false
+        val dev = builtInPad() ?: return true
+        if (!padInfo(dev).external) return false
+        if (com.example.sdcardautoloadforandroidsetup.data.Controllers.dpadOnlyByModel(android.os.Build.MODEL) != null) return false
+        return !com.example.sdcardautoloadforandroidsetup.data.Controllers.handheldBrand(android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND)
+    }
+
+    /**
+     * 76w: the "How will you play?" pop-up, answered: "touch" (phone/tablet, touch screen), "pad" (a Bluetooth/USB controller;
+     * [dpadOnly] says whether it has sticks), "handheld" (its own controls).
+     */
+    fun answerPlay(mode: String, dpadOnly: Boolean? = null) {
+        prefs.edit { putString(PLAY_MODE, mode) }
+        if (dpadOnly != null) setDpadOnly(dpadOnly)
+        _uiState.update { it.copy(askPlay = false, padMissing = mode == "pad" && builtInPad() == null) }
+        addLog("How you play: " + when (mode) { "touch" -> "touch screen"; "pad" -> "a controller" + if (dpadOnly == true) " (D-pad only)" else " (with sticks)"; else -> "the handheld's own controls" + if (dpadOnly == true) " (D-pad only)" else " (with sticks)" })
+    }
+
+    /** 76w2: looks again (a controller connected or removed since); the wizard calls it on each page. */
+    private var playLogged: Boolean? = null
+    fun checkPlay() {
+        val ask = shouldAskPlay()
+        if (ask != playLogged) {
+            playLogged = ask
+            addLog("How you play: " + if (ask) "asking (no built-in controller found)" else
+                "not asked (answer ${prefs.getString(PLAY_MODE, null) ?: "none"}, controller ${builtInPad()?.name ?: "none"})")
+        }
+        _uiState.update { it.copy(askPlay = ask) }
+    }
+
+    /** 76w: "Check again" after connecting a controller. */
+    fun recheckPad() = _uiState.update { it.copy(padMissing = builtInPad() == null, dpadOnly = isDpadOnly(null)) }
+
     /** What an input device has, for Controllers.choose. */
     private fun padInfo(d: android.view.InputDevice): com.example.sdcardautoloadforandroidsetup.data.Controllers.Device {
         fun has(vararg codes: Int): Int = try { d.hasKeys(*codes).count { it } } catch (_: Exception) { 0 }
@@ -6017,7 +6363,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             name = d.name, gamepadSource = (d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD,
             face = face, shoulders = has(android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1),
             startSelect = has(android.view.KeyEvent.KEYCODE_BUTTON_START, android.view.KeyEvent.KEYCODE_BUTTON_SELECT),
-            dpad = dpad, external = d.isExternal, virtual = d.isVirtual)
+            dpad = dpad, external = android.os.Build.VERSION.SDK_INT >= 29 && d.isExternal, // 76u: API 29 call, RP2+ is Android 9
+            virtual = d.isVirtual)
     }
 
     /** Input devices Android lists now that aren't pads (keypads, power keys). */
@@ -6086,7 +6433,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val beacon = !controls && marker == null && pkg == taps.BEACON // 75j: a new system or player runs Beacon's setup again
             val retroidL = !controls && marker == null && pkg == taps.RETROID_LAUNCHER // 76o: new systems with games write its folders again
             val digibit = !controls && marker == null && pkg == taps.DIGIBIT // 76o: a new system or player writes DigiBit Play's settings again
-            val doneKey = (marker ?: if (controls) "ctldone_" else if (daijisho) daijishoMarker(taps, card) else if (beacon) (try { "beacon_${taps.beaconKey(card)}_" } catch (_: Exception) { "tapdone_" }) else if (digibit) (try { "digibit_${taps.digibitKey(card)}_" } catch (_: Exception) { "tapdone_" }) else if (retroidL) (try { "rlauncher_${taps.retroidLauncherKey(card)}_" } catch (_: Exception) { "tapdone_" }) else "tapdone_") + pkg
+            // 76v: DuckStation on a D-pad-only handheld has its own marker, so handhelds set up before (DualShock) get the Digital Controller.
+            val doneKey = (marker ?: if (controls) (if (dev == null) "ctldone_touch_" /* 76w: mapped again once a controller is there */ else if (pkg == "com.github.stenzek.duckstation" && isDpadOnly(builtInPad())) "ctldone_dpad_" else "ctldone_") else if (daijisho) daijishoMarker(taps, card) else if (beacon) (try { "beacon_${taps.beaconKey(card)}_" } catch (_: Exception) { "tapdone_" }) else if (digibit) (try { "digibit_${taps.digibitKey(card)}_" } catch (_: Exception) { "tapdone_" }) else if (retroidL) (try { "rlauncher_${taps.retroidLauncherKey(card)}_" } catch (_: Exception) { "tapdone_" }) else "tapdone_") + pkg
             val inst = installTime(pkg)
             // Build 72c (Classic 72g: iiSU "already done" after a pm clear, which keeps the install time): the app's own data
             // folders that existed when it was marked done must still be there, else it is set up again.
@@ -6169,10 +6517,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 addLog("${s.name}: $why")
                 result(name, pkg, part, RunStatus.SKIPPED, why); continue
             }
-            if (controls && dev == null) {
-                addLog("${s.name}: no built-in controller found, so controls weren't mapped", true)
-                result(name, pkg, part, RunStatus.SKIPPED, "no built-in controller found"); continue
-            }
+            // 76w (Moto G57, owner 6 Dec): no controller = phone or tablet: the script still runs for its games folder and first-run
+            // steps (TapScripts.Pad.noPad leaves the mapping out), so DuckStation and NetherSX2 find the games.
+            if (controls && dev == null) addLog("${s.name}: no controller, so only its games folder and first-run steps are done (touch buttons stay on)")
             // Review finding 19: waitForShell already ends with the 10-minute waitForConnection (no second wait).
             if (!waitForShell()) throw RunStopped("the connection to this handheld was lost (Wireless debugging or Shizuku)")
             if (!helperReady() && !(lostConnection() && waitForConnection(s.name))) {
@@ -6244,7 +6591,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // Fix 4: aPS3e is only "done" with its PS3 firmware seen; otherwise its steps finished, nothing more is claimed.
                     else if (crash == null && pkg == "aenu.aps3e" && check != null && check.verdict != PostChecks.Verdict.OK)
                         addLog("${s.name}: its steps finished, but the firmware isn't proven (${check.detail})")
-                    else if (crash == null) addLog((if (controls) "${s.name}: mapped to ${pad.name}" else "${s.name}: done") + if (check == null) "" else " (${check.detail})")
+                    else if (crash == null) addLog((if (controls && pad.noPad) "${s.name}: done, touch buttons (no controller)" else if (controls) "${s.name}: mapped to ${pad.name}" else "${s.name}: done") + if (check == null) "" else " (${check.detail})")
                     if (more && taps.cannoliHasRoms(card)) {
                         _uiState.update { it.copy(rescanNote = true) }
                         addLog("Cannoli uses the card's Roms folder. If a front end or emulator was already set up, rescan its games folders")
@@ -6443,7 +6790,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (_: Exception) { emptyMap() } + xboxBiosForPicker(sdRoot)
         return com.example.sdcardautoloadforandroidsetup.data.TapScripts.Pad(dev?.name.orEmpty(), east, cardLabel, files, sdRoot?.absolutePath.orEmpty(),
             gamertag = prefs.getString("gamertag", "").orEmpty(), turnipZip = turnipZip, dpadOnly = isDpadOnly(dev), internalLabels = internalLabels,
-            removableLabels = removableLabels(), volumeLabels = volumeLabels())
+            removableLabels = removableLabels(), volumeLabels = volumeLabels(), noPad = dev == null)
     }
 
     /** 72v (REVIEW_FABLE_29NOV_FLIP2 Fix A): each mounted removable volume's root -> its picker name, for a pick on a card that is not the games storage. */
@@ -7109,6 +7456,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         /** RetroArch's packs being fetched in the background during this run. */
         @Volatile private var packFetch: RetroArchSetup.PackFetch? = null
+        @Volatile private var corePrefetch: com.example.sdcardautoloadforandroidsetup.data.RetroArchCores.Prefetch? = null
 
         /** Ticked apps this run can't install, known before it starts. */
         @Volatile private var plannedSkips: List<RunResult> = emptyList()

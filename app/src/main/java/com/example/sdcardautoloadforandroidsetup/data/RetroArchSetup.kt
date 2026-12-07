@@ -15,6 +15,8 @@ import java.util.zip.ZipInputStream
  * which needs RetroArch's own Core Downloader.
  */
 class RetroArchSetup(private val access: StorageAccess, private val downloader: AppDownloader) {
+    /** This handheld's chip names (SOC model, board, hardware), for chip-keyed settings. */
+    private fun chipCodes(): List<String> = DeviceInfo.chipCodes()
 
     companion object {
         const val PACKAGE = "com.retroarch.aarch64"
@@ -32,6 +34,14 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
             Triple("overlays", "overlays", "overlay_directory"),
             Triple("shaders_glsl", "shaders", "video_shader_dir")
         )
+        /** 76x7: libretro's slang shader pack (54 MB), for the vulkan and glcore drivers. */
+        val SLANG_PACK = Triple("shaders_slang", "shaders_slang", "video_shader_dir")
+
+        /**
+         * 76x7: the slang preset with the same look as a GLSL one (names checked in libretro/slang-shaders, 7 Dec 2026:
+         * all ten exist; only zfast_crt_geo is spelled zfast-crt-geo there).
+         */
+        fun slangName(glslp: String): String = glslp.replace("zfast_crt_geo", "zfast-crt-geo").removeSuffix(".glslp") + ".slangp"
 
         // ---- Template from Retro Game Corps' RetroArch Starter Guide (updated Mar 2025) and
         // Android Emulation Starter Guide (updated Feb 2026). Setting names and values checked
@@ -191,6 +201,13 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         val effectiveShaders: ShaderSet get() = shaderSet ?: if (shaders) ShaderSet.LIGHT else ShaderSet.NONE
     }
 
+    /** True on chips where Vulkan is the standard (owner rule, 76x7: Snapdragon 865 and stronger). */
+    private val vulkanChip: Boolean get() = DeviceInfo.vulkanStandard(chipCodes())
+
+    /** The asset packs for this chip: on a Vulkan chip the slang shader pack (Vulkan can't load GLSL presets) instead of GLSL. */
+    fun packs(vulkan: Boolean = vulkanChip): List<Triple<String, String, String>> =
+        if (!vulkan) PACKS else PACKS.map { if (it.first == "shaders_glsl") SLANG_PACK else it }
+
     /** Cores of handheld systems (LCD shader) and of TV consoles (CRT shader), by RetroArch's core folder name. */
     private val LCD_CORES = listOf("Gambatte", "mGBA", "Beetle VB", "Beetle Lynx", "Beetle WonderSwan", "Beetle NeoPop", "Handy", "Gearboy", "SameBoy", "VBA-M", "PokeMini")
     private val CRT_CORES = listOf("Nestopia", "Snes9x", "Genesis Plus GX", "PicoDrive", "Beetle PCE Fast", "Beetle PCE", "FinalBurn Neo",
@@ -202,18 +219,19 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
      * removed when its whole text is one Golden Card writes (any set's), so the owner's own is never touched.
      * Returns files changed.
      */
-    private fun writeShaderPresets(configDir: File, shaderDir: File, set: ShaderSet): Int {
-        fun text(preset: String) = "#reference \"${File(shaderDir, preset).absolutePath}\"\n"
+    private fun writeShaderPresets(configDir: File, shaderDir: File, set: ShaderSet, slang: Boolean = false): Int {
+        fun name(p: String) = if (slang) slangName(p) else p
+        fun text(preset: String) = "#reference \"${File(shaderDir, name(preset)).absolutePath}\"\n"
         val own = ShaderSet.values().flatMap { listOfNotNull(it.crtPreset, it.lcdPreset) }.map { text(it) }.toSet()
         var n = 0
         for ((cores, preset) in listOf(LCD_CORES to set.lcdPreset, CRT_CORES to set.crtPreset)) for (core in cores) {
-            val f = File(File(configDir, core), "$core.glslp")
+            val f = File(File(configDir, core), if (slang) "$core.slangp" else "$core.glslp")
             try {
                 val old = if (f.exists()) f.readText() else null
                 if (old != null && old !in own) continue // the owner's own preset: never replaced or removed
                 if (preset == null) {
                     if (old != null && f.delete()) n++
-                } else if (old != text(preset) && File(shaderDir, preset).isFile) {
+                } else if (old != text(preset) && File(shaderDir, name(preset)).isFile) {
                     f.parentFile?.mkdirs(); f.writeText(text(preset)); n++
                 }
             } catch (_: Exception) {}
@@ -326,7 +344,7 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         var updated = 0; var failed = 0
         val fetch = packs ?: startPacks(workDir)
         try {
-            for ((name, folder, key) in PACKS) {
+            for ((name, folder, key) in packs()) {
                 val f = fetch.results.getValue(name)
                 try {
                     while (true) try {
@@ -407,6 +425,23 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         if (look?.fastForward == false) { settings["input_toggle_fast_forward_btn"] = "nul"; settings["input_toggle_fast_forward_axis"] = "nul" }
         // 2c. The wizard's look and feel.
         val configDir = File(base, "config")
+        val hasCfg = access.exists(access.resolve(CFG))
+        var driver = if (!hasCfg) "" else try {
+            parseCfg(String(access.readBytes(access.resolve(CFG))))["video_driver"].orEmpty()
+        } catch (_: Exception) { "" }
+        // 76x6 (Odin 3 Portal, 7 Dec 2026, MEASURED n=1): on the Snapdragon 8 Elite family, RetroArch's default "gl" driver
+        // runs the game but draws a black picture; "vulkan" shows it. Only "gl" or unset is changed: a driver the user picked stays.
+        // Outside the look-and-feel block so a one-app run does it too.
+        // 76x7 (owner rule, 7 Dec 2026): Vulkan on Snapdragon 865 and stronger, OpenGL ("gl") on every other chip. Only "gl",
+        // "vulkan" or unset is switched; another driver (glcore...) stays.
+        val vulkan = vulkanChip
+        if (vulkan && (driver == "" || driver == "gl")) {
+            settings["video_driver"] = "vulkan"; driver = "vulkan"
+            log("RetroArch: video driver set to Vulkan (the standard on this chip)", false)
+        } else if (!vulkan && driver == "vulkan") {
+            settings["video_driver"] = "gl"; driver = "gl"
+            log("RetroArch: video driver set to OpenGL (the standard on this chip)", false)
+        } else if (driver != "") log("RetroArch: video driver $driver (kept)", false)
         if (look != null) {
             when (look.effectiveShape) {
                 Shape.STRETCH -> settings["aspect_ratio_index"] = "24"  // Full (stretch)
@@ -414,17 +449,18 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
                 Shape.INHERIT -> settings.remove("aspect_ratio_index")
             }
             val set = look.effectiveShaders
-            val hasCfg = access.exists(access.resolve(CFG))
-            val driver = if (!hasCfg) "" else try {
-                parseCfg(String(access.readBytes(access.resolve(CFG))))["video_driver"].orEmpty()
-            } catch (_: Exception) { "" }
-            // .glslp presets only load on the "gl" driver (the Android default); vulkan and glcore need slang ones.
-            if (set != ShaderSet.NONE && driver != "" && driver != "gl") {
+            // .glslp presets only load on the "gl" driver (the Android default); vulkan and glcore need slang ones (76x7: the slang
+            // pack is fetched on Vulkan chips, packs()).
+            val slang = driver == "vulkan" || driver == "glcore"
+            val shaderDir = File(base, if (slang) SLANG_PACK.second else "shaders")
+            if (set != ShaderSet.NONE && driver != "" && driver != "gl" && !slang) {
                 log("RetroArch: its video driver is $driver, which can't use these shaders, so shaders were left alone", false)
+            } else if (set != ShaderSet.NONE && slang && !access.exists(shaderDir)) {
+                log("RetroArch: its video driver is $driver and the slang shader pack isn't there, so shaders were left alone", false)
             } else {
                 settings["video_shader_enable"] = if (set != ShaderSet.NONE) "true" else "false"
                 if (hasCfg) {
-                    val presets = writeShaderPresets(configDir, File(base, "shaders"), set)
+                    val presets = writeShaderPresets(configDir, shaderDir, set, slang)
                     if (presets > 0) log(if (set != ShaderSet.NONE) "RetroArch: ${set.label} on TV consoles, LCD shader on handheld systems ($presets core(s))"
                         else "RetroArch: removed RGF Setup's shaders ($presets core(s))", false)
                 }
@@ -562,12 +598,12 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
      */
     fun startPacks(workDir: File): PackFetch {
         val base = access.resolve("RetroArch")
-        val downloads = pool(PACKS.size, "ra-packs")
+        val downloads = pool(packs().size, "ra-packs")
         val unpackers = pool(6, "ra-unpack")
         val bytes = java.util.concurrent.atomic.AtomicLong()
         val done = java.util.concurrent.atomic.AtomicInteger()
         val total = java.util.concurrent.atomic.AtomicInteger()
-        val results = PACKS.associate { (name, folder, _) ->
+        val results = packs().associate { (name, folder, _) ->
             name to downloads.submit(java.util.concurrent.Callable { fetchPack(name, File(base, folder), workDir, unpackers, bytes, done, total) })
         }
         return PackFetch(results, listOf(downloads, unpackers), bytes, done, total)

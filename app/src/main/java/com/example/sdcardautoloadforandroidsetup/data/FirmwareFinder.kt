@@ -197,6 +197,13 @@ object FirmwareFinder {
     /** Build 71 (M16): the keys and firmware inside one confirmed folder (two levels deep), the first of each kind. */
     fun inFolder(dir: File): Map<String, File> = allIn(dir, 2).mapNotNull { (k, v) -> v.firstOrNull()?.let { k to it } }.toMap()
 
+    /**
+     * 76x7f: true for a folder inside Roms that the user made (a capital, a space: "Secret console", "Firmware package") or one
+     * named for keys/firmware/Switch, false for a system folder (ES-DE names: short, lowercase, no spaces: psx, xbox360, sega32x).
+     */
+    fun userFolderInRoms(name: String): Boolean =
+        Regex("(?i)key|firmware|switch").containsMatchIn(name) || !Regex("^[a-z0-9_+.\\-]+$").matches(name)
+
     /** Every match under [sdRoot] for each key: Switch firmware newest first, the rest in the order found. */
     private fun allIn(sdRoot: File, maxDepth: Int): Map<String, List<File>> {
         val found = linkedMapOf<String, MutableList<File>>()
@@ -209,13 +216,20 @@ object FirmwareFinder {
                 if (f.isDirectory && depth < maxDepth && f.name.lowercase() !in SKIP && f.name.lowercase() !in MEDIA) walk(f, depth + 1)
                 // Review finding 18: a skipped Roms folder still has its bios child looked through, two levels deep
                 // (Konkr: /storage/emulated/0/Roms/bios/Ps3/PS3UPDAT.PUP).
-                else if (f.isDirectory && RomFolders.isRomsName(f.name))
+                else if (f.isDirectory && RomFolders.isRomsName(f.name)) {
+                    // 76x7f (Odin 3 Portal 7 Dec: the owner keeps them in ROMs/Secret console/Firmware package/, never seen, so Eden
+                    // got no keys): a folder in Roms that isn't a system folder (system folders are short lowercase names: psx,
+                    // xbox360) or that is named for keys/firmware is looked through like any other folder.
+                    // The nested games folder (ROMs/Roms on the Odin) is never walked: it holds the games.
+                    if (depth + 1 < maxDepth) f.listFiles()?.filter { it.isDirectory && !RomFolders.isRomsName(it.name) &&
+                        !BiosFolders.isBiosName(it.name) && userFolderInRoms(it.name) }?.forEach { u -> walk(u, depth + 2) }
                     f.listFiles()?.filter { it.isDirectory && BiosFolders.isBiosName(it.name) }?.forEach { b ->
                         for (g in b.listFiles().orEmpty()) {
                             for ((key, match) in RULES) if (match(g)) found.getOrPut(key) { mutableListOf() }.add(g)
                             if (g.isDirectory) for (h in g.listFiles().orEmpty()) for ((key, match) in RULES) if (match(h)) found.getOrPut(key) { mutableListOf() }.add(h)
                         }
                     }
+                }
             }
         }
         walk(sdRoot, 0)

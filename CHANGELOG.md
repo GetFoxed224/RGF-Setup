@@ -1,5 +1,98 @@
 # Changelog
 
+## 1.0.2 (8 Dec 2026)
+
+File: `RGFSetup-1.0.2.apk` (versionName 1.0.2, signed RetroGodFox). Installs over 1.0.1; nothing to uninstall. Its checksums are on the release page.
+
+### TL;DR
+- **New: dual-screen emulators** on two-screen handhelds (AYN Thor, Retroid Pocket Duo): GBA DS, GBA Duo, Retro DS (SNES and PlayStation) and Cemu Plus (Wii U), in their own "Dual-screen apps" section.
+- **New front end: slot.** Your games as cartridges on a shelf.
+- **Games on internal storage and the SD card? RGF Setup asks you** which to use, and never moves your games.
+- **Graphics set by chip:** Vulkan on stronger handhelds, OpenGL on the rest. Fixes RetroArch's black screen on the Odin 3.
+- **YabaSanshiro and Eden:** games folder (and Yaba's Saturn BIOS) set for you, no more "set it by hand".
+- **DigiBit Play** gets its pictures and plays more systems; **ARMSX1** signs in to RetroAchievements for you.
+- **Phones and tablets keep their touch buttons** in every emulator.
+
+**Coming next**
+- Syncthing save sync between your handhelds and PC
+- RGF Setup's own screens in your language
+- RGF's own front end, after the new look for the app
+
+Play on!
+
+### New
+
+- **Dual-screen emulators** on two-screen handhelds (AYN Thor, Retroid Pocket Duo, and other two-screen models): GBA DS, GBA Duo,
+  Retro DS (SNES and PlayStation) and Cemu Plus (Wii U). They have their own "Dual-screen apps" section on the Apps page, between
+  the emulators and the front ends. RGF Setup installs them and points each one at your games folder (Retro DS also gets your
+  PlayStation BIOS). Cemu Plus sits beside Cemu and never replaces it. Tested on the Thor and the Retroid Pocket Duo.
+- **Faster Set Up:** RetroHrai's first library scan now carries on in the background while the other apps are set up, instead
+  of holding up the whole run. Up to three apps download at once when there is room on the handheld.
+
+- **New front end: slot.** Your Game Boy to Neo Geo games as cartridges on a shelf. Tick it on the Front end page and RGF Setup
+  installs it and points it at your games folder. For Neo Geo and Atari Lynx, choose your BIOS folder in slot. yourself
+  (START > Library > Choose BIOS Folder).
+- **ARMSX1 RetroAchievements:** RGF Setup now signs ARMSX1 (0.7 and newer) in to RetroAchievements and sets Hardcore to
+  match your choice, like ARMSX2. Older ARMSX1 versions have no achievements page and are skipped.
+- **DigiBit Play plays Nintendo 64 with Gopher64**, and PlayStation 2 with ARMSX2 when AetherSX2 isn't installed.
+- **DigiBit Play on the Artwork page:** after Get, tick DigiBit Play under "Connect your front ends" and its pictures are
+  copied in. This works without ES-DE too, from RGF Setup's own Game Artwork folder.
+
+### Fixed
+
+- **Games on internal storage and the SD card:** when a system has games in one place and a folder in the other, RGF Setup now
+  asks which one to use, and nothing is chosen for you. If it isn't asked, the SD card is kept. RGF Setup also no longer switches
+  away from your SD card when it holds a lot of games and counting them takes a while.
+- **Switch keys and firmware in your own folders:** RGF Setup now finds them in a folder you made inside ROMs (for example
+  "ROMs/Switch keys/Firmware"). Your games folder itself is still not searched.
+- **Eden:** its "Skip adding keys" box no longer stops Set Up. If Eden is missing the games folder chosen for Switch, RGF Setup
+  adds it (with Deep scan) and keeps Eden's other folders.
+- **YabaSanshiro:** RGF Setup now adds your saturn games folder and picks your Saturn BIOS itself (it used to stop and say
+  "set it by hand"). Its "Game Data Migration Required" box gets Later straight away; nothing of yours is moved.
+- **Long folder lists (Xendroid and others):** a games folder far down a very long list is now found.
+- **"Connect first" button:** it now takes you straight back to the Wireless debugging steps.
+- **DigiBit Play in the app list:** it now always shows under Front ends (it was mixed in with the emulators, and only showed once
+  installed). If it isn't installed, the list says where to get it: Chris Production's Patreon (free).
+
+- **DigiBit Play artwork:** pictures now show in DigiBit. DigiBit doesn't read ES-DE's pictures where they are, so RGF Setup copies
+  them into DigiBit's own folder, named the way DigiBit's own Import names them. With no ES-DE, the pictures the Artwork page downloaded are used.
+  Pictures DigiBit already has are never replaced.
+- **Touch buttons:** on phones and tablets every emulator keeps its on-screen buttons. They are turned off only on handhelds from
+  our Android handhelds list (107 models), or when you choose "handheld" on the How will you play? page.
+- **To do list:** one entry per app, with dot points, and no repeated app names. "Open it and follow its first-run pages" is gone
+  for apps RGF Setup signs in itself. The ES-DE first-start line no longer shows when ES-DE is already set up. The "one front end
+  at a time" line shows only for the front end that failed, and says to run Set Up again for just that one.
+- **Eden:** with no controller connected, the controller step is skipped and Eden keeps its touch buttons.
+
+- **RetroArch black screen on Snapdragon 8 Elite handhelds (AYN Odin 3 and others with the same chip):** games ran but the picture
+  stayed black. RGF Setup now switches RetroArch to Vulkan video on these chips.
+
+### Changed
+
+- **Graphics: Vulkan or OpenGL by chip.** On Snapdragon 865 and stronger (Retroid Pocket 5/Mini/Flip 2, Odin 2 family, Retroid
+  Pocket 6/G2, Odin 3 and others), the Retroid Pocket Duo and Snapdragon 662 handhelds (Mangmi Air X) every emulator with a
+  choice uses Vulkan. On every other chip they use OpenGL. This covers
+  RetroArch, PPSSPP, Dolphin, Azahar, Flycast, DuckStation and NetherSX2. Set Up only switches between OpenGL and Vulkan; any
+  other choice (such as Software) is left alone. NetherSX2-Turnip builds always use Vulkan, because their Turnip driver needs it.
+- **RetroArch shaders on Vulkan:** on Vulkan handhelds RGF Setup gets RetroArch's Vulkan shader pack, so your scanline / LCD
+  look still works.
+
+### Good to know
+
+- **slot. needs a controller.** It has no on-screen buttons: touch only scrolls and picks cartridges on the shelf. On a phone or
+  tablet, connect a controller to open its menu (START) and to play. RGF Setup says so in your To do list.
+
+- **DigiBit Play achievements need your web API key, not your password.** RGF Setup can't sign DigiBit in for you:
+  RetroAchievements turns down RGF Setup's sign-in for DigiBit (tested). To sign in:
+  1. On retroachievements.org, sign in and open **Settings > Keys**. Copy your **Web API Key**.
+  2. In DigiBit Play: **Settings > Achievements > RetroAchievements**. Enter your user name, paste the key, then tap **Sign in**.
+- **DigiBit Play's free version** shows Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, PlayStation, PlayStation 2,
+  GameCube, Switch and Android. RGF Setup also sets up your other systems (NES, SNES, DS, 3DS, Mega Drive, Dreamcast, PSP);
+  they show with DigiBit's full version.
+- Game Boy, NES, SNES and Mega Drive games in DigiBit play through RetroArch. If they won't start, tick RetroArch and run Set Up.
+
+---
+
 ## 1.0.1 (6 Dec 2026)
 
 File: `RGFSetup-1.0.1.apk` (versionName 1.0.1, signed RetroGodFox). Installs over 1.0.0; nothing to uninstall.

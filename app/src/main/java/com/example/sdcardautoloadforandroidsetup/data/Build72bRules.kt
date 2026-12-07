@@ -58,7 +58,7 @@ object Build72bRules {
 
     /** Android's name for an API level (only the ones that matter for a minSdk line). */
     fun androidName(sdk: Int): String = when (sdk) {
-        29 -> "Android 10"; 30 -> "Android 11"; 31 -> "Android 12"; 32 -> "Android 12L"; 33 -> "Android 13"
+        26 -> "Android 8"; 27 -> "Android 8.1"; 28 -> "Android 9"; 29 -> "Android 10"; 30 -> "Android 11"; 31 -> "Android 12"; 32 -> "Android 12L"; 33 -> "Android 13"
         34 -> "Android 14"; 35 -> "Android 15"; 36 -> "Android 16"; else -> "Android (API $sdk)"
     }
 
@@ -99,11 +99,14 @@ object Build72bRules {
     const val FLYCAST_VULKAN = "4"
 
     /** [cfg] with pvr.rend = Vulkan; null = no [config] section yet (Flycast not started once): left alone. */
-    fun flycastVulkan(cfg: String): String? {
+    fun flycastVulkan(cfg: String): String? = flycastRend(cfg, FLYCAST_VULKAN)
+
+    /** 76x7: [cfg] with pvr.rend = [value] (the chip's standard API, from GraphicsApi.flycastRend); null = no [config] yet. */
+    fun flycastRend(cfg: String, value: String): String? {
         val line = Regex("""(?m)^pvr\.rend[ \t]*=.*$""")
-        if (line.containsMatchIn(cfg)) return cfg.replace(line, "pvr.rend = $FLYCAST_VULKAN")
+        if (line.containsMatchIn(cfg)) return cfg.replace(line, "pvr.rend = $value")
         val head = Regex("""(?m)^\[config][ \t]*$""").find(cfg) ?: return null
-        return cfg.substring(0, head.range.last + 1) + "\npvr.rend = $FLYCAST_VULKAN" + cfg.substring(head.range.last + 1)
+        return cfg.substring(0, head.range.last + 1) + "\npvr.rend = $value" + cfg.substring(head.range.last + 1)
     }
 
     /** The pvr.rend value in [cfg], or null. */

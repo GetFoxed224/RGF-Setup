@@ -51,7 +51,7 @@ class Test75sTest {
         assertEquals("Tip: set up front ends one at a time", Build75sRules.ONE_AT_A_TIME_TIP)
         assertEquals("Run the front ends one at a time: tick just one front end and run Set Up again", Build75sRules.ONE_AT_A_TIME_TODO)
         assertTrue(src("ui/AppPickerScreen.kt").contains("ONE_AT_A_TIME_TIP"))
-        assertTrue(src("ui/MainViewModel.kt").contains("Build75sRules.oneAtATimeNeeded"))
+        assertTrue(src("ui/MainViewModel.kt").let { it.contains("Build75sRules.oneAtATimeNeeded") || it.contains("Build76xRules.frontEndFailedTodo") }) // 76x4: only a failed front end
     }
 
     @Test fun testNumberParses() {

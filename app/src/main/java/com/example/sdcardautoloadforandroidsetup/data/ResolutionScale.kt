@@ -235,7 +235,7 @@ object ResolutionScale {
         var n = 0
         for ((core, key, v) in options) {
             val f = File(configDir, "$core/$core.opt")
-            if (access.exists(f) || access.exists(File(configDir, "$core/$core.glslp"))) continue
+            if (access.exists(f) || access.exists(File(configDir, "$core/$core.glslp")) || access.exists(File(configDir, "$core/$core.slangp"))) continue
             access.writeBytes(f, "$key = \"$v\"\n".toByteArray())
             n++
             log("RetroArch: $core resolution set ($v)", false)

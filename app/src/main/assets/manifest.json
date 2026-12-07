@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 43,
   "notes": "Golden card instructions. Paths are relative to internal storage (/storage/emulated/0). Any path under Android/data needs Shizuku. Paths marked VERIFY are researched defaults: confirm them on your handheld. Missing paths are skipped safely during Capture.",
   "romFolders": [
     "psx",
@@ -311,11 +311,11 @@
           "text": "If a 3DS game flickers: Azahar > Settings > Graphics > switch off Disable Right Eye Render (RGF Setup switched it on for speed)."
         },
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
         },
         {
-          "when": "setup",
+          "when": "controls",
           "text": "Azahar: if its games don't show, open Azahar, the \"...\" menu at the top right (where the GPU driver tile is) > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
         }
       ],
@@ -343,11 +343,11 @@
           "text": "If a 3DS game flickers: Azahar RF > Settings > Graphics > switch off Disable Right Eye Render (RGF Setup switched it on for speed)."
         },
         {
-          "when": "touch buttons",
+          "when": "ownControls",
           "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
         },
         {
-          "when": "setup",
+          "when": "controls",
           "text": "Azahar RF: if its games don't show, open Azahar RF, the \"...\" menu at the top right (where the GPU driver tile is) > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
         }
       ],
@@ -370,11 +370,11 @@
       ],
       "byHandLines": [
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
         },
         {
-          "when": "setup",
+          "when": "controls",
           "text": "Azahar (older): if its games don't show, open Azahar, the \"...\" menu at the top right > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
         }
       ],
@@ -398,7 +398,7 @@
       ],
       "byHandLines": [
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Turn off on-screen controls: Controls > Physical Devices > Virtual Gamepad > port: None."
         }
       ],
@@ -443,11 +443,11 @@
       "notes": "VERIFY bios folder.",
       "byHandLines": [
         {
-          "when": "ra",
-          "text": "RetroAchievements: open ARMSX1's menu > RetroAchievements and sign in there yourself (that page isn't mapped yet)."
+          "when": "sign-in",
+          "text": "RetroAchievements: open ARMSX1's menu > RetroAchievements and sign in there yourself."
         },
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > slider to Never."
         }
       ],
@@ -529,7 +529,7 @@
       "notes": "VERIFY bios folder.",
       "byHandLines": [
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > On-screen controls: Off."
         }
       ],
@@ -593,7 +593,7 @@
       ],
       "byHandLines": [
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Turn off on-screen controls: Settings > Controls > Show On-Screen Controls (off)."
         }
       ],
@@ -659,7 +659,7 @@
           "text": "Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes)."
         },
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Turn off on-screen controls: menu > App Settings > Controls > On-Screen Controls > slider to Never."
         }
       ],
@@ -879,6 +879,80 @@
       ]
     },
     {
+      "id": "gbads",
+      "name": "GBA DS",
+      "package": "io.github.kyannon.gbads",
+      "grantAllFiles": true,
+      "configs": [
+        "GBA DS/gba-ds.cfg",
+        "GBA DS/states/prefs.cfg"
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open GBA DS. Tap Settings (top right of the game list) > Folders > Choose ROM folder > your gba folder."
+        }
+      ],
+      "provenVersions": [
+        "1.8"
+      ]
+    },
+    {
+      "id": "gbaduo",
+      "name": "GBA Duo",
+      "package": "com.khumam.gbaduo",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open GBA Duo. Tap Add ROM folder > Add ROM folder > your gba folder > Use this folder > Allow."
+        }
+      ],
+      "provenVersions": [
+        "1.0.6"
+      ]
+    },
+    {
+      "id": "retrods",
+      "name": "Retro DS",
+      "package": "io.github.iosue_iulianus.retrods",
+      "grantAllFiles": true,
+      "biosSets": [
+        "ps1"
+      ],
+      "biosDirs": [
+        "RetroDS/bios"
+      ],
+      "configs": [
+        "RetroDS/retrods.cfg"
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Retro DS. Settings (second screen) > choose your snes folder and your psx folder."
+        }
+      ],
+      "provenVersions": [
+        "1.1.1"
+      ]
+    },
+    {
+      "id": "cemuplus",
+      "name": "Cemu Plus",
+      "package": "info.cemu.cemuplus",
+      "configs": [
+        "Android/data/info.cemu.cemuplus/files/settings.xml"
+      ],
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Cemu Plus. Let's start > Choose your games folder > your wiiu folder > Use this folder > Allow, then Next through the other steps (Skip frame generation)."
+        }
+      ],
+      "provenVersions": [
+        "0.4.1"
+      ]
+    },
+    {
       "id": "neostation",
       "name": "NeoStation",
       "package": "com.neogamelab.neostation",
@@ -946,19 +1020,27 @@
       "package": "com.chrisproduction.digibitplay",
       "installOnly": true,
       "grantAllFiles": true,
-      "notes": "Free front end (Play Store only, by Chris Production): installed from Download/PaidAPKs/com.chrisproduction.digibitplay. RGF Setup writes its settings file: a games folder per system with games, the emulator for each, and the ES-DE artwork folder. It does not build its game list: that is one Scan folder press per system in the app.",
+      "notes": "Front end by Chris Production, from its Patreon (free tier; not on the Play Store): installed from Download/PaidAPKs/com.chrisproduction.digibitplay. RGF Setup writes its settings file: a games folder per system with games, the emulator for each, the ES-DE artwork folder, and its game list (76x), so no Scan folder press is needed.",
       "byHandLines": [
         {
           "when": "always",
-          "text": "DigiBit Play: for each system (choose it on its home screen with < and >), open Settings > Library > Path and press Scan folder. RGF has already filled in the folder."
+          "text": "Games you add later: Settings > Library > Path > Scan folder for that system."
         },
         {
           "when": "always",
-          "text": "DigiBit Play: Settings > Artwork > Download art: press Download database once (about 110 MB, free, no account), then Start scraping."
+          "text": "Games without pictures: Settings > Artwork > Download art > Start scraping (free, no account). RGF Setup already copied the pictures ES-DE has."
         },
         {
           "when": "always",
-          "text": "RetroAchievements: type your user name and key in Achievements."
+          "text": "Free version: DigiBit shows Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, PlayStation, PlayStation 2, GameCube, Switch and Android. Your other systems are already set up and show with its full version."
+        },
+        {
+          "when": "always",
+          "text": "Game Boy, NES, SNES and Mega Drive games play through RetroArch: if a game of these won't start, tick RetroArch and run Set Up again."
+        },
+        {
+          "when": "ra",
+          "text": "Achievements: Settings > Achievements > RetroAchievements: your user name and your web API key (on retroachievements.org: Settings > Keys). It is not your password."
         }
       ],
       "provenVersions": [
@@ -1054,6 +1136,25 @@
       ]
     },
     {
+      "id": "slot",
+      "name": "slot.",
+      "package": "fyi.slot.konkr",
+      "installOnly": true,
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Systems needing a BIOS (Neo Geo, Atari Lynx): START > Library > Choose BIOS Folder > your BIOS folder."
+        },
+        {
+          "when": "noowncontrols",
+          "text": "slot. has no on-screen buttons: connect a controller to open its menu (START) and to play. Touch only scrolls and picks cartridges on the shelf."
+        }
+      ],
+      "provenVersions": [
+        "3.3.1"
+      ]
+    },
+    {
       "id": "gamenative",
       "name": "GameNative",
       "package": "app.gamenative",
@@ -1110,13 +1211,14 @@
       "installOnly": true,
       "notes": "Paid app (Saturn): only your own copy is used, from Download/PaidAPKs/org.devmiyax.yabasanshioro2.pro.",
       "grantAllFiles": true,
-      "byHand": true,
+      "byHandIfFails": true,
       "byHandText": [
         "YabaSanshiro 2 Pro: open it, press START on its first page, and in its settings choose your saturn games folder. Your Saturn BIOS is already in your bios folder."
       ],
       "provenVersions": [
         "1.20.51-PRO",
-        "1.20.53"
+        "1.20.53",
+        "3.1.3-PRO"
       ]
     },
     {
@@ -1157,7 +1259,7 @@
           "text": "Open Play!. Menu > Add Folder > your ps2 folder > Use this folder > Allow."
         },
         {
-          "when": "always",
+          "when": "ownControls",
           "text": "Turn off on-screen controls: Settings > Emulator Settings > General Settings > Show Virtual Pad (off)."
         }
       ],

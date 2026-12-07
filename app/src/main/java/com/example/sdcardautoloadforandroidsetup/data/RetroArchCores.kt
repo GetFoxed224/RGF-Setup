@@ -45,7 +45,8 @@ class RetroArchCores(private val context: Context, private val downloader: AppDo
         log: (String, Boolean) -> Unit,
         status: (String) -> Unit,
         listed: Map<String, CoreRules.Listed>? = null,
-        sizes: Map<String, Long> = emptyMap()
+        sizes: Map<String, Long> = emptyMap(),
+        early: Prefetch? = null
     ): Result {
         val resolver = context.contentResolver
         val rootDoc = DocumentsContract.getTreeDocumentId(tree)
@@ -62,18 +63,25 @@ class RetroArchCores(private val context: Context, private val downloader: AppDo
         var installed = 0; var there = 0; var failed = 0; var updated = 0
         workDir.mkdirs()
         val pool = java.util.concurrent.Executors.newFixedThreadPool(6) { r -> Thread(r, "ra-cores").apply { isDaemon = true } }
+        // 76w9: cores already being downloaded since the run started ([startPrefetch]) are taken from there.
+        early?.awaitPlan(5_000)
+        var fromEarly = 0
         val fetched = cores.map { CoreRules.soName(it) }.filter { it !in present }.associateWith { so ->
-            val zip = File(workDir, "$so.zip")
-            pool.submit(java.util.concurrent.Callable { downloader.downloadWithRetry("$CORES_URL$so.zip", zip); zip })
+            early?.files?.get(so)?.also { if (it.isDone) fromEarly++ } ?: run {
+                val zip = File(workDir, "$so.zip")
+                pool.submit(java.util.concurrent.Callable { downloader.downloadWithRetry("$CORES_URL$so.zip", zip); zip })
+            }
         }
         pool.shutdown()
+        if (early != null && fetched.isNotEmpty())
+            log("RetroArch cores: $fromEarly of ${fetched.size} to install were already downloaded while the run went on", false)
         for ((i, core) in cores.withIndex()) {
             val soName = CoreRules.soName(core)
             if (soName in present) { there++; continue }
-            val zip = File(workDir, "$soName.zip")
+            var zip = File(workDir, "$soName.zip")
             try {
                 status("RetroArch core $core (${i + 1}/${cores.size})")
-                try { fetched.getValue(soName).get() } catch (e: java.util.concurrent.ExecutionException) { throw e.cause as? Exception ?: e }
+                try { zip = fetched.getValue(soName).get() } catch (e: java.util.concurrent.ExecutionException) { throw e.cause as? Exception ?: e }
                 // An old core is written over in place (same document); a new one is a new file.
                 val doc = children[soName]?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it.first) }
                     ?: DocumentsContract.createDocument(
@@ -103,6 +111,84 @@ class RetroArchCores(private val context: Context, private val downloader: AppDo
             log("RetroArch cores: $updated updated", false)
         } else log("RetroArch cores: the server's list couldn't be read, so installed cores weren't checked for updates", false)
         return Result(installed, there, failed, updated, newSizes)
+    }
+
+    /**
+     * 76w9 (owner 7 Dec 2026: "will cores download in the background so as not to ruin the flow?"): core downloads that start
+     * when the run starts, while the apps install, so the RetroArch step mostly only copies them in. [files]: core .so name ->
+     * its download (a zip in [dir]). Only cores missing from RetroArch's folder are fetched here; updates stay with [install].
+     */
+    class Prefetch internal constructor(internal val pool: java.util.concurrent.ExecutorService) {
+        val files = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.Future<File>>()
+        private val planned = java.util.concurrent.CountDownLatch(1)
+        internal fun planDone() = planned.countDown()
+        /** Waits up to [ms] for the list of cores to fetch; false if it isn't ready by then. */
+        fun awaitPlan(ms: Long): Boolean = planned.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+        fun stop() { pool.shutdownNow() }
+    }
+
+    /**
+     * 76w9: starts downloading, 3 at a time, the cores [plan] names (it runs on a background thread: listing, ES-DE's choices)
+     * that aren't in RetroArch's cores folder yet. Returns at once.
+     */
+    fun startPrefetch(tree: Uri, dir: File, plan: () -> List<String>): Prefetch {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(3) { r -> Thread(r, "ra-cores-early").apply { isDaemon = true } }
+        val p = Prefetch(pool)
+        Thread({
+            try {
+                dir.deleteRecursively(); dir.mkdirs()
+                val cores = plan()
+                val rootDoc = DocumentsContract.getTreeDocumentId(tree)
+                val coresDoc = listChildren(tree, rootDoc).firstOrNull { it.first == "cores" }?.second
+                val have = coresDoc?.let { d -> listChildren(tree, d).map { it.first }.toSet() } ?: emptySet()
+                for (c in cores.distinct()) {
+                    val so = CoreRules.soName(c)
+                    if (so in have) continue
+                    val zip = File(dir, "$so.zip")
+                    p.files[so] = pool.submit(java.util.concurrent.Callable { downloader.downloadWithRetry("$CORES_URL$so.zip", zip); zip })
+                }
+            } catch (_: Exception) {
+            } finally { p.planDone(); pool.shutdown() }
+        }, "ra-cores-plan").apply { isDaemon = true }.start()
+        return p
+    }
+
+    /** Test 76w7 dev hook: (name, bytes) of every file in RetroArch's cores folder, or null with no cores folder. */
+    fun coreFiles(tree: Uri): List<Pair<String, Long>>? {
+        val rootDoc = DocumentsContract.getTreeDocumentId(tree)
+        val coresDoc = listChildren(tree, rootDoc).firstOrNull { it.first == "cores" }?.second ?: return null
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, coresDoc)
+        val out = mutableListOf<Pair<String, Long>>()
+        context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_SIZE),
+            null, null, null)?.use { c -> while (c.moveToNext()) out += c.getString(0) to (if (c.isNull(1)) -1L else c.getLong(1)) }
+        return out.sortedBy { it.first }
+    }
+
+    /** Test 76w7 dev hook: copies every core to [dest]; returns (copied, failed). */
+    fun backupCores(tree: Uri, dest: File, log: (String, Boolean) -> Unit): Pair<Int, Int> {
+        val rootDoc = DocumentsContract.getTreeDocumentId(tree)
+        val coresDoc = listChildren(tree, rootDoc).firstOrNull { it.first == "cores" }?.second ?: return 0 to 0
+        dest.mkdirs()
+        var ok = 0; var bad = 0
+        for ((name, doc) in listChildren(tree, coresDoc)) try {
+            val src = DocumentsContract.buildDocumentUriUsingTree(tree, doc)
+            (context.contentResolver.openInputStream(src) ?: throw IllegalStateException("couldn't read"))
+                .use { inp -> File(dest, name).outputStream().use { inp.copyTo(it) } }
+            ok++
+        } catch (e: Exception) { bad++; log("Core backup: $name failed (${e.localizedMessage})", true) }
+        return ok to bad
+    }
+
+    /** Test 76w7 dev hook: deletes every core file (after a backup). Returns (deleted, failed). */
+    fun wipeCores(tree: Uri, log: (String, Boolean) -> Unit): Pair<Int, Int> {
+        val rootDoc = DocumentsContract.getTreeDocumentId(tree)
+        val coresDoc = listChildren(tree, rootDoc).firstOrNull { it.first == "cores" }?.second ?: return 0 to 0
+        var ok = 0; var bad = 0
+        for ((name, doc) in listChildren(tree, coresDoc)) try {
+            if (DocumentsContract.deleteDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, doc))) ok++
+            else { bad++; log("Core wipe: $name not deleted", true) }
+        } catch (e: Exception) { bad++; log("Core wipe: $name failed (${e.localizedMessage})", true) }
+        return ok to bad
     }
 
     /** name -> (document id, last modified ms) of each child of [parentDoc]. */

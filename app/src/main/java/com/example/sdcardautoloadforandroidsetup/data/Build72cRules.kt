@@ -1376,4 +1376,16 @@ object Build72cRules {
      */
     fun cocoonAlreadyLinkedOk(linkedBefore: Boolean, batches: Int, sincePressMs: Long, errorShown: Boolean): Boolean =
         linkedBefore && batches == 0 && !errorShown && sincePressMs >= 60_000L
+
+    /**
+     * 76y13 (Odin 3 Portal, Yaba Sanshiro Z Pro 3.1.3-PRO: its landscape game list has no "Games: N", only titles such as
+     * "ALIEN TRILOGY" for "Alien Trilogy (USA).cue"): what YabaSanshiro's list shows of the saturn games, or null. "Games: N"
+     * with N > 0, else the first screen text (4+ letters/digits) that is a game file's name without extension and brackets.
+     */
+    fun yabaGameSeen(screen: List<String>, files: List<String>): String? {
+        screen.firstOrNull { Regex("^Games: *[1-9]").containsMatchIn(it) }?.let { return it }
+        fun key(t: String) = t.lowercase().replace(Regex("\\.[a-z0-9]{1,4}$"), "").replace(Regex("[(\\[].*?[)\\]]"), "").filter { it.isLetterOrDigit() }
+        val names = files.filter { !it.startsWith(".") }.map(::key).filter { it.length >= 4 }.toSet()
+        return screen.firstOrNull { val k = key(it); k.length >= 4 && k in names }?.let { "\"$it\"" }
+    }
 }

@@ -314,7 +314,9 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
         val names = state.pickerRows.filter { it.id in ticked }.map { it.name.substringBefore(" (paid") }
         Text("${ticked.size} ticked: " + names.joinToString(), style = MaterialTheme.typography.bodyMedium, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (!ready) Text(if (state.selectedVolume == null) "Put the card in first" else "Connect first", style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
+        // 76x7 (owner 7 Dec, Moto): "Connect first" is a button to the Wireless debugging connect steps, not just a warning.
+        if (!ready) { if (state.selectedVolume == null) Text("Put the card in first", style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
+            else GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text("Connect first") } }
         if (ticked.size == 1) GoldTextButton(onClick = { asked = state.pickerRows.firstOrNull { it.id in ticked } }) { Text("Details") }
         GoldTextButton(onClick = { ticked = emptySet() }) { Text("Clear") }
         GoldButton(onClick = { val go = ticked; ticked = emptySet(); viewModel.installApps(go) }, enabled = ready && !state.isRunning) { Text("Get it under way") }
@@ -343,7 +345,8 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         r.installed -> "Installed. Setting it up again repeats its steps."
                         else -> "Downloads it from its own source."
                     }, style = MaterialTheme.typography.bodySmall, color = quiet)
-                    if (!ready) Text(if (state.selectedVolume == null) "Put the card in first." else "Connect first, on this tab's Connect line.", style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
+                    if (!ready) { if (state.selectedVolume == null) Text("Put the card in first.", style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
+                        else GoldTextButton(onClick = { asked = null; viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text("Connect first") } }
                     if (needsApk) GoldButton(onClick = { asked = null; esdePicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Choose the APK") }
                     else if (!r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.PLAY_PAID)
                         GoldButton(onClick = { asked = null; viewModel.openPlayStore(r.pkg.ifEmpty { r.id }) }, modifier = Modifier.fillMaxWidth()) { Text("Open in the Play Store") }

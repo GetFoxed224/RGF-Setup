@@ -112,7 +112,7 @@ class Build72cTest {
 
     @Test fun manifest_redreamByHandAndSectionCUntouched() {
         val m = JSONObject(asset("manifest.json"))
-        assertEquals(38, m.getInt("version")) // 38: test 75p (Bachata/CapyPS5/Azahar-older entries must replace the card copy); 37: test 75j Beacon entry; 36: test 74q speaker EQ entry (Retroid Pocket 5 / Flip 2 opt-in); 35: test 74n guide lines (Azahar right eye undo, Cemu driver + hotkeys); 34: 1.0.1 PICO-8 set up, Azahar RF; // 18: Premium lines gone; 19/25: Mupen Play wall; 20: Console Launcher; 21: Pegasus; 22: Gopher64/ScummVM; 23: Swiff; 24: RPCSX; 26: provenVersions (72o); 27: ES-DE theme line "when": "theme" (72p); 28: Mupen/Yaba by-hand text without the Play line (72q); 29: Xendroid install-only (72r); 30: Xendroid's 72q setup back (72s); 31: XGDTool install-only (72s); 32: X1 Box BIOS by-hand line (72s); 33: Azahar repair line (72t)
+        assertTrue(m.getInt("version") >= 38) // 40: test 76x4 notes; 39: test 76x2 DigiBit; 38: test 75p (Bachata/CapyPS5/Azahar-older entries must replace the card copy); 37: test 75j Beacon entry; 36: test 74q speaker EQ entry (Retroid Pocket 5 / Flip 2 opt-in); 35: test 74n guide lines (Azahar right eye undo, Cemu driver + hotkeys); 34: 1.0.1 PICO-8 set up, Azahar RF; // 18: Premium lines gone; 19/25: Mupen Play wall; 20: Console Launcher; 21: Pegasus; 22: Gopher64/ScummVM; 23: Swiff; 24: RPCSX; 26: provenVersions (72o); 27: ES-DE theme line "when": "theme" (72p); 28: Mupen/Yaba by-hand text without the Play line (72q); 29: Xendroid install-only (72r); 30: Xendroid's 72q setup back (72s); 31: XGDTool install-only (72s); 32: X1 Box BIOS by-hand line (72s); 33: Azahar repair line (72t)
         val apps = m.getJSONArray("apps").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { it.getString("id") }
         val redream = apps.getValue("redream")
         assertTrue(redream.optBoolean("byHand"))
@@ -1501,7 +1501,7 @@ class Build72cTest {
         assertFalse("Disk" in r.internalRootNames(labels, defaults, "Retroid Pocket Flip2", cardInside = true, removable = listOf("disk")))
         assertTrue("Retroid Pocket Flip2" in r.internalRootNames(labels, defaults, "Retroid Pocket Flip2", cardInside = true, removable = listOf("disk")))
         assertEquals(listOf("Internal storage"), r.notRemovable(listOf("disk", "Internal storage", "SD card"), listOf("Disk", "SD card")))
-        assertTrue(taps.contains("removableLabels = pad.removableLabels") && vm.contains("removableLabels = removableLabels(), volumeLabels = volumeLabels())")) // 72v: + volumeLabels
+        assertTrue(taps.contains("removableLabels = pad.removableLabels") && vm.contains("removableLabels = removableLabels(), volumeLabels = volumeLabels()")) // 72v: + volumeLabels (76w: + noPad)
         // (2) Every storage for BIOS/firmware, the games storage first; "wasn't found on this handheld (looked in ...)".
         assertEquals(listOf(File("/storage/emulated/0"), File("/storage/903C-CFC6")), r.storageRoots(File("/storage/emulated/0"), listOf(File("/storage/903C-CFC6"), File("/storage/emulated/0/"))))
         val line = r.missingLine("PS3UPDAT.PUP (the PS3 firmware)", "your bios folder", "/storage/903C-CFC6/bios, /storage/emulated/0/Download")
@@ -2016,8 +2016,10 @@ class Build72cTest {
             File(card, "Roms/n3ds").mkdirs(); File(card, "Roms/n3ds/Crosswords Plus (USA).cci").writeText("x")
             File(inside, "Roms/3ds").mkdirs(); for (n in listOf("mm3d.3ds", "update.cia", "a.zip")) File(inside, "Roms/3ds/$n").writeText("x")
             rf.INTERNAL_FOR_TESTS = inside.absolutePath
-            // Before 72t: a stale saved pick (n3ds=internal) or the file count sent 3DS to internal.
-            assertEquals(mapOf("n3ds" to inside.absolutePath), rf.resolve(card.absolutePath, emptyMap()).filterKeys { it == "n3ds" })
+            // Before 72t: a stale saved pick (n3ds=internal) or the file count sent 3DS to internal. 76y7 (owner, 7 Dec): no answer
+            // this run = the card; the file count no longer decides (the question asks instead).
+            assertEquals(emptyMap<String, String>(), rf.resolve(card.absolutePath, emptyMap()).filterKeys { it == "n3ds" })
+            assertEquals(mapOf("n3ds" to inside.absolutePath), rf.resolve(card.absolutePath, mapOf("n3ds" to true)).filterKeys { it == "n3ds" })
             // 72t: the card's games folder confirmed (S2 "Use this" or Your folders): the card for every system ...
             assertEquals(emptyMap<String, String>(), rf.resolve(card.absolutePath, emptyMap(), confirmedOnCard = true).filterKeys { it == "n3ds" })
             // ... unless THIS run's Systems page chose internal for it.

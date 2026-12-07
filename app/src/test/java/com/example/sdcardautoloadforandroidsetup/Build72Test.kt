@@ -139,10 +139,11 @@ class Build72Test {
         val src = source("data/TapScripts.kt")
         for (gone in listOf("Step.IfShown(\"^Custom folder$\"", "Step.Find(\"Custom folder\")", "Step.IfShown(\"Turnip driver is recommended\"",
             "Step.IfShown(\"^Welcome\", listOf(Step.Press(\"Get started|Next\"", "Step.WaitGone(\"^Add a platform$\"", "Game folder properties\", 8_000",
-            "val GOPHER64_SETUP", "val AZAHAR_OVERLAY", "val ARMSX1_RA", "Step.WaitFor(\"^Overlay Options$\""))
+            "val GOPHER64_SETUP", "val AZAHAR_OVERLAY", /* ARMSX1_RA is back in 76x4 (ARMSX1 0.7.0 has the page) */ "Step.WaitFor(\"^Overlay Options$\""))
             assertFalse("still in TapScripts.kt: $gone", src.contains(gone))
         assertTrue(src.contains("val EXTRAS = emptyList<Script>()"))
-        assertFalse(Regex("val RA_LOGINS = listOf\\([^)]*ARMSX1").containsMatchIn(src))
+        // 76x4: ARMSX1 0.7.0 has a RetroAchievements page again, so ARMSX1_RA is back in RA_LOGINS (gated by version).
+        assertTrue(Regex("val RA_LOGINS = listOf\\([^)]*ARMSX1_RA").containsMatchIn(src))
         assertFalse(Regex("val SETUP = [^\\n]*GOPHER64").containsMatchIn(src))
         // melonDS and Nightly: no "Enable RetroAchievements" switch; only WatermelonDS passes one.
         assertEquals(1, Regex("Step.SetSwitch\\(\"Enable RetroAchievements\", true, absentOk = true\\)").findAll(src).count())
@@ -173,7 +174,7 @@ class Build72Test {
     @Test fun byHandAppsHaveStepsAndLinesHaveText() {
         val m = manifest()
         val byHand = m.apps.filter { it.byHand }.map { it.packageName }.toSet()
-        for (p in listOf("org.devmiyax.yabasanshioro2.pro", "org.mupen64plusae.v3.fzurita.pro", "emu.x360mobile.com", // Play! left out: automatic since build 72c P9 (Build72cTest)
+        for (p in listOf("org.mupen64plusae.v3.fzurita.pro", "emu.x360mobile.com", // Play! left out: automatic since build 72c P9 (Build72cTest); YabaSanshiro: automatic since 76x7 (by hand only if it fails)
            
             "org.scummvm.scummvm", "io.github.gopher64.gopher64", /* PICO-8: set up since 1.0.1 */ "app.gamenative", "gamehub.lite", // Swiff, RPCSX firmware: automatic since 72g
             "org.force9.starboard", "com.nendo.argosy")) // Console Launcher, Pegasus: automatic since 72c routes #1, #3
@@ -183,7 +184,7 @@ class Build72Test {
             assertTrue("${a.name}: at most six steps", a.manual.size <= 6)
         }
         for (a in m.apps) for (l in a.byHandLines) assertTrue("${a.name} line", l.text.isNotBlank() && l.whenShown.isNotBlank())
-        assertTrue(m.apps.first { it.packageName == "org.azahar_emu.azahar" }.byHandLines.any { it.whenShown == "always" && it.text.contains("Overlay Options") })
+        assertTrue(m.apps.first { it.packageName == "org.azahar_emu.azahar" }.byHandLines.any { (it.whenShown == "always" || it.whenShown == "ownControls") && it.text.contains("Overlay Options") })
     }
 
     @Test fun byHandRowNeverRedAndLinesShownByTheirRule() {

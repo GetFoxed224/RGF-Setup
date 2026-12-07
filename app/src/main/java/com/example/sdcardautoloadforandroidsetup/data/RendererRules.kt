@@ -15,10 +15,19 @@ object RendererRules {
     const val DUCKSTATION = "com.github.stenzek.duckstation"
     val NETHER = setOf("xyz.aethersx2.android", "xyz.aethersx2.tturnip", "xyz.aethersx2.cturnip")
 
-    /** The dialog entry (and the row's value afterwards) that means Vulkan for [pkg], or null if [pkg] isn't one of the four. */
-    fun target(pkg: String): String? = when (pkg) {
-        DUCKSTATION -> "Hardware (Vulkan)"
-        in NETHER -> "Vulkan"
+    /** The two NetherSX2-Turnip builds: their Turnip driver only works with Vulkan, so they stay Vulkan on every chip. */
+    val TURNIP = setOf("xyz.aethersx2.tturnip", "xyz.aethersx2.cturnip")
+
+    /** 76x7 (owner rule, 7 Dec 2026): Vulkan on Snapdragon 865 and stronger ([vulkan] true), OpenGL on every other chip. */
+    fun wantsVulkan(pkg: String, vulkan: Boolean): Boolean = vulkan || pkg in TURNIP
+
+    /**
+     * The dialog entry (and the row's value afterwards) for [pkg]'s standard renderer, or null if [pkg] isn't one of the four.
+     * The OpenGL entries are from the same crawl dialogs: "Hardware (OpenGL)" (DuckStation) and "OpenGL" (NetherSX2).
+     */
+    fun target(pkg: String, vulkan: Boolean = true): String? = when (pkg) {
+        DUCKSTATION -> if (vulkan) "Hardware (Vulkan)" else "Hardware (OpenGL)"
+        in NETHER -> if (wantsVulkan(pkg, vulkan)) "Vulkan" else "OpenGL"
         else -> null
     }
 
@@ -39,9 +48,9 @@ object RendererRules {
         rows.any { it.first.trim().equals(ROW, true) && it.second.endsWith(":id/alertTitle") } &&
             rows.any { it.first.trim().equals("Cancel", true) }
 
-    /** The dialog entry to press for [pkg]: exactly the target text (never "Hardware (OpenGL)" or "Software"). */
-    fun entry(rows: List<Pair<String, String>>, pkg: String): String? {
-        val t = target(pkg) ?: return null
+    /** The dialog entry to press for [pkg]: exactly the target text (never "Automatic" or "Software"). */
+    fun entry(rows: List<Pair<String, String>>, pkg: String, vulkan: Boolean = true): String? {
+        val t = target(pkg, vulkan) ?: return null
         return rows.firstOrNull { it.first.trim() == t && it.second.endsWith(":id/text1") }?.first?.trim()
     }
 }

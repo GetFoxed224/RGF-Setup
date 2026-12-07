@@ -189,7 +189,7 @@ class Release101Armsx2SignInTest {
         assertTrue(s.contains("Step.FillRaLogin(\"label:^Username\", \"label:^Password\")"))
         assertTrue(s.contains("Step.Press(\"^Sign in\$\"") && s.contains("Step.Press(\"Open navigation\""))
         assertTrue(s.contains("WaitGone(\"Sign in to RetroAchievements\", 30_000, why = \"the RetroAchievements sign-in didn't go through\")"))
-        assertTrue(taps.contains("MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA)"))
+        assertTrue(taps.contains("MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA"))
     }
     @Test fun fileRouteOnlyForOlderVersions() {
         assertTrue(vm.contains("val armsx2There = !armsx2InApp && (armsx2.isFile || isThere(armsx2))"))

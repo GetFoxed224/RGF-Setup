@@ -62,7 +62,9 @@ object DeviceInfo {
         // Logitech G Cloud: Snapdragon 720G, board "atoll" (Geekbench leak via Notebookcheck).
         Triple(Regex("(?i)^(sm7125|sm7150|atoll|sm6150|sdm710|sdm712)"), "Snapdragon 720G/730/710", 2),
         // Mangmi Air X: Snapdragon 662 (SM6115, mangmi.com / retrohandhelds.gg review).
-        Triple(Regex("(?i)^(sm6375|sm6225|sm6125|sm6115|sm4350|holi|bengal|trinket|sdm660|sdm665)"), "Snapdragon 6xx", 2),
+        // 76x7 (owner, 7 Dec): Snapdragon 662 (SM6115) gets Vulkan, so it has its own row; the board "bengal" alone is also the 460.
+        Triple(Regex("(?i)^sm6115"), "Snapdragon 662", 2),
+        Triple(Regex("(?i)^(sm6375|sm6225|sm6125|sm4350|holi|bengal|trinket|sdm660|sdm665)"), "Snapdragon 6xx", 2),
         // ---- MediaTek.
         Triple(Regex("(?i)^(mt|k)6991"), "Dimensity 9400", 4),
         Triple(Regex("(?i)^(mt|k)6989"), "Dimensity 9300", 4), // AYANEO Pocket Play
@@ -117,10 +119,7 @@ object DeviceInfo {
         val name = MODEL_NAMES[model.lowercase()] ?: MODEL_NAMES[Build.MODEL.orEmpty().trim().lowercase()]
             ?: if (model.startsWith(maker, ignoreCase = true) || maker.isEmpty() || model.startsWith("Retroid", ignoreCase = true)) model
             else maker.lowercase().replaceFirstChar { it.uppercase() } + " " + model
-        val codes = listOfNotNull(
-            if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null,
-            prop("ro.soc.model"), prop("ro.board.platform"), prop("ro.hardware.chipname"), Build.BOARD, Build.HARDWARE
-        ).map { it.trim() }.filter { it.isNotEmpty() && it != "unknown" }
+        val codes = chipCodes()
         // Little memory: suggest up to tier 3 only, so the systems that need more aren't ticked by default.
         val ram = ramGb(context)
         fun suggested(tier: Int) = if (ram > 0 && ram < BIG_SYSTEMS_GB) minOf(tier, 3) else tier
@@ -131,6 +130,30 @@ object DeviceInfo {
             (Build.VERSION.SDK_INT >= 31 && Build.SOC_MANUFACTURER.contains("qti", true))
         val tier = when { qcom && ramGib >= 11 -> 4; ramGib >= 7 -> 3; else -> 2 }
         return Detected(name, codes.firstOrNull() ?: "unknown chip", tier, false)
+    }
+
+    /** This handheld's chip codes (SoC model first, then platform, board and hardware names), as [detect] checks them. */
+    fun chipCodes(): List<String> = listOfNotNull(
+        if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null,
+        prop("ro.soc.model"), prop("ro.board.platform"), prop("ro.hardware.chipname"), Build.BOARD, Build.HARDWARE
+    ).map { it.trim() }.filter { it.isNotEmpty() && it != "unknown" }
+
+    /**
+     * Owner rule (7 Dec 2026): Vulkan is the standard graphics backend on Snapdragon 865 and stronger, the Duo and the 662; every other chip
+     * (weaker Snapdragons, MediaTek, Unisoc, Rockchip, Allwinner, Amlogic, unknown) gets OpenGL. Names from [CHIPS].
+     */
+    private val VULKAN_CHIPS = setOf(
+        "Snapdragon G3x Gen 2", "Snapdragon G3x Gen 1", "Snapdragon 8 Elite Gen 5", "Snapdragon 8 Elite", "Snapdragon 8s Gen 4",
+        "Snapdragon 8 Gen 3", "Snapdragon 8 Gen 3 family (8 Gen 3 / G3 Gen 3 / G2 Gen 2)", "Snapdragon 8s Gen 3",
+        "Snapdragon 8 Gen 2", "Snapdragon 8 Gen 2 / G3x Gen 2", "Snapdragon 8 Gen 1 / 8+ Gen 1", "Snapdragon 888", "Snapdragon 865/870",
+        // Owner, 7 Dec: also the Retroid Pocket Duo (CQ7790S) and Snapdragon 662 (Mangmi Air X). The Duo Lite (Snapdragon 6xx) stays OpenGL.
+        "Snapdragon 7-class (CQ7790)", "Snapdragon 662"
+    )
+
+    /** True when [codes] (from [chipCodes]) are a chip where Vulkan is the standard; the first code a [CHIPS] row knows decides. */
+    fun vulkanStandard(codes: List<String>): Boolean {
+        for (c in codes) CHIPS.firstOrNull { it.first.containsMatchIn(c.trim()) }?.let { return it.second in VULKAN_CHIPS }
+        return false
     }
 
     /**
@@ -181,6 +204,7 @@ object DeviceInfo {
         "dev.cannoli.scorza" to "Cannoli",
         "com.retrohrai.launcher" to "RetroHrai",
         "rip.moth.cocoonshell" to "Cocoon FE",
-        "com.iisulauncher" to "iiSU"
+        "com.iisulauncher" to "iiSU",
+        "fyi.slot.konkr" to "slot." // 7 Dec 2026: RJNY pack v8.1.0 front end (TapScripts.SLOT_SETUP)
     )
 }

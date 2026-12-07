@@ -12,12 +12,19 @@ object ByHandRules {
      * or checked in [results].
      */
     fun shown(whenShown: String, pkg: String, results: List<RunResult>, raSignedIn: Boolean, twoScreens: Boolean, turnip: Boolean,
-              unproven: Set<String> = emptySet()): Boolean {
-        fun proven(part: String) = results.any { it.pkg == pkg && it.part.equals(part, true) && (it.status == RunStatus.DONE || it.status == RunStatus.CHECKED) }
+              unproven: Set<String> = emptySet(), ownControls: Boolean = false): Boolean {
+        // 76y11 (Thor 76y10: "skipped: Cemu Plus, setup (it already has a games folder)" still listed its by-hand steps): a part
+        // skipped because it is already done counts as done.
+        fun proven(part: String) = results.any { it.pkg == pkg && it.part.equals(part, true) && (it.status == RunStatus.DONE || it.status == RunStatus.CHECKED ||
+            it.status == RunStatus.SKIPPED && alreadyDone(it.note)) }
         return when (whenShown.trim().lowercase()) {
             "always", "" -> true
             "ra" -> raSignedIn
             "twoscreens" -> twoScreens
+            // 76x4 (owner 7 Dec 2026): "turn off on-screen controls" lines only on a handheld from our list; phones keep them.
+            "owncontrols" -> ownControls
+            // 76x7 (owner 7 Dec, Moto G57): lines for phones and tablets only, e.g. slot. has no on-screen buttons.
+            "noowncontrols" -> !ownControls
             "turnip" -> turnip && !proven("Turnip")
             // "unproven:<tag>": a script said that part could not be proven (e.g. Eden's deep_scan=true not read back).
             else -> if (whenShown.trim().startsWith("done:", true)) results.any { it.pkg == pkg && it.part.equals(whenShown.trim().substringAfter(':').trim(), true) && it.status == RunStatus.DONE }
@@ -25,6 +32,9 @@ object ByHandRules {
                 else !proven(whenShown.trim())
         }
     }
+
+    /** 76y11: a skip reason that means the part was already done ("it already has a games folder", "already set up"). */
+    fun alreadyDone(note: String): Boolean = Regex("(?i)\\balready (has|set up|done|in place)\\b").containsMatchIn(note)
 
     /**
      * A by-hand app's result row is never red (BUILD72_SPEC 2.3 and 23.5): a failure of a part other than its install

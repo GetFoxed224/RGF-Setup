@@ -32,7 +32,9 @@ class RunService : Service() {
         @Volatile private var current: WeakReference<RunService>? = null
         @Volatile private var line = ""
         private val main = Handler(Looper.getMainLooper())
-        private val post = Runnable { current?.get()?.show() }
+        // 76u: a flag instead of Handler.hasCallbacks (Android 10+), so the RP2+ (Android 9) runs this too.
+        private val pending = java.util.concurrent.atomic.AtomicBoolean(false)
+        private val post = Runnable { pending.set(false); current?.get()?.show() }
 
         /** Starts the service (call it while Golden Card is on screen). Safe from any thread. */
         fun start(context: Context, text: String) {
@@ -50,13 +52,14 @@ class RunService : Service() {
         fun update(text: String) {
             if (text == line) return
             line = text
-            if (current?.get() == null || main.hasCallbacks(post)) return
+            if (current?.get() == null || !pending.compareAndSet(false, true)) return
             main.postDelayed(post, UPDATE_MS)
         }
 
         /** Ends the service and takes its notification away. Does nothing if it isn't running. */
         fun stop(context: Context) {
             main.removeCallbacks(post)
+            pending.set(false)
             try {
                 val app = context.applicationContext
                 app.stopService(Intent(app, RunService::class.java))

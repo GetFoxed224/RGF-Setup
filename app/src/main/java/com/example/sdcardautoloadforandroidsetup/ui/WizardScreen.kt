@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +60,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -185,6 +187,12 @@ fun WizardScreen(viewModel: MainViewModel) {
             GoldTextButton(onClick = { viewModel.setAdvanced(true) }, enabled = !state.isRunning) { Text("Advanced") }
         }
 
+        // 76w2 (Moto G57, owner 7 Dec: not shown in the flow tried): asked on every wizard page, looked at again on each page.
+        // 76w6 (owner 7 Dec): straight after Start (the Access page), never on the welcome page itself.
+        if (page in 1..8 && !state.isRunning) {
+            androidx.compose.runtime.LaunchedEffect(page) { viewModel.checkPlay() }
+            PlayDialogs(state, viewModel)
+        }
         LazyColumn(
             modifier = Modifier.weight(1f).contentColumn(),
             state = pageList,
@@ -862,6 +870,7 @@ private fun FrontEndPage(state: DashboardUiState, viewModel: MainViewModel) {
                 "com.neogamelab.neostation" -> "Imports ES-DE's artwork"
                 "rip.moth.cocoonshell" -> "Finds your emulators itself; uses both screens on two-screen handhelds"
                 "com.iisulauncher" -> "Finds your consoles and emulators itself"
+                "fyi.slot.konkr" -> "Games as cartridges on a shelf, Game Boy to Neo Geo, with its own built-in emulators"
                 "com.radikal.gamelauncher" -> "Paid (Play Store). RGF Setup adds a platform for each system with games, with its emulator and folder"
                 else -> "Set up with the shared artwork folder"
             }
@@ -912,13 +921,45 @@ private fun YourFolders(state: DashboardUiState, viewModel: MainViewModel) {
     }
 }
 
+/**
+ * 76w (Moto G57, owner 6 Dec): phones and tablets. "How will you play?" when no controller is found (or only a Bluetooth/USB one
+ * on a device that isn't a known handheld), then, for a controller, "Connect it now" until one is there.
+ */
+@Composable
+private fun PlayDialogs(state: DashboardUiState, viewModel: MainViewModel) {
+    if (state.askPlay) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("How will you play?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("RGF Setup didn't find controls built into this device, so it may be a phone or tablet. Pick how you will play: this sets the touch buttons and controller mapping in every emulator.")
+                // 76w3/76w5 (owner 7 Dec): real gold buttons with words, all the same.
+                GoldButton(onClick = { viewModel.answerPlay("touch") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Touch screen only", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("pad", dpadOnly = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Controller with analogue sticks", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("pad", dpadOnly = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Controller with a D-pad only", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                // 76w4 (owner 7 Dec): a handheld can be D-pad only too, so its own controls come in both kinds.
+                GoldButton(onClick = { viewModel.answerPlay("handheld", dpadOnly = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("This handheld's controls, with sticks", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("handheld", dpadOnly = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("This handheld's controls, D-pad only", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            }
+        },
+        confirmButton = {}
+    )
+    else if (state.padMissing) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Connect your controller") },
+        text = { Text("No controller is connected yet. Connect it by Bluetooth or USB, then press Check again. Touch buttons stay on as well, so you can still use the screen.") },
+        confirmButton = { GoldButton(onClick = { viewModel.recheckPad() }) { Text("Check again", fontWeight = FontWeight.Bold) } },
+        dismissButton = { GoldOutlinedButton(onClick = { viewModel.answerPlay("touch") }) { Text("Use the touch screen") } }
+    )
+}
+
 @Composable
 private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, preflight: PreflightState?) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (state.handheldGuess.isNotBlank()) Text(state.handheldGuess, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) // 76i
         if (preflight != null) PreflightRows(preflight, info = true)
         // Build 71 (RUN70 M6): asked once on a handheld that isn't in the controls table; the Run card's switch changes it later.
-        if (state.askSticks) RowCard {
+        if (state.askSticks && !state.askPlay) RowCard {
             ChoiceRow("Does your handheld have analogue sticks?", listOf("Yes" to false, "No" to false)) { i -> viewModel.answerSticks(i == 0) }
         } else InfoRow("Controls", if (state.dpadOnly) "D-pad only: the D-pad also works as the left stick" else "Analogue sticks", readable = true)
         // 75m (owner, 3 Dec): which button is A. Xbox is the default on the Odin 2 / 3 Portal, Nintendo on every other handheld.
@@ -1325,7 +1366,7 @@ fun RomPlacesDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Games found on internal storage and the SD card", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text("Game folders on internal storage and the SD card", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
                 item { Text("Which one should each system use? Front ends that take several folders get both.", style = MaterialTheme.typography.bodyMedium) }
                 item { ChoiceRow("All of them", listOf("Internal storage" to state.romPlaces.values.all { it }, "SD card" to state.romPlaces.values.none { it })) { i ->

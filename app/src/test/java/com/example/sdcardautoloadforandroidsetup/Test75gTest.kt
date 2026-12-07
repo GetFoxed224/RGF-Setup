@@ -27,6 +27,6 @@ class Test75gTest {
         assertTrue(OwnApps.BEACON == "com.radikal.gamelauncher")
         assertTrue(OwnApps.BEACON in OwnApps.PLAY_PAID && OwnApps.OWN_APK_APPS.any { it.first == OwnApps.BEACON })
         val vm = listOf(File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt"), File("app/src/main/java/com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt")).first { it.isFile }.readText()
-        assertTrue(vm.contains("a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.BEACON -> 1"))
+        assertTrue(vm.contains("a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.BEACON -> 2")) // 76y8: front ends are section 2 (dual-screen apps are 1)
     }
 }

@@ -286,12 +286,17 @@ object RomFolders {
         return out
     }
 
-    /** Systems among [systems] with games on internal storage and on the card: system, internal count, card count. */
+    /**
+     * Systems among [systems] to ask about: system, internal count, card count. 76y (owner, 7 Dec, Odin 3 Portal: Eden's
+     * Switch went to internal Roms/Switch without a question, the card's Switch folder holding only ES-DE's systeminfo.txt):
+     * games on internal storage and the system's folder on the card too, even with no games counted in it, is a conflict
+     * the owner answers. Games only on the card (an empty internal folder) is not asked: the card is used.
+     */
     fun inBoth(cardRoot: String, systems: Collection<String>): List<Triple<String, Int, Int>> =
         if (cardRoot.isBlank() || isInternal(cardRoot)) emptyList() else systems.mapNotNull { s ->
-            val i = gameCount(findIn(INTERNAL, s))
-            val c = gameCount(findIn(cardRoot, s))
-            if (i > 0 && c > 0) Triple(s, i, c) else null
+            val i = gameCount(findIn(INTERNAL_FOR_TESTS, s))
+            val onCard = findIn(cardRoot, s)
+            if (i > 0 && onCard != null) Triple(s, i, gameCount(onCard)) else null
         }
 
     /**
@@ -306,9 +311,11 @@ object RomFolders {
     fun resolve(cardRoot: String, picks: Map<String, Boolean>, confirmedOnCard: Boolean = false, confirmedInternal: Boolean = false): Map<String, String> =
         if (cardRoot.isBlank() || isInternal(cardRoot)) emptyMap() else ALIASES.keys.mapNotNull { s ->
             val i = gameCount(findIn(INTERNAL_FOR_TESTS, s))
-            val c = gameCount(findIn(cardRoot, s))
+            val onCard = findIn(cardRoot, s)
             // 72u: a confirmed folder on internal storage likewise: internal wins unless this run chose the card. No count guess either way.
-            val inside = if (i == 0) false else if (confirmedOnCard) picks[s] == true else if (confirmedInternal) picks[s] != false else if (c > 0) picks[s] ?: (i > c) else true
+            // 76y7 (owner, 7 Dec: "if it detects a conflict, it should ask me"): the system's folder on the card too, with no answer
+            // this run, stays on the card. No "fuller wins" guess: only the owner's answer sends it to internal storage.
+            val inside = if (i == 0) false else if (confirmedOnCard) picks[s] == true else if (confirmedInternal) picks[s] != false else if (onCard != null) picks[s] == true else true
             if (inside) s to INTERNAL_FOR_TESTS else null
         }.toMap()
 
@@ -363,6 +370,7 @@ object RomFolders {
         "com.rfandango.haku_x" to listOf("xbox"), "com.izzy2lost.x1box" to listOf("xbox"),
         "dev.eden.eden_emulator" to listOf("switch"),
         "info.cemu.cemu" to listOf("wiiu"),
+        DualScreenApps.GBA_DS to listOf("gba"), DualScreenApps.GBA_DUO to listOf("gba"), DualScreenApps.RETRO_DS to listOf("snes", "psx"), DualScreenApps.CEMU_PLUS to listOf("wiiu"), // 76y
         "aenu.aps3e" to listOf("ps3"), "com.armsx3" to listOf("ps3"), "net.rpcsx" to listOf("ps3"), "net.rpcs3" to listOf("ps3"),
         "com.bachatas4.android.github" to listOf("ps4"), "org.capyps5.emulator" to listOf("ps5"), // 75n
         "xendroid.compose" to listOf("xbox360"),
