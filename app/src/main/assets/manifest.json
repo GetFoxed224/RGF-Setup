@@ -1456,10 +1456,6 @@
         {
           "when": "setup",
           "text": "Open Joey64. Press Choose ROMs folder and pick your n64 folder."
-        },
-        {
-          "when": "ra",
-          "text": "RetroAchievements: open Joey64 > Settings > RetroAchievements > Sign in, and type your username and password."
         }
       ],
       "provenVersions": [

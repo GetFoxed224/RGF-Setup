@@ -26,7 +26,6 @@ Play on!
 
 - **Joey64 0.2.15 (Nintendo 64).** RGF Setup installs it, picks your n64 games folder and keeps its saves, states and box art
   in a Joey64 folder on your SD card. Your existing saves are never touched. Joey64 maps your controller itself.
-  RetroAchievements: sign in once in Joey64 (Settings > RetroAchievements > Sign in); RGF Setup can't do this one for you yet.
 - **PokeDaisy 1.7.0 (Game Boy Pokémon).** RGF Setup installs it, adds your gb, gbc and gba folders, goes through its welcome
   pages and signs you in to RetroAchievements (softcore) with the account you gave RGF Setup. PokeDaisy only lists Pokémon
   games, so a folder without any shows an empty library. Cover art needs your own free RetroAchievements Web API key
@@ -74,7 +73,6 @@ The versions RGF Setup already knew still work.
 
 ### Known issues
 
-- Joey64: sign in to RetroAchievements by hand, once (see above).
 - PPSSPP Gold 2.0 was checked as an update over a 1.20.4 setup only; a fresh Gold 2.0 setup hasn't been tested.
 
 ## 1.0.2 (8 Dec 2026)

@@ -50,7 +50,7 @@ android {
         minSdk = 28 // 76u: Retroid Pocket 2+ (Android 9). Android 10+ calls are guarded.
         targetSdk = 37
         versionCode = 96
-        versionName = "test 76y36"
+        versionName = "test 76y45"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // handhelds are ARM: no x86 libraries (owner, 27 Nov)

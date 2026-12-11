@@ -146,6 +146,34 @@ object TapHelper {
      * with [fromId] (its IME "next", then a Tab key as a fallback) and sets [text] on the newly
      * focused field, but only if its id ends with [toId]. Logs ids and sizes, never the text.
      */
+    /**
+     * 76y38 (owner 12 Dec, Joey64 0.2.15: "if you push down on the dpad it moves to the next box"): fills the typeable box that has the
+     * input focus now, unless it already holds [notText] (the box just filled). False if no other box has the focus.
+     */
+    fun setFocusedText(text: String, notText: String, pkg: String?): Boolean {
+        remote?.let { return if (isArmed) it.bool("setFocusedText", text, notText, pkg) else false }
+        if (!isArmed) return false
+        // 76y45 (Konkr): its system's floating SD-card button holds a focus of its own; only the app's own window counts.
+        val f = roots().filter { pkg == null || it.packageName?.toString() == pkg }.firstNotNullOfOrNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
+        val r = Rect(); f?.getBoundsInScreen(r)
+        Log.i(TapHelperService.TAG, "focused box: editable=${f?.isEditable} pkg=${f?.packageName} ${r.toShortString()} sameAsUser=${f?.text?.toString() == notText}")
+        if (f == null || (pkg != null && f.packageName?.toString() != pkg)) return false
+        // Thor 76y39: the focus lands on the box's frame (not typeable); the typeable box is inside it or overlaps it.
+        val box: AccessibilityNodeInfo = if (f.isEditable) f else {
+            val hits = mutableListOf<AccessibilityNodeInfo>()
+            fun collect(n: AccessibilityNodeInfo?) { if (n == null) return
+                if ((pkg == null || n.packageName?.toString() == pkg) && n.isEditable) { val b = Rect(); n.getBoundsInScreen(b); if (Rect.intersects(b, r)) hits += n }
+                for (i in 0 until n.childCount) collect(kid(n, i)) }
+            collect(f); if (hits.isEmpty()) roots().forEach { collect(it) }
+            Log.i(TapHelperService.TAG, "typeable boxes in the focused row: ${hits.size}")
+            hits.firstOrNull { it.text?.toString() != notText } ?: return false
+        }
+        if (box.text?.toString() == notText) return false
+        box.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        val args = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        return box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
     fun setTextByFocus(fromId: String, toId: String, text: String, pkg: String?): Boolean {
         remote?.let { return if (isArmed) it.bool("setTextByFocus", fromId, toId, text, pkg) else false }
         if (!isArmed) return false
@@ -157,7 +185,20 @@ object TapHelper {
             roots().forEach { walk(it) }; return hit
         }
         fun focused(): AccessibilityNodeInfo? = roots().firstNotNullOfOrNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
-        val from = find(fromId) ?: return false
+        // 76y37 (owner 12 Dec, Joey64 0.2.15, Compose): its boxes have no id. "box#N" = the Nth typeable box from the top; the target is
+        // whichever other typeable box gets the focus. In landscape the full-screen keyboard leaves the next box out of the tree until
+        // it is focused, so it can't be looked up first.
+        val numbered = fromId.startsWith("box#") && toId.startsWith("box#")
+        fun box(id: String): AccessibilityNodeInfo? {
+            val nth = id.removePrefix("box#").toIntOrNull() ?: return null
+            val boxes = mutableListOf<Pair<Int, AccessibilityNodeInfo>>()
+            fun collect(n: AccessibilityNodeInfo?) { if (n == null) return
+                if ((pkg == null || n.packageName?.toString() == pkg) && n.isEditable) { val r = Rect(); n.getBoundsInScreen(r); boxes += r.top to n }
+                for (i in 0 until n.childCount) collect(kid(n, i)) }
+            roots().forEach { collect(it) }
+            return boxes.sortedBy { it.first }.getOrNull(nth - 1)?.second
+        }
+        val from = (if (numbered) box(fromId) else find(fromId)) ?: return false
         from.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         for (attempt in 0 until 2) {
             if (attempt == 0 && android.os.Build.VERSION.SDK_INT >= 30) from.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
@@ -166,7 +207,9 @@ object TapHelper {
             val f = focused()
             val r = Rect(); f?.getBoundsInScreen(r)
             Log.i(TapHelperService.TAG, "focus moved to ${f?.viewIdResourceName} (visible=${f?.isVisibleToUser}, ${r.toShortString()})")
-            if (f != null && f.isEditable && f.viewIdResourceName.orEmpty().endsWith(toId)) {
+            val target = f != null && f.isEditable && (if (numbered) f != from && (pkg == null || f.packageName?.toString() == pkg)
+                else f.viewIdResourceName.orEmpty().endsWith(toId))
+            if (target && f != null) {
                 val args = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
                 return f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
             }

@@ -900,6 +900,8 @@ object TapScripts {
         listOf(
             Step.WaitFor("^Settings$", 20_000),
             Step.Press("^Settings$", scroll = false), Step.Pause(2_000),
+            // 76y44 (Konkr, 960 px): its settings tabs run off the right edge and RetroAchievements is the last one; swipe the row.
+            Step.Do { joeyTabInView("^RetroAchievements$") },
             Step.Press("^RetroAchievements$", scroll = false), Step.Pause(2_000),
             Step.WaitFor("^Sign in to RetroAchievements$|Sign ?out|Signed in", 10_000),
             Step.IfNotShown("^Username$", listOf(Step.IfShown("^Sign in to RetroAchievements$", listOf(Step.Press("^Sign in$", scroll = false), Step.Pause(2_000))))),
@@ -945,7 +947,7 @@ object TapScripts {
         )
     }
 
-    val RA_LOGINS = listOf(DUCKSTATION_RA, NETHERSX2_RA, NETHERSX2_TURNIP_RA, NETHERSX2_CLASSIC_TURNIP_RA, MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA, ARMSX1_RA, POKEDAISY_RA) // 76y34: PokeDaisy proven (Thor 76y32). JOEY64_RA waits: password box not found in 4 tries (landscape full-screen keyboard; Thor 76y33)
+    val RA_LOGINS = listOf(DUCKSTATION_RA, NETHERSX2_RA, NETHERSX2_TURNIP_RA, NETHERSX2_CLASSIC_TURNIP_RA, MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA, ARMSX1_RA, POKEDAISY_RA, JOEY64_RA) // 76y37: Joey64 back (password box reached by moving the focus from the username box). 76y34: PokeDaisy proven (Thor 76y32). JOEY64_RA waits: password box not found in 4 tries (landscape full-screen keyboard; Thor 76y33)
 
     val CONTROLS = listOf(DUCKSTATION_CONTROLS, NETHERSX2_CONTROLS, NETHERSX2_TURNIP_CONTROLS, NETHERSX2_CLASSIC_TURNIP_CONTROLS, AZAHAR_CONTROLS, AZAHAR_RF_CONTROLS)
 
@@ -2843,6 +2845,28 @@ object TapScripts {
         } else note("Cocoon: " + (if (games != null) "imported $games games" else "its import line wasn't read") +
             (if (scan == null) "; its scan_debug.log wasn't written now, so it isn't checked" else ""), problem = false)
         return null
+    }
+
+    /**
+     * 76y44 (Konkr Pocket Block, 960 px wide): Joey64's settings tab row (Appearance ... RetroAchievements) is wider than the screen
+     * and only the tabs in view are on the accessibility tree. Swipes the row right to left until [regex] shows (up to 6 swipes).
+     */
+    private fun joeyTabInView(regex: String): String? {
+        val tabs = Regex("^(Appearance|Video|Emulation|Audio|On screen|Saves|Library|RetroAchievements|Controls)$")
+        for (i in 0 until 7) {
+            TapHelper.freshen()
+            if (TapHelper.sees(regex, JOEY64)) return null
+            if (i == 6) break
+            val items = TapHelper.screen(JOEY64)
+            // The sub-tab row sits below the top bar (Library, Netplay, Controls, Settings): the row holding "Appearance" or "Audio".
+            val anchor = items.firstOrNull { Regex("^(Appearance|Video|Emulation|Audio|On screen|Saves)$").matches(it.text.trim()) } ?: return "its settings tabs weren't on screen"
+            val row = items.filter { tabs.matches(it.text.trim()) && kotlin.math.abs(it.bounds.centerY() - anchor.bounds.centerY()) < 20 }
+            val y = anchor.bounds.centerY()
+            val from = (row.maxOfOrNull { it.bounds.right } ?: anchor.bounds.right) - 10
+            val to = (row.minOfOrNull { it.bounds.left } ?: anchor.bounds.left) + 10
+            MainScreen.input("swipe $from $y $to $y 400"); Thread.sleep(900)
+        }
+        return "its \"RetroAchievements\" settings tab didn't come into view"
     }
 
     /** Like [pageTap], but the LOWEST element matching [regex] (a row under a heading with the same words). */
@@ -6149,6 +6173,11 @@ object TapScripts {
             Step.IfShown("^Choose ROMs folder$", listOf(
             Step.Do { pageTap(JOEY64, "^Choose ROMs folder$", "^Choose your ROMs folder$") },
             Step.Pause(2_500),
+            // 76y42 (Odin 3 Portal, Android 15, 2 of 2 runs): the tap didn't open the picker (a tap from the PC did). Its button has
+            // the focus ring, so OK, then A, press it the way a controller does; each only while its page is still up.
+            Step.IfShown("^Choose your ROMs folder$", listOf(Step.Do { pageTap(JOEY64, "^Choose ROMs folder$", "^Choose your ROMs folder$") }, Step.Pause(2_500))),
+            Step.IfShown("^Choose your ROMs folder$", listOf(Step.Do { MainScreen.input("keyevent KEYCODE_DPAD_CENTER"); null }, Step.Pause(2_500))),
+            Step.IfShown("^Choose your ROMs folder$", listOf(Step.Do { MainScreen.input("keyevent KEYCODE_BUTTON_A"); null }, Step.Pause(2_500))),
             pickIn(n64),
             Step.Do { allowFolderBox("Joey64") },
             // 76y25 (Thor, its own log "239 of 239 files are N64 games"): after the pick it shows "Found 239 N64 games" with the folder,
@@ -6696,6 +6725,9 @@ object TapScripts {
         if (picksWanted.isEmpty()) return null
         val held = PostChecks.treeGrantsOf(pkg) ?: return null
         for (want in picksWanted.toList()) Build72cRules.grantMismatch(want, held)?.let { real ->
+            // 76y42 (Konkr, owner 12 Dec): Joey64 opens the picker at its own spelling "ROMs/N64" of the card's Roms/N64 and reads
+            // the games from it (its library listed all 31). For Joey64 a difference in case only is the same folder.
+            if (pkg == JOEY64 && real.equals(want, ignoreCase = true)) { note("  picked $real (same folder as $want, case aside)", problem = false); return@let }
             note("  picked $real (wanted $want)", problem = true)
             return "it holds $real, not $want"
         }
@@ -7904,7 +7936,25 @@ object TapScripts {
                         clearPasswordPopup() // focusing the box can bring up "Use saved password?"
                         Thread.sleep(300)
                         TapHelper.hideKeyboard(true) // without the accessibility service it only closes, so close it after each box
-                        if (!TapHelper.setTextById(s.passId, p, pkg)) {
+                        // 76y38 (owner 12 Dec, Joey64): numbered boxes. In landscape the full-screen keyboard keeps the second box out of
+                        // reach, so close the keyboard and press D-pad down from the username box; the password box gets the focus.
+                        var viaPad = false
+                        if (s.passId.startsWith("box#")) {
+                            TapHelper.closeKeyboard(); Thread.sleep(500)
+                            TapHelper.setTextById(s.userId, u, pkg) // focus back on the username box (same text)
+                            TapHelper.closeKeyboard(); Thread.sleep(500)
+                            // Owner: "push down on the dpad then press a to get the keyboard to pop up again". Down once, then open the box.
+                            MainScreen.input("keyevent KEYCODE_DPAD_DOWN"); Thread.sleep(900)
+                            viaPad = TapHelper.setFocusedText(p, u, pkg)
+                            for (key in listOf("KEYCODE_DPAD_CENTER", "KEYCODE_BUTTON_A", "KEYCODE_ENTER")) {
+                                if (viaPad) break
+                                MainScreen.input("keyevent $key"); Thread.sleep(1_200)
+                                viaPad = TapHelper.setFocusedText(p, u, pkg)
+                                android.util.Log.i(TapHelperService.TAG, "password box after $key: $viaPad")
+                            }
+                            android.util.Log.i(TapHelperService.TAG, "password box by D-pad down: $viaPad")
+                        }
+                        if (!viaPad && !TapHelper.setTextById(s.passId, p, pkg)) {
                             // Clipped login box (small screens): scroll the box itself, then try again.
                             TapHelper.hideKeyboard(true)
                         repeat(3) { TapHelper.scrollWindowContaining("RetroAchievements Login"); Thread.sleep(500) }

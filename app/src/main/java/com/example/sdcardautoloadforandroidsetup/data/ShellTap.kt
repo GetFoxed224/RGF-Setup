@@ -319,6 +319,7 @@ object ShellTap {
             "setSwitch" -> t.setSwitch(a.getString(0), a.getBoolean(1), s(2))
             "setTextById" -> t.setTextById(a.getString(0), a.getString(1), s(2))
             "setTextByFocus" -> t.setTextByFocus(a.getString(0), a.getString(1), a.getString(2), s(3))
+            "setFocusedText" -> t.setFocusedText(a.getString(0), a.getString(1), s(2)) // 76y38: Joey64 password box after D-pad down
             "clickIdAnywhere" -> t.clickIdAnywhere(a.getString(0), s(1))
             "scrollWindowContaining" -> t.scrollWindowContaining(a.getString(0))
             "scrollArea" -> t.scrollArea(s(0))?.let { JSONArray(listOf(it.left, it.top, it.right, it.bottom)) }
