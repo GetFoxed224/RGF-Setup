@@ -37,9 +37,9 @@ object ShizukuShell {
     fun state(): ShizukuState {
         val s = shizukuState()
         if (s == ShizukuState.READY || ShellTap.shellAlive) return ShizukuState.READY
-        if (AdbWireless.isConnected) return ShizukuState.READY
-        if (AdbWireless.isPaired()) AdbWireless.reconnectAsync()
-        if (!rootServiceOff && PServer.available()) return ShizukuState.READY // test 74u: Retroid / AYN root service (RP3+: pairing crashes)
+        if (AdbWireless.isConnected || RootShell.isGranted) return ShizukuState.READY
+        if (AdbWireless.isPaired() || GammaOs.openAdb) AdbWireless.reconnectAsync()
+        if (!rootServiceOff && PServer.available()) return ShizukuState.READY // test 74u: Retroid / AYN root service (RP3+: pairing crashes); never on GammaOS
         return s
     }
 
@@ -57,7 +57,9 @@ object ShizukuShell {
     /** Which backend runs commands now: "Shizuku", "Wireless debugging", or "" (none). */
     val backendName: String get() = when {
         shizukuState() == ShizukuState.READY -> "Shizuku"
+        AdbWireless.isConnected && AdbWireless.viaGammaOs -> "GammaOS root adb"
         AdbWireless.isConnected -> "Wireless debugging"
+        RootShell.isGranted -> "root (Magisk)"
         ShellTap.shellAlive -> "the run's helper"
         !rootServiceOff && PServer.available() -> "Retroid / AYN root service"
         else -> ""
@@ -88,6 +90,12 @@ object ShizukuShell {
         Build75kRules.launchedPackage(command)?.let { TapScripts.launchedThisRun += it } // 75k: every app this run starts is closed when it ends
         if (ShellTap.inServer) return ShellTap.exec(command) // the helper process is the shell already
         if (ShellTap.shellAlive) ShellTap.shell(command, stdin)?.let { return it }
+        if (shizukuState() != ShizukuState.READY && GammaOs.isGammaOs) {
+            // GammaOS fork (only on GammaOS): its own root adbd on 5555 first, then Magisk root when that isn't connected.
+            if (AdbWireless.supported && AdbWireless.isConnected) return AdbWireless.run(command, stdin)
+            if (RootShell.isGranted) return RootShell.run(command, stdin)
+            if (AdbWireless.supported && GammaOs.openAdb) return AdbWireless.run(command, stdin)
+        }
         if (shizukuState() != ShizukuState.READY) {
             val pserver = !rootServiceOff && PServer.available()
             when (com.example.sdcardautoloadforandroidsetup.data.Build75iRules.route(false, AdbWireless.isConnected, AdbWireless.supported, AdbWireless.isPaired(), rootServiceOff, pserver)) {

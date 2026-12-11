@@ -569,6 +569,61 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
         }
         val unpaired = adb.status !in setOf(AdbWireless.Status.CONNECTED, AdbWireless.Status.CONNECTING, AdbWireless.Status.NOT_CONNECTED)
         val shizuku = ShizukuShell.shizukuState()
+        // GammaOS fork, phase 1: GammaOS's own root adb (port 5555, no pairing) first, Magisk root second.
+        val gamma = com.example.sdcardautoloadforandroidsetup.data.GammaOs
+        val root = com.example.sdcardautoloadforandroidsetup.data.RootShell
+        var rootAsked by remember { mutableIntStateOf(0) }
+        // Owner, 3 Dec: on GammaOS with Magisk, Magisk is the one way shown: the pairing and Shizuku rows only confused (RG DS).
+        val gammaMagisk = remember { gamma.isGammaOs && root.present() }
+        val gammaReady = gamma.isGammaOs && ((adb.status == AdbWireless.Status.CONNECTED && AdbWireless.viaGammaOs) || remember(rootAsked) { root.isGranted })
+        if (gamma.isGammaOs) {
+            val rootThere = remember { root.present() }
+            // Owner, 3 Dec ("Magisk on the RG DS was really confusing, it needs to be idiot proof"): one button, Allow. Magisk's
+            // box comes up over RGF Setup and the row follows the answer by itself. If Magisk remembers an earlier no, the button
+            // is Open Magisk (its Superuser list); coming back to RGF Setup asks again by itself, so the row turns Ready.
+            val magiskApp = remember { root.magiskInstalled(context) }
+            var asking by remember { mutableStateOf(false) }
+            var wentToMagisk by remember { mutableStateOf(false) }
+            val saidNo = remember(rootAsked) { root.remembersNo }
+            fun ask() {
+                if (asking) return
+                asking = true
+                root.requestAsync { rootAsked++; asking = false; viewModel.refreshStorageAndPermissions() }
+            }
+            // Back from Magisk: ask again by itself (silent if the user switched RGF Setup on; Magisk's box if they didn't decide).
+            LaunchedEffect(resumes) {
+                if (wentToMagisk && !root.isGranted) { wentToMagisk = false; ask() }
+            }
+            val viaAdb = adb.status == AdbWireless.Status.CONNECTED && AdbWireless.viaGammaOs
+            // GammaOS Core (X55, 3 Dec): it says 5555 but nothing listens there, so a connect attempt sat on "Connecting…" and hid
+            // the Magisk steps. Where Magisk is there, the row never waits on that attempt.
+            val adbTrying = adb.status == AdbWireless.Status.CONNECTING && !rootThere
+            InfoRow(if (viaAdb || !rootThere) "GammaOS root" else "Root access (Magisk)", when {
+                viaAdb -> "Connected to GammaOS as root: no pairing needed. RGF Setup never changes the apps GammaOS installed"
+                root.isGranted -> "Allowed. RGF Setup never changes the apps GammaOS installed"
+                adbTrying -> "Connecting to GammaOS…"
+                asking || root.isAsking -> "Magisk is asking now: press GRANT in its box (it closes by itself after about 10 seconds)"
+                rootThere && saidNo && magiskApp -> "Magisk said no before and remembers it.\n" +
+                    "1. Press Open Magisk.\n2. On its Superuser list, switch RGF Setup on.\n3. Press Back until RGF Setup is back (twice from Superuser): it checks by itself."
+                rootThere && saidNo -> "Magisk said no before and remembers it. In Magisk's Superuser list, switch RGF Setup on, then press Allow"
+                gamma.openAdb && !gamma.isCore && rootThere -> "Couldn't reach GammaOS's adb. Press Allow, then GRANT in Magisk's box"
+                gamma.openAdb -> "Couldn't reach GammaOS's adb. Press Connect"
+                rootThere -> "RGF Setup needs root to install and set up apps.\n1. Press Allow.\n2. Magisk's box comes up: press GRANT."
+                else -> "No root found: pair Wireless debugging below instead"
+            }) {
+                when {
+                    gammaReady -> StatusTag(true, "Ready", "")
+                    adbTrying || asking -> StatusTag(false, "", "Waiting…")
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (gamma.openAdb && !gamma.isCore) GoldTextButton(onClick = { AdbWireless.reconnectAsync(force = true) }) { Text("Connect") }
+                        if (rootThere && saidNo && magiskApp) GoldTextButton(onClick = {
+                            wentToMagisk = root.openMagiskSuperuser(context)
+                        }) { Text("Open Magisk") }
+                        else if (rootThere) GoldTextButton(onClick = { ask() }) { Text("Allow") }
+                    }
+                }
+            }
+        }
         // Test 74u: Retroid's own root service (found 2 Dec 2026). Where it works, nothing needs pairing: the RP3+ crashes
         // as soon as Wireless debugging pairing starts, so its pairing steps are not shown at all.
         var rootOff by remember { mutableStateOf(ShizukuShell.rootServiceOff) }
@@ -590,7 +645,7 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
                 GoldTextButton(onClick = { ShizukuShell.rootServiceOff = false; rootOff = false }) { Text("Use it") }
             }
         }
-        if (AdbWireless.supported && shizuku != ShizukuState.READY && !viaPServer) {
+        if (AdbWireless.supported && shizuku != ShizukuState.READY && !gammaReady && !viaPServer && !gammaMagisk) {
             InfoRow("Wireless debugging", if (unpaired && !notesOn) "Turn on notifications for RGF Setup first: the pairing code goes in through its notification" else when (adb.status) {
                 AdbWireless.Status.CONNECTED -> if (AdbWireless.isConnected) "Connected: installs apps and writes settings without asking each time" else "Wireless debugging has switched off. Turn it on again, or use the root service where this handheld has one"
                 AdbWireless.Status.GUIDING, AdbWireless.Status.PAIRING -> adb.message.ifEmpty { "Follow the notification" } +
@@ -622,7 +677,7 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
             }
         }
         val viaAdb = (adb.status == AdbWireless.Status.CONNECTED && AdbWireless.isConnected) || viaPServer // 74u: not needed with Retroid's root service either
-        if (!viaPServer) InfoRow(if (AdbWireless.supported) "Shizuku (instead of Wireless debugging)" else "Shizuku", when {
+        if (!viaPServer && !gammaMagisk) InfoRow(if (AdbWireless.supported) "Shizuku (instead of Wireless debugging)" else "Shizuku", when {
             shizuku == ShizukuState.READY -> "Running: installs apps and writes settings without asking each time"
             viaAdb -> "Not needed: Wireless debugging is connected"
             shizuku == ShizukuState.NEEDS_PERMISSION -> "Running, but RGF Setup needs permission"
@@ -1275,6 +1330,34 @@ fun OwnApkDialog(state: DashboardUiState, viewModel: MainViewModel) {
                 item { GoldButton(onClick = { viewModel.ownApkAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text("No, download everything") } }
                 item { GoldOutlinedButton(onClick = { viewModel.ownApkAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Yes, use matching files") } }
                 item { GoldTextButton(onClick = { viewModel.ownApkAnswer(null) }) { Text("Cancel") } }
+            }
+        }
+    }
+}
+
+/** 76y36 (owner, 12 Dec): paid Play Store apps older than the version RGF Setup tested, before a run. "Update now" opens each one's store page. */
+@Composable
+fun PlayUpdatesDialog(state: DashboardUiState, viewModel: MainViewModel) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { viewModel.playAnswer(false) },
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false)
+    ) {
+        Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
+            LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text("Update your Play Store apps first?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() }) }
+                item {
+                    Text("These are older than the versions RGF Setup was tested with. Update now opens each one in the Play Store: tap Update " +
+                        "there, then come back here and tap it again for the next one.", style = MaterialTheme.typography.bodyMedium)
+                }
+                state.playAsk.forEach { a ->
+                    item { Text("${a.name}: yours is ${a.installed}, tested with ${a.tested}", style = MaterialTheme.typography.bodyMedium) }
+                }
+                item { GoldButton(onClick = { viewModel.playUpdateNext() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.playAsk.size > 1) "Update now (${state.playAsk.size} apps)" else "Update now") } }
+                item { GoldOutlinedButton(onClick = { viewModel.playAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Start without updating") } }
+                item { GoldTextButton(onClick = { viewModel.playAnswer(false) }) { Text("Back") } }
             }
         }
     }

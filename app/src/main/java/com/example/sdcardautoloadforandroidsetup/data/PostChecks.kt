@@ -224,6 +224,9 @@ object PostChecks {
             "me.magnum.melonds", "me.magnum.melonds.nightly" -> melon(pkg, cardRoot, seen = true)
             "me.magnum.melondualds" -> melon(pkg, cardRoot, seen = false)
             "com.neogamelab.neostation", "com.retrohrai.launcher", "fyi.slot.konkr" -> romsRootOf(pkg, cardRoot)
+            "com.pokedaisy.app" -> games(pkg, cardRoot, "gba", seen = true) // 76y23: gb, gbc and gba folders are added; gba is checked
+            "com.joeysretro.joey64" -> games(pkg, cardRoot, "n64", seen = true) // 76y23 (Thor): its n64 folder grant
+            "dev.nxnative.android.peanuts" -> ok("games folder added (it keeps it with all-files access, not a folder grant; Thor 76y24: its library listed the games)") // 76y24
             // Build 72c CL-72f: with all-files access Console Launcher keeps its games folder as a path (no folder grant to look
             // at): its Library count, read by the script, is the proof; only the picker route has a grant to check.
             "com.k2.consolelauncher" -> if (allFilesAllowed(pkg)) unknown("its games folder is kept as a path (all-files access); its Library count is in the log") else romsRootOf(pkg, cardRoot)

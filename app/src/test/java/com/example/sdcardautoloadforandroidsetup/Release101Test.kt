@@ -234,7 +234,9 @@ class Release101Pico8AzaharRfTest {
     @Test fun azaharRfListedAndSetUpLikeAzahar() {
         assertTrue("io.github.rfandango.azahar" in apps && "io.github.rfandango.azahar" in pack)
         assertTrue(taps.contains("AZAHAR_CONTROLS, AZAHAR_RF_CONTROLS)"))
-        assertFalse(taps.contains("AZAHAR_RF_TURNIP")) // its own bundled Turnip, no Turnip step
+        // main: its own bundled Turnip, no Turnip step. GammaOS fork: AZAHAR_RF_TURNIP keeps its own driver selected and adds
+        // GammaOS Turnip beside it, so the fork keeps that script.
+        assertTrue(taps.contains("AZAHAR_RF_TURNIP"))
         assertEquals("3DS", com.example.sdcardautoloadforandroidsetup.data.AppSystems.plays("io.github.rfandango.azahar"))
     }
 }

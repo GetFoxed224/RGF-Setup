@@ -20,9 +20,11 @@ object ByHandRules {
         return when (whenShown.trim().lowercase()) {
             "always", "" -> true
             "ra" -> raSignedIn
-            "twoscreens" -> twoScreens
+            // GammaOS fork (Cocoon, 2 Dec): its two-screen line is its setup steps, so it goes once its setup is done.
+            "twoscreens" -> twoScreens && !(GammaOs.isGammaOs && proven("setup"))
             // 76x4 (owner 7 Dec 2026): "turn off on-screen controls" lines only on a handheld from our list; phones keep them.
-            "owncontrols" -> ownControls
+            // GammaOS fork (Duo Lite, 10 Dec): on GammaOS, where RGF switches them off by file, the line goes once that is done.
+            "owncontrols" -> ownControls && !(GammaOs.isGammaOs && proven("touch buttons"))
             // 76x7 (owner 7 Dec, Moto G57): lines for phones and tablets only, e.g. slot. has no on-screen buttons.
             "noowncontrols" -> !ownControls
             "turnip" -> turnip && !proven("Turnip")

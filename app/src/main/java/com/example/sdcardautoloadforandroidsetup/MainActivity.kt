@@ -26,6 +26,10 @@ class MainActivity : ComponentActivity() {
         // 72u (Thor 72t ANR): disk reads on the main thread are logged in tester/debug builds (never in the release build).
         if (BuildConfig.DEBUG) android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().penaltyLog().build())
         super.onCreate(savedInstanceState)
+        // GammaOS fork (owner, 30 Nov): RGF Setup belongs on the top screen. On the RG DS Android opens it on the bottom one.
+        // GammaOS fork: no screen moves of our own (they fought GammaOS's own screen handling on the Duo Lite, 30 Nov).
+        // GammaOS fork (owner, 30 Nov: "they keep going into sleep mode"): the screen stays on while RGF Setup is open.
+        if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val dark = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) // light icons: the app is a night sky
         enableEdgeToEdge(dark, dark)
         setContent {
@@ -58,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     if (state.cannoliAsk) com.example.sdcardautoloadforandroidsetup.ui.CannoliDialog(state, viewModel)
                     if (state.termsAsk) com.example.sdcardautoloadforandroidsetup.ui.TermsDialog(state, viewModel)
                     if (state.ownApkAsk > 0) com.example.sdcardautoloadforandroidsetup.ui.OwnApkDialog(state, viewModel)
+                    if (state.playAsk.isNotEmpty()) com.example.sdcardautoloadforandroidsetup.ui.PlayUpdatesDialog(state, viewModel)
                     if (state.keysAsk.isNotEmpty()) com.example.sdcardautoloadforandroidsetup.ui.KeysDialog(state, viewModel)
                     if (state.raAsk) com.example.sdcardautoloadforandroidsetup.ui.RaConfirmDialog(state, viewModel)
                 }
@@ -109,6 +114,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // GammaOS fork: without GammaOS's 5555 adb, ask Magisk for root by itself once per start (silent when Magisk already allows it).
+        // GammaOS Core (Powkiddy X55, 3 Dec): service.adb.tcp.port says 5555 but adbd only listens on USB, so Magisk is its way.
+        if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs &&
+            (!com.example.sdcardautoloadforandroidsetup.data.GammaOs.openAdb || com.example.sdcardautoloadforandroidsetup.data.GammaOs.isCore) &&
+            com.example.sdcardautoloadforandroidsetup.data.RootShell.granted == null) com.example.sdcardautoloadforandroidsetup.data.RootShell.requestAsync { viewModel.refreshStorageAndPermissions() }
+
         viewModel.refreshStorageAndPermissions()
         handleTestIntent(intent)
     }

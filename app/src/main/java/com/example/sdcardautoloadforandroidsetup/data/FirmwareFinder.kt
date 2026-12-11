@@ -79,6 +79,7 @@ object FirmwareFinder {
     val NEEDS: Map<String, List<String>> = mapOf(
         "dev.eden.eden_emulator" to listOf("prod.keys", "title.keys", "switch_firmware"),
         "org.citron.citron_emu" to listOf("prod.keys", "title.keys", "switch_firmware"),
+        "dev.nxnative.android.peanuts" to listOf("prod.keys", "switch_firmware"), // 76y23 (owner, 11 Dec): the same keys and firmware the user confirmed for Eden, asked once
         "org.vita3k.emulator" to listOf("PSVUPDAT.PUP", "PSP2UPDAT.PUP"),
         "aenu.aps3e" to listOf("PS3UPDAT.PUP"), "net.rpcsx" to listOf("PS3UPDAT.PUP"), // 72c: RPCSX firmware route
         "com.armsx3" to listOf("PS3UPDAT.PUP"),

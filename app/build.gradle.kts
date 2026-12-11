@@ -50,7 +50,7 @@ android {
         minSdk = 28 // 76u: Retroid Pocket 2+ (Android 9). Android 10+ calls are guarded.
         targetSdk = 37
         versionCode = 96
-        versionName = "test 76y16"
+        versionName = "test 76y36"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // handhelds are ARM: no x86 libraries (owner, 27 Nov)
@@ -134,9 +134,15 @@ tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkReleaseKey) 
 // Build 72 (release candidate base, owner 28 Nov): the release build is "1.0.0", versionCode 100 (above every test build).
 // Debug/tester builds keep versionName "test NN" from defaultConfig. Release = TEST_HOOKS false, not debuggable, signed
 // only with the private key above (checkReleaseKey stops it otherwise). Build it with: gradlew app:assembleRelease
-val releaseVersionName = "1.0.2"
-val releaseVersionCode = 103 // 1.0.2 (owner, 7 Dec): dual-screen apps, storage question, graphics by chip, Yaba/Eden folders
-// 1.0.1 was 102 (owner, 1 Dec): security hotfix (card manifest, install identity, restore paths)
+val releaseVersionName = "1.0.3"
+// Owner, 12 Dec (1.0.3): the versionCode follows the name, so the two never drift apart again. "a.b.c" or "a.b.c.d" ->
+// a*10000 + b*1000 + c*10 + d: 1.0.3 = 10030, a hotfix 1.0.3.1 = 10031, 1.0.4 = 10040, 1.1.0 = 11000. Every one is above the
+// old codes (1.0.0 = 100, 1.0.1 = 102, 1.0.2 = 103), so each release still installs over the one before.
+val releaseVersionCode: Int = run {
+    val p = releaseVersionName.split('.').map { it.toInt() }
+    require(p.size in 3..4 && p[1] < 10 && p[2] < 100 && p.getOrElse(3) { 0 } < 10) { "releaseVersionName must be a.b.c or a.b.c.d (b < 10, c < 100, d < 10)" }
+    p[0] * 10000 + p[1] * 1000 + p[2] * 10 + p.getOrElse(3) { 0 }
+}
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { out ->

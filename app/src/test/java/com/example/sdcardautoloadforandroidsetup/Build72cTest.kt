@@ -1941,7 +1941,7 @@ class Build72cTest {
         val synth = "WINDOW MANAGER LAST ANR (dumpsys window lastanr)\n  mTopFocusedDisplayId=0\nWINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n  Display: mDisplayId=0\n  mCurrentFocus=Window{1 u0 com.old/.A}\n" +
             "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n  Display: mDisplayId=0\n  mCurrentFocus=Window{2 u0 com.retrogodfox.rgfsetup/.M}\nWINDOW MANAGER WINDOWS (dumpsys window windows)\n  mTopFocusedDisplayId=0\n"
         assertTrue(r.frontIs(synth, "com.retrogodfox.rgfsetup", false)); assertFalse(r.frontIs(synth, "com.old", false))
-        assertTrue(taps.contains("Build72cRules.frontIs(String(ShizukuShell.run(\"dumpsys window\").out), pkg, orPicker)"))
+        assertTrue(taps.contains("Build72cRules.frontIs(String(ShizukuShell.run(\"dumpsys window\").out), pkg, orPicker, mainDisplay.toString())")) // gammaos: + GammaOS main screen (RG DS, 2 Dec)
     }
     // ---- 72s: RP6 72r (PROBLEM_LOG.md "RP6 72r") ----
     @Test fun rp6Fixes72s() {

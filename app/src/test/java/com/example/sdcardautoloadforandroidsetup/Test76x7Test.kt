@@ -65,7 +65,8 @@ class Test76x7Test {
     @Test fun dualScreenApps_ownSection_betweenEmulatorsAndFrontEnds() {
         val vm = src.resolve("java/com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt").readText()
         assertTrue(vm.contains("listOf(\"Emulators\", DUAL_SCREEN_SECTION, \"Front ends\","))
-        assertTrue(vm.contains("pkgForId(a.id) in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.PACKAGES -> 1"))
+        assertTrue(vm.contains("pkgForId(a.id) in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.SECTION_PACKAGES -> 1"))
+        assertTrue(com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.SECTION_PACKAGES.containsAll(com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.PACKAGES + "com.pokedaisy.app"))
         assertEquals("Dual-screen apps", com.example.sdcardautoloadforandroidsetup.ui.DUAL_SCREEN_SECTION)
     }
 

@@ -34,6 +34,8 @@ class StorageAccess {
         else path.isDirectory
 
     fun write(dest: File, input: InputStream) {
+        // GammaOS fork (owner rule): never write into the own folder of an app GammaOS installed.
+        GammaOs.protectedOwner(dest.absolutePath)?.let { input.close(); throw GammaOs.Protected(it) }
         if (needsShizuku(dest)) {
             val parent = dest.parentFile?.absolutePath ?: "/"
             val made = missingDirs(parent)

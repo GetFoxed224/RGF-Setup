@@ -581,8 +581,8 @@ object TapScripts {
     const val AZAHAR_RF = "io.github.rfandango.azahar"
     val AZAHAR_CONTROLS = azaharControls("org.azahar_emu.azahar", "Azahar")
     /**
-     * 1.0.1 (owner, 1 Dec; from the GammaOS fork): Azahar RF (github.com/rfandango/azahar-rf) gets Azahar's own setup. Its GPU
-     * driver is the Turnip it ships with (its default), so it has no Turnip script.
+     * Azahar RF (github.com/rfandango/azahar-rf) gets Azahar's own setup (GammaOS fork, owner 30 Nov; on main since 1.0.1). Its GPU
+     * driver is the Turnip it ships with; on GammaOS [AZAHAR_RF_TURNIP] adds GammaOS Turnip beside it.
      */
     val AZAHAR_RF_CONTROLS = azaharControls(AZAHAR_RF, "Azahar RF")
     /** 75p: Azahar 2123.x installed under its old Lime3DS package id (owner device): the same setup as Azahar, an older version, not a new app. */
@@ -892,7 +892,60 @@ object TapScripts {
         )
     }
 
-    val RA_LOGINS = listOf(DUCKSTATION_RA, NETHERSX2_RA, NETHERSX2_TURNIP_RA, NETHERSX2_CLASSIC_TURNIP_RA, MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA, ARMSX1_RA)
+    /**
+     * 76y26 (owner, 11 Dec): Joey64 0.2.15 signs in to RetroAchievements in Settings > RetroAchievements (crawl 24-25 and 22):
+     * "Sign in to RetroAchievements" with a "Sign in" button, then "Username" and "Password" boxes and "Sign in".
+     */
+    val JOEY64_RA = Script("Joey64 RetroAchievements", JOEY64, sensitive = true) { _ ->
+        listOf(
+            Step.WaitFor("^Settings$", 20_000),
+            Step.Press("^Settings$", scroll = false), Step.Pause(2_000),
+            Step.Press("^RetroAchievements$", scroll = false), Step.Pause(2_000),
+            Step.WaitFor("^Sign in to RetroAchievements$|Sign ?out|Signed in", 10_000),
+            Step.IfNotShown("^Username$", listOf(Step.IfShown("^Sign in to RetroAchievements$", listOf(Step.Press("^Sign in$", scroll = false), Step.Pause(2_000))))),
+            Step.IfShown("^Username$", listOf(
+                Step.FillRaLogin("box#1", "box#2"),
+                Step.Do { TapHelper.hideKeyboard(true); null },
+                Step.Pause(1_000),
+                Step.Press("^Sign in$", scroll = true),
+                Step.WaitGone("^Username$", 30_000, why = "the RetroAchievements sign-in didn't go through"),
+                Step.Pause(1_500)
+            )),
+            Step.Dump,
+            Step.GamepadKey(4), Step.Pause(1_000)
+        )
+    }
+
+    /**
+     * 76y25 (owner, 11 Dec): PokeDaisy 1.7.0 signs in to RetroAchievements in its own settings (maps/com.pokedaisy.app/crawl-1.7.0-thor
+     * 30-31): SETTINGS > search "achiev" > RetroAchievements (BETA) > "Username" and "Password" boxes > "Sign in". It keeps only
+     * the token RetroAchievements sends back (its page says so). Softcore only, so there is no hardcore switch to set.
+     */
+    val POKEDAISY_RA = Script("PokeDaisy RetroAchievements", "com.pokedaisy.app", sensitive = true) { _ ->
+        listOf(
+            Step.WaitFor("^SETTINGS$", 20_000),
+            Step.Press("^SETTINGS$", scroll = false), Step.Pause(1_500),
+            // 76y32 (Thor dump 12 Dec): the search box is the screen's only typeable box (no id); its words are a separate label, and
+            // typing went nowhere (no focus). The text is set straight into it.
+            Step.SetText("box#1", "achiev"), Step.Pause(1_500),
+            // 76y29 run 7: closing the keyboard here also closed the search; the result row sits above the keyboard.
+            Step.WaitFor("^RetroAchievements$", 8_000),
+            Step.Press("^RetroAchievements$", scroll = false),
+            Step.WaitFor("^Username$|Sign ?out|Signed in", 10_000),
+            Step.IfShown("^Username$", listOf(
+                Step.FillRaLogin("box#1", "box#2"), // its boxes read "retroachievements.org username" and "password",
+                Step.Do { TapHelper.hideKeyboard(true); null },
+                Step.Pause(1_000),
+                Step.Press("^Sign in$", scroll = true),
+                Step.WaitGone("^Username$", 30_000, why = "the RetroAchievements sign-in didn't go through"),
+                Step.Pause(1_500)
+            )),
+            Step.Dump,
+            Step.GamepadKey(4), Step.Pause(1_000)
+        )
+    }
+
+    val RA_LOGINS = listOf(DUCKSTATION_RA, NETHERSX2_RA, NETHERSX2_TURNIP_RA, NETHERSX2_CLASSIC_TURNIP_RA, MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA, ARMSX1_RA, POKEDAISY_RA) // 76y34: PokeDaisy proven (Thor 76y32). JOEY64_RA waits: password box not found in 4 tries (landscape full-screen keyboard; Thor 76y33)
 
     val CONTROLS = listOf(DUCKSTATION_CONTROLS, NETHERSX2_CONTROLS, NETHERSX2_TURNIP_CONTROLS, NETHERSX2_CLASSIC_TURNIP_CONTROLS, AZAHAR_CONTROLS, AZAHAR_RF_CONTROLS)
 
@@ -1606,20 +1659,41 @@ object TapScripts {
      * (checked: the picker must appear) -> card PSP/ (data stays if PPSSPP is uninstalled) ->
      * "Selected PSP Data Folder": down + Enter = OK. Proof: PSP/SYSTEM appears on the card.
      */
-    val PPSSPP_SETUP = Script("PPSSPP setup", "org.ppsspp.ppsspp", grantLabel = "PPSSPP", cardFolders = listOf("PSP"), blind = true) { _ ->
+    // X55, 3 Dec: with a PSP folder already on internal storage (its default), a new PPSSPP opens straight on its game list:
+    // no storage page to answer, and these blind keys would land on the menu. Then it is already set up.
+    val PPSSPP_SETUP = Script("PPSSPP setup", "org.ppsspp.ppsspp", grantLabel = "PPSSPP", cardFolders = listOf("PSP"), blind = true,
+        skip = { if (GammaOs.isGammaOs && java.io.File("/storage/emulated/0/PSP/SYSTEM").isDirectory) "already set up (it uses the PSP folder on internal storage)" else null }) { _ ->
+        // 76y21 (PPSSPP 2.0, Thor, 11 Dec, maps/org.ppsspp.ppsspp/crawl-2.0-thor): after the pick, 2.0 shows its "Memory Stick
+        // folder" page: the first key lights its Back arrow (down + Enter went back to the Welcome page), the second right OK.
+        // 1.x keeps its own page and keys (down + Enter = OK).
+        val v2 = ppssppTwo(installedVersion("org.ppsspp.ppsspp"))
         listOf(
             Step.Pause(6_000),
             Step.GamepadKey(22), Step.Pause(700),
             Step.GamepadKey(22), Step.Pause(700),
+            // 76y20 (PPSSPP 2.0, Thor, 11 Dec): the second right lands on "What's this?" (1.20.4: on OK). Up twice reaches OK in
+            // both versions (up on OK stays on OK), so the folder picker opens either way.
+            Step.GamepadKey(19), Step.Pause(700),
+            Step.GamepadKey(19), Step.Pause(700),
             Step.GamepadKey(23),
             Step.PickFolder(listOf("PSP")),
-            Step.Pause(2_500),
+            Step.Pause(2_500)
+        ) + (if (v2) listOf(
+            Step.GamepadKey(22), Step.Pause(700),
+            Step.GamepadKey(22), Step.Pause(700),
+            Step.GamepadKey(23)
+        ) else listOf(
             Step.GamepadKey(20), Step.Pause(700),
-            Step.GamepadKey(66),
+            Step.GamepadKey(66)
+        )) + listOf(
             Step.WaitCardPath("PSP/SYSTEM", 20_000),
             Step.Pause(2_000)
         )
     }
+
+    /** PPSSPP 2.0 or newer ("v2.0", "v2.1.3"); 1.x and unreadable versions keep the 1.x keys. */
+    internal fun ppssppTwo(version: String): Boolean =
+        Regex("""^v?(\d+)""").find(version.trim())?.groupValues?.get(1)?.toIntOrNull()?.let { it >= 2 } ?: false
 
     /**
      * Dolphin first run: "Enable usage statistics reporting?" -> No (privacy); empty library ->
@@ -3942,6 +4016,39 @@ object TapScripts {
     }
 
     /**
+     * GammaOS fork (owner, 30 Nov): Azahar RF ships its own Turnip ("Turnip for Azahar v15", in the APK: assets/gpu_driver +
+     * lib/arm64-v8a/libvulkan_freedreno.so), which improves speed and fixes graphics, so that one is selected. On GammaOS,
+     * GammaOS's own Turnip ([GammaOs.turnipZip], put in Download by Set Up) is installed beside it, for the user to switch to.
+     * Runs on every Adreno handheld, whichever Turnip choice was made for the other emulators.
+     */
+    /** Set by Set Up from ro.hardware.vulkan: Turnip (Azahar RF's own included) only works on Adreno GPUs. */
+    @Volatile var adreno = false
+    val AZAHAR_RF_TURNIP = Script("Azahar RF Turnip", AZAHAR_RF, skip = { if (adreno) null else "not an Adreno GPU" }) { _ ->
+        val gz = GammaOs.turnipZip
+        listOf(
+            Step.WaitFor("^Options$", 20_000),
+            Step.Press("Options", scroll = false),
+            Step.Find("GPU Driver Manager"),
+            Step.Pause(2_500),
+            Step.IfShown("^Install alternative drivers", listOf(Step.Press("GPU Driver Manager", scroll = false), Step.Pause(2_500))),
+            Step.WaitGone("^Install alternative drivers", 10_000),
+            Step.WaitFor("System GPU driver", 10_000)
+        ) + (if (gz.isBlank()) emptyList() else listOf(
+            Step.IfNotShown("GammaOS Turnip", listOf(
+                Step.PressId(":id/button_install"),
+                Step.PickDownload(gz),
+                Step.WaitFor("GammaOS Turnip", 30_000, optional = true),
+                Step.Do { if (waitFor("GammaOS Turnip", 1_000, AZAHAR_RF)) null else { note("Azahar RF: GammaOS's Turnip didn't show in its driver list"); null } }
+            ))
+        )) + listOf(
+            Step.Pause(1_500),
+            Step.Do { azaharDriverSelected(AZAHAR_RF, DriverRules.BUNDLED) },
+            Step.GamepadKey(4), Step.Pause(1_500)
+        )
+    }
+
+
+    /**
      * 76c: after the install attempt. Azahar's driver manager on screen with the driver selected = done (read back, then Back). Azahar gone or
      * not on its driver manager (its own crash) = a plain note (the driver is left to the user), never an error, nothing left half-done.
      */
@@ -3954,22 +4061,37 @@ object TapScripts {
             note("Azahar: Turnip was not set. " + Build75xRules.AZAHAR_TURNIP_CRASH_NOTE, problem = false)
             return null
         }
-        azaharDriverSelected()?.let { return it }
+        azaharDriverSelected(hint = hint)?.let { return it }
         MainScreen.input("keyevent 4"); Thread.sleep(1_500)
         return null
     }
 
-    /** The checked :id/radio_button is a driver card's (pressed once if none is), by [DriverRules]; its name logged as the proof. */
-    private fun azaharDriverSelected(): String? {
-        val pkg = "org.azahar_emu.azahar"
+    /**
+     * The checked :id/radio_button is a driver card's (pressed once if none is), by [DriverRules]; its name logged as the proof.
+     * [want]: the card that must end up selected (Azahar RF: its own bundled Turnip); null = the only installed one.
+     */
+    private fun azaharDriverSelected(pkg: String = "org.azahar_emu.azahar", want: Regex? = null, hint: String? = null): String? {
         fun look(): Pair<List<TapHelper.Item>, List<DriverRules.Row>> {
             TapHelper.freshen()
             val items = TapHelper.screen(pkg)
             return items to items.map { DriverRules.Row(it.text, it.viewId, it.checked) }
         }
         var (items, rows) = look()
+        if (want != null) {
+            val card = DriverRules.cards(rows).firstOrNull { want.containsMatchIn(it.second) }
+                ?: return "its GPU Driver Manager doesn't list its own driver (cards: " + DriverRules.cards(rows).joinToString { it.second } + ")"
+            if (rows[card.first].checked != true) {
+                val r = items[card.first]
+                TapHelper.tapAt(r.bounds.exactCenterX(), r.bounds.exactCenterY()); Thread.sleep(1_200)
+                val again = look(); items = again.first; rows = again.second
+            }
+            val on = DriverRules.cards(rows).firstOrNull { (i, n) -> rows[i].checked == true && want.containsMatchIn(n) }?.second
+                ?: return "its own driver's radio didn't read back as selected"
+            note("$pkg: GPU driver $on selected (read back)", problem = false)
+            return null
+        }
         if (DriverRules.cards(rows).none { !it.second.equals(DriverRules.SYSTEM, true) }) return "its GPU Driver Manager lists no installed driver"
-        DriverRules.toSelect(rows)?.let { i ->
+        DriverRules.toSelect(rows, hint)?.let { i ->
             val r = items[i]
             TapHelper.tapAt(r.bounds.exactCenterX(), r.bounds.exactCenterY()); Thread.sleep(1_200)
             val again = look(); items = again.first; rows = again.second
@@ -4006,7 +4128,9 @@ object TapScripts {
     }
     /** "turnip_mrpurple_T30-toasted.adpkg.zip" -> "T30" (how the driver managers show its version). */
     fun turnipVersionHint(zip: String): String = Regex("(?i)_(T\\d+)").find(zip)?.groupValues?.get(1) ?: "Turnip"
-    val TURNIP = listOf(EDEN_TURNIP, AZAHAR_TURNIP, DOLPHIN_TURNIP)
+    // GammaOS fork: Azahar RF's own-driver step only on GammaOS (elsewhere it keeps the Turnip it ships with, as 1.0.1).
+    // 76y23 (owner, 11 Dec): Azahar RF keeps its own "Turnip for Azahar" on every handheld, not only GammaOS.
+    val TURNIP = listOf(EDEN_TURNIP, AZAHAR_TURNIP, AZAHAR_RF_TURNIP, DOLPHIN_TURNIP)
 
     // Build 72 (BUILD72_SPEC 4): GOPHER64_SETUP removed. Its Slint screen never reaches a dump (WaitFor ^Gopher64$ could never
     // match: maps/io.github.gopher64.gopher64/GOPHER64_CRAWL_1.2.2_rp6.md); Gopher64 is by hand (manifest byHandText).
@@ -5015,7 +5139,7 @@ object TapScripts {
         org.json.JSONObject(cannoliSettings(cardRoot).readText()).optString("rom_directory").isNotEmpty()
     } catch (_: Exception) { false }
 
-    private fun setCannoliRoms(cardRoot: String): String? = try {
+    fun setCannoliRoms(cardRoot: String): String? = try {
         val roms = RomFolders.frontEndRoot(cardRoot)
         val f = cannoliSettings(cardRoot)
         if (roms == null) "the card has no Roms folder"
@@ -5989,7 +6113,172 @@ object TapScripts {
         )
     }
 
-    val SETUP = listOf(CANNOLI_SETUP, SLOT_SETUP) + YABA_SETUP + listOf(PICO8_SETUP, VITA3K_FIRMWARE, APS3E_FIRMWARE, ARMSX3_SETUP, ARMSX2_SETUP, ARMSX1_SETUP, ES_DE_SETUP, PPSSPP_SETUP, DOLPHIN_SETUP, EDEN_SETUP, FLYCAST_SETUP, MELONDS_SETUP, WATERMELONDS_SETUP, XENDROID_SETUP, HAKUX_SETUP, X1BOX_SETUP, NEOSTATION_SETUP, RETROHRAI_SETUP, CITRA_MMJ_SETUP, CEMU_SETUP, CEMU_PLUS_SETUP, GBA_DUO_SETUP, OBTAINIUM_SETUP, RAOFFLINEPROXY_SETUP, SPEAKER_EQ_SETUP, DAIJISHO_SETUP, BEACON_SETUP, COCOON_SETUP, IISU_SETUP, PLAY_SETUP, CONSOLE_LAUNCHER_SETUP, SWIFF_SETUP, RPCSX_FIRMWARE) + listOf(DIGIBIT_SETUP, RETROID_LAUNCHER_SETUP, RG_HOME_SETUP) + EX_SETUP
+    // ---- 76y23: RJNY pack v8.2.0 apps (owner, 11 Dec 2026), each mapped on the AYN Thor ----
+
+    /** Android's "Allow <app> to access files in <folder>?" box after a folder pick: ALLOW once it has settled (as slot.). */
+    private fun allowFolderBox(app: String): String? {
+        val end = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < end && !RunControl.stopRequested) {
+            val box = TapHelper.screen().firstOrNull { it.pkg.contains("documentsui") && Regex("(?i)^\\s*allow\\s*$").matches(it.text) }
+            if (box != null) {
+                Thread.sleep(1_200)
+                if (!TapHelper.pressId("android:id/button1", box.pkg)) TapHelper.press("Allow", exact = true, pkg = box.pkg, scroll = false)
+                Log.i(TAG, "$app: pressed Allow for the folder")
+                return null
+            } else Thread.sleep(500)
+        }
+        return if (RunControl.stopRequested) STOPPED else null // no box: some Android versions grant without asking; the check reads the grant
+    }
+
+    const val JOEY64 = "com.joeysretro.joey64"
+    const val POKEDAISY = "com.pokedaisy.app"
+    const val PEANUTS = "dev.nxnative.android.peanuts"
+
+    /**
+     * Joey64 0.2.15 (N64, RJNY pack v8.2.0; maps/com.joeysretro.joey64/crawl-0.2.15-thor 01-05). Drawn by itself, so keys, as
+     * slot.: its only first-run page "Choose your ROMs folder" has its button focused; A opens Android's folder picker, then the
+     * n64 games folder and Allow. It needs nothing else (it picks its own renderer and driver). Proof = the n64 grant (PostChecks).
+     */
+    val JOEY64_SETUP = Script("Joey64 setup", JOEY64,
+        skip = { if (RomFolders.find(it.cardRoot, "n64") == null) "the card has no n64 games folder" else null }) { pad ->
+        val n64 = RomFolders.find(pad.cardRoot, "n64")
+        if (n64 == null) emptyList() else listOf(
+            // 76y23 run 1 (Thor): the A key never reached it; its text is readable, so its button is tapped by name.
+            // 76y29 run 7: already set up (its library shows) = nothing to do; the first-run pages only show on a fresh install.
+            Step.WaitFor("^Choose ROMs folder$|^Library$", 20_000),
+            Step.IfShown("^Choose ROMs folder$", listOf(
+            Step.Do { pageTap(JOEY64, "^Choose ROMs folder$", "^Choose your ROMs folder$") },
+            Step.Pause(2_500),
+            pickIn(n64),
+            Step.Do { allowFolderBox("Joey64") },
+            // 76y25 (Thor, its own log "239 of 239 files are N64 games"): after the pick it shows "Found 239 N64 games" with the folder,
+            // "Add another folder" and its own "Use this folder" button; it keeps the folder only once that is pressed.
+            Step.WaitFor("^Found \\d+ N64 games$|^No N64 games found$", 120_000, why = "it didn't finish looking at the folder in 2 minutes"),
+            Step.IfShown("^No N64 games found$", listOf(Step.WaitFor("^__never__$", 1_000, why = "it found no N64 games in that folder"))),
+            Step.Do { pageTap(JOEY64, "^Use this folder$", "^Found \\d+ N64 games$") },
+            Step.WaitGone("^Use this folder$", 30_000, why = "it stayed on its Found games page"),
+            // Its next first-run pages (maps/com.joeysretro.joey64/crawl-0.2.15-thor 20-23), each by its title:
+            // "Where should Joey64 keep your data?" -> Choose folder -> a Joey64 folder at the top of the games card (its own advice:
+            // saves, states, BIOS and box art then outlive a reinstall); "Copy your saves from another emulator?" -> Skip (saves are
+            // never touched); "Sign in to RetroAchievements" -> Skip (RGF signs in later, JOEY64_RA); "Help make Joey64 better?" -> No thanks.
+            Step.WaitFor("^Where should Joey64 keep your data\\?$|^Copy your saves|^Sign in to RetroAchievements$|^Help make Joey64 better\\?$|^Library$", 20_000),
+            Step.IfShown("^Where should Joey64 keep your data\\?$", listOf(
+                Step.Do { try { java.io.File(RomFolders.rootOf(n64), "Joey64").mkdirs() } catch (_: Exception) {}; null },
+                Step.Do { pageTap(JOEY64, "^Choose folder$", "^Where should Joey64 keep your data\\?$") }, Step.Pause(2_500),
+                Step.PickFolder(listOf("Joey64"), RomFolders.rootOf(n64)),
+                Step.Do { allowFolderBox("Joey64") },
+                Step.WaitGone("^Where should Joey64 keep your data\\?$", 20_000, why = "it stayed on its data folder page"),
+                // 76y27 run 5 (Thor): then "Your data goes here | Samsung SD card › Joey64 | ... | Continue | Choose another folder".
+                Step.WaitFor("^Your data goes here$", 15_000),
+                Step.Do { pageTap(JOEY64, "^Continue$", "^Your data goes here$") },
+                Step.WaitGone("^Your data goes here$", 15_000, why = "it stayed on its data folder page")
+            )),
+            Step.WaitFor("^Copy your saves|^Sign in to RetroAchievements$|^Help make Joey64 better\\?$|^Library$", 15_000),
+            Step.IfShown("^Copy your saves", listOf(Step.Do { pageTap(JOEY64, "^Skip$", "^Copy your saves") }, Step.Pause(2_000))),
+            Step.WaitFor("^Sign in to RetroAchievements$|^Help make Joey64 better\\?$|^Library$", 15_000),
+            Step.IfShown("^Sign in to RetroAchievements$", listOf(Step.Do { pageTap(JOEY64, "^Skip$", "^Sign in to RetroAchievements$") }, Step.Pause(2_500))),
+            Step.WaitFor("^Help make Joey64 better\\?$|^Library$", 15_000),
+            Step.IfShown("^Help make Joey64 better\\?$", listOf(Step.Do { pageTap(JOEY64, "^No thanks$", "^Help make Joey64 better\\?$") }, Step.Pause(1_500))),
+            Step.WaitGone("^Help make Joey64 better\\?$", 10_000, why = "its reports box stayed open"),
+            Step.Pause(2_000)
+            ))
+        )
+    }
+
+
+    /**
+     * PokeDaisy 1.7.0 (Game Boy Pokémon with a companion, RJNY pack v8.2.0; maps/com.pokedaisy.app/crawl-1.7.0-thor 01-10). Its
+     * 7 welcome pages, each by its title: Settings file -> Skip; Your ROMs folders -> Choose folder (all-files access is granted
+     * before) -> the games root (it adds every game it supports from there) -> Allow -> Next; Game saves (kept in PokeDaisy) ->
+     * Next; Game buttons -> Next; Game media (ScreenScraper sign-in, never typed) -> Skip; Cover art (keys) -> Skip; Make it yours
+     * -> Done; then its seasonal theme box -> No thanks. Proof = the games-root grant (PostChecks).
+     */
+    val POKEDAISY_SETUP = Script("PokeDaisy setup", POKEDAISY) { pad ->
+        // 76y23 run 1 (Thor): the whole games root (10,757 files) was still being scanned ("Looking for games…") and Next did
+        // nothing; its own page advises the system folders, so gb, gbc and gba are added one by one (Choose folder, then Add folder).
+        val dirs = listOf("gb", "gbc", "gba").mapNotNull { RomFolders.find(pad.cardRoot, it) }
+        val next = "^(Next|Skip)$"
+        listOf(
+            Step.WaitFor("^Settings file|^Your ROMs folders$|^GAMES$", 20_000),
+            Step.IfShown("^Settings file", listOf(
+                Step.Do { pageTap(POKEDAISY, "^Skip$", "^Settings file") }, Step.WaitFor("^Your ROMs folders$", 8_000)
+            )),
+            Step.IfShown("^Your ROMs folders$", dirs.flatMapIndexed { i, d -> listOf(
+                Step.Do { pageTap(POKEDAISY, if (i == 0) "^Choose folder$" else "^Add folder$", "^Your ROMs folders$") }, Step.Pause(2_500),
+                pickIn(d),
+                Step.Do { allowFolderBox("PokeDaisy") },
+                Step.WaitFor("^Your ROMs folders$", 15_000), Step.Pause(1_500),
+                Step.WaitGone("^Looking for games", 180_000, why = "it was still looking for games after 3 minutes")
+            ) } + listOf(
+                Step.Do { pageTap(POKEDAISY, next, "^Your ROMs folders$") }, Step.WaitFor("^Game saves$", 8_000),
+                Step.Do { pageTap(POKEDAISY, next, "^Game saves$") }, Step.WaitFor("^Game buttons$", 8_000),
+                Step.Do { pageTap(POKEDAISY, next, "^Game buttons$") }, Step.WaitFor("^Game media", 8_000),
+                Step.Do { pageTap(POKEDAISY, "^Skip$", "^Game media") }, Step.WaitFor("^Cover art", 8_000),
+                Step.Do { pageTap(POKEDAISY, "^Skip$", "^Cover art") }, Step.WaitFor("^Make it yours", 8_000),
+                Step.Do { pageTap(POKEDAISY, "^Done$", "^Make it yours") }
+            )),
+            // Its "what's new" boxes after the pages (Thor, 11 Dec): A LIMITED TIME THEME -> No thanks; NEW: EXPAND -> Not now.
+            Step.WaitFor("^No thanks$|^Not now$|^GAMES$", 10_000, optional = true),
+            Step.IfShown("^No thanks$", listOf(Step.Do { pageTap(POKEDAISY, "^No thanks$", "^No thanks$") }, Step.Pause(1_500))),
+            Step.WaitFor("^Not now$", 4_000, optional = true),
+            Step.IfShown("^Not now$", listOf(Step.Do { pageTap(POKEDAISY, "^Not now$", "^Not now$") }, Step.Pause(1_500))),
+            Step.WaitFor("^GAMES$", 10_000, why = "it didn't reach its library"),
+            Step.Do { note("PokeDaisy: welcome pages done (library reached)", problem = false); null }
+        )
+    }
+
+    /**
+     * Peanuts Native 0.2.0 (Switch games built natively, RJNY pack v8.2.0; maps/dev.nxnative.android.peanuts/crawl-0.2.0-thor
+     * 01-09). Set up -> step 1 file access (all-files access is granted before, so it reads "File access allowed") -> Continue ->
+     * step 2 Choose prod.keys -> the user's own keys file -> step 3 the firmware (A folder / A .zip file) -> step 4 Add a folder ->
+     * the switch games folder -> Allow -> Continue. A missing key or firmware is "Later" (To do asks for them). Games are built in
+     * the app by the user (5-40 minutes each), never by Set Up.
+     */
+    val PEANUTS_SETUP = Script("Peanuts Native setup", PEANUTS) { pad ->
+        val keys = pad.files["prod.keys"]
+        val fw = pad.files["switch_firmware"]
+        val sw = RomFolders.find(pad.cardRoot, "switch")
+        val menus = "^How should the in-game menus look\\?$"
+        listOf(
+            // 76y35 (Thor 76y34): once set up, its next start asks how the in-game menus look instead. That means done:
+            // "Later" leaves the choice to the owner.
+            Step.WaitFor("^Set up$|^Allow file access$|^Add your keys$|$menus", 20_000),
+            Step.IfShown(menus, listOf(Step.Do { pageTap(PEANUTS, "^Later$", menus) }, Step.WaitGone(menus, 8_000),
+                Step.Do { note("Peanuts Native: already set up", problem = false); null })),
+            Step.IfShown("^Set up$|^Allow file access$|^Add your keys$", listOf(
+            Step.IfShown("^Set up$", listOf(Step.Do { pageTap(PEANUTS, "^Set up$", "^Peanuts Native$") }, Step.WaitFor("^Allow file access$", 8_000))),
+            Step.IfShown("^Allow file access$", listOf(
+                Step.WaitFor("File access allowed", 5_000, why = "its all-files access wasn't on"),
+                Step.Do { pageTap(PEANUTS, "^Continue$", "^Allow file access$") }, Step.WaitFor("^Add your keys$", 8_000)
+            )),
+            Step.IfShown("^Add your keys$", if (keys == null) listOf(Step.Do { pageTap(PEANUTS, "^Later$", "^Add your keys$") })
+                else listOf(Step.Do { pageTap(PEANUTS, "^Choose prod.keys$", "^Add your keys$") }, Step.Pause(2_500), Step.PickFile("prod.keys"),
+                    // 76y23 run 1 (Thor): the page then reads "prod.keys added | Choose another | Continue".
+                    Step.WaitFor("prod.keys added", 15_000), Step.Do { pageTap(PEANUTS, "^Continue$", "^Add your keys$") })),
+            Step.WaitFor("^Add your firmware$", 15_000),
+            Step.IfShown("^Add your firmware$", when {
+                fw == null -> listOf(Step.Do { pageTap(PEANUTS, "^Later$", "^Add your firmware$") })
+                fw.last().endsWith(".zip", true) -> listOf(Step.Do { pageTap(PEANUTS, "^A .zip file$", "^Add your firmware$") }, Step.Pause(2_500), Step.PickFile("switch_firmware"))
+                else -> listOf(Step.Do { pageTap(PEANUTS, "^A folder$", "^Add your firmware$") }, Step.Pause(2_500),
+                    Step.PickFolder(fw, null), Step.Do { allowFolderBox("Peanuts Native") })
+            }),
+            // As the keys page: a Continue once the firmware is read (a zip takes a while). "Later" goes straight on.
+            Step.WaitFor("^Continue$|^Where are your games\\?$", 120_000),
+            Step.IfShown("^Add your firmware$", listOf(Step.Do { pageTap(PEANUTS, "^Continue$", "^Add your firmware$") })),
+            Step.WaitFor("^Where are your games\\?$", 15_000),
+            Step.IfShown("^Where are your games\\?$", (if (sw == null) emptyList() else listOf(
+                Step.Do { pageTap(PEANUTS, "^Add a folder$", "^Where are your games\\?$") }, Step.Pause(2_500),
+                pickIn(sw),
+                Step.Do { allowFolderBox("Peanuts Native") },
+                Step.WaitFor("^Where are your games\\?$", 15_000), Step.Pause(1_500)
+            )) + listOf(Step.Do { pageTap(PEANUTS, "^Continue$", "^Where are your games\\?$") })),
+            Step.WaitGone("^Where are your games\\?$", 15_000, why = "it stayed on its games page"),
+            Step.Do { note("Peanuts Native: first-run steps done" + (if (keys == null || fw == null) " (keys or firmware left for later)" else ""), problem = false); null }
+            ))
+        )
+    }
+
+    val SETUP = listOf(CANNOLI_SETUP, SLOT_SETUP, JOEY64_SETUP, POKEDAISY_SETUP, PEANUTS_SETUP) + YABA_SETUP + listOf(PICO8_SETUP, VITA3K_FIRMWARE, APS3E_FIRMWARE, ARMSX3_SETUP, ARMSX2_SETUP, ARMSX1_SETUP, ES_DE_SETUP, PPSSPP_SETUP, DOLPHIN_SETUP, EDEN_SETUP, FLYCAST_SETUP, MELONDS_SETUP, WATERMELONDS_SETUP, XENDROID_SETUP, HAKUX_SETUP, X1BOX_SETUP, NEOSTATION_SETUP, RETROHRAI_SETUP, CITRA_MMJ_SETUP, CEMU_SETUP, CEMU_PLUS_SETUP, GBA_DUO_SETUP, OBTAINIUM_SETUP, RAOFFLINEPROXY_SETUP, SPEAKER_EQ_SETUP, DAIJISHO_SETUP, BEACON_SETUP, COCOON_SETUP, IISU_SETUP, PLAY_SETUP, CONSOLE_LAUNCHER_SETUP, SWIFF_SETUP, RPCSX_FIRMWARE) + listOf(DIGIBIT_SETUP, RETROID_LAUNCHER_SETUP, RG_HOME_SETUP) + EX_SETUP
 
     /** After an app's own setup, with its own once-per-install record. */
     val EXTRAS = emptyList<Script>() // build 72: AZAHAR_OVERLAY left the run (by-hand line)
@@ -6698,9 +6987,9 @@ object TapScripts {
     private val twoScreens: Boolean by lazy { String(ShizukuShell.run("dumpsys display").out).lineSequence().count { it.trim().startsWith("mDisplayId=") } > 1 }
 
     /** True if [pkg] (or, with [orPicker], the picker it opened) has the input focus. */
-    fun inFront(pkg: String, orPicker: Boolean = true): Boolean =
+    fun inFront(pkg: String, orPicker: Boolean = true, mainDisplay: Int = 0): Boolean =
         // 72s (Thor 72r 6): only the live window list; an old ANR's snapshot (it comes first) said NeoStation for the rest of the boot.
-        Build72cRules.frontIs(String(ShizukuShell.run("dumpsys window").out), pkg, orPicker)
+        Build72cRules.frontIs(String(ShizukuShell.run("dumpsys window").out), pkg, orPicker, mainDisplay.toString())
 
     /** 1.0.1: [inFront], looked at again for up to 3 s before saying no (an overlay can take the focus for a moment). */
     fun stillInFront(pkg: String): Boolean = Build72cRules.stillFront({ inFront(pkg) }, { Thread.sleep(it) })

@@ -75,12 +75,17 @@ object Preflight {
             // 1.0.1: on Android 13+ the proven apps are shown in English for the run (AppLocale); say which.
             if (!Build72cRules.englishSystem(language.language)) {
                 val pm = context.packageManager
-                val names = Build72cRules.LANGUAGE_PROVEN.mapNotNull { p -> try { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { null } }
+                // GammaOS fork (RG DS, 3 Dec): GammaOS's own apps are never set up or switched, so they aren't named here.
+                val names = Build72cRules.LANGUAGE_PROVEN.filterNot { GammaOs.isProtected(context, it) }.mapNotNull { p -> try { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { null } }
                 add(Level.WARN, Build72cRules.notEnglishWarning(AppLocale.perAppSupported, names))
             }
         }
         part {
-            if (activityDisplayId != Display.DEFAULT_DISPLAY) add(Level.BLOCK, "RGF Setup is on the second screen. Move it to the main screen.")
+            // GammaOS fork (RG DS, 3 Dec): GammaOS's main (top) screen is display 2 there, and RGF moves itself onto it, so
+            // display 0 isn't "the main screen" on GammaOS: compare with GammaOS's own main screen.
+            val main = if (GammaOs.isGammaOs) GammaOs.mainDisplay(context) else Display.DEFAULT_DISPLAY
+            if (activityDisplayId != main) add(Level.BLOCK, "RGF Setup is on the second screen. Move it to the main screen.")
+            if (GammaOs.homeOwnsScreens) add(Level.WARN, GammaOs.OPEN_FROM_LAUNCHER)
             val screens = context.getSystemService(DisplayManager::class.java)?.displays.orEmpty()
             if (screens.size > 1) add(Level.INFO, "${screens.size} screens: " + screens.joinToString {
                 "${it.name} ${it.mode.physicalWidth}x${it.mode.physicalHeight}" + if (it.displayId == Display.DEFAULT_DISPLAY) " (main)" else ""

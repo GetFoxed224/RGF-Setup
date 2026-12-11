@@ -42,7 +42,41 @@ class AppDownloader {
         /** Builds the owner prefers when a release offers them (NetherSX2 "Classic" 3668, per Retro Game Corps). */
         private val PREFERRED = Regex("(?i)classic")
         private val SDK_TAG = Regex("(?i)sdk(\\d{2})")
+        /** A build's ARM level from its file name: "armv8.2" = 82, "armv8.0"/"armv8" = 80, "armv9" = 90 (ARMSX2/ARMSX3 name them so). */
+        // "armv8.2", "armv8.0", "armv9"; not "armv8a"/"armv8-a" (architecture names, not a CPU level: Fable review 1).
+        private val CPU_TAG = Regex("(?i)armv([89])(?:\\.(\\d)(?!\\d)|(?![\\da-z-]))")
+
+        internal fun cpuNeed(name: String): Int? = CPU_TAG.find(name)?.let { m ->
+            m.groupValues[1].toInt() * 10 + (m.groupValues[2].toIntOrNull() ?: 0)
+        }
+
+        /**
+         * This handheld's ARM level from the kernel's feature list: no "atomics" (LSE) = ARMv8.0 (Snapdragon 665 on the Duo Lite,
+         * 1 Dec: ARMSX2's armv8.2 build stopped with "This APK uses LSE atomics (ARMv8.1), which this device's processor does not
+         * have"); atomics = 8.1; plus dot product / half precision / dcpop = 8.2; plus sve2 = 9.
+         */
+        internal fun cpuLevelOf(features: Set<String>): Int = when {
+            "atomics" !in features -> 80
+            "sve2" in features -> 90
+            features.any { it in setOf("asimddp", "asimdhp", "fphp", "dcpop") } -> 82
+            else -> 81
+        }
+
+        /** This handheld's level, or null if /proc/cpuinfo can't be read (then nothing is filtered by it). */
+        val cpuLevel: Int? by lazy {
+            try {
+                val f = File("/proc/cpuinfo").readLines().filter { it.trim().startsWith("Features", ignoreCase = true) }
+                    .flatMap { it.substringAfter(':').trim().split(Regex("\\s+")) }.toSet()
+                if (f.isEmpty()) null else cpuLevelOf(f)
+            } catch (_: Exception) { null }
+        }
+
+        fun levelName(level: Int) = "ARMv${level / 10}.${level % 10}"
     }
+
+    /** Every build of the app needs a newer processor than this handheld's (ARMSX3 on an ARMv8.0 chip: its oldest build is armv8.1). */
+    class CpuTooOld(need: Int, have: Int) : IllegalStateException(
+        "every build of it needs an ${levelName(need)} processor or newer, and this handheld's is ${levelName(have)}, so it can't run here")
 
     // ---------------- the app list ----------------
 
@@ -250,8 +284,17 @@ class AppDownloader {
     }
 
     /** Picks the APK for this handheld: arm64 build, plain (not a special variant), best Android version match. */
-    internal fun pickBest(names: List<String>, preferLast: Boolean = false): String {
+    // GammaOS fork: the processor-level filter only on GammaOS (owner: GammaOS changes only where GammaOS is detected).
+    internal fun pickBest(names: List<String>, preferLast: Boolean = false, cpu: Int? = if (GammaOs.isGammaOs) cpuLevel else null): String {
         var c = names
+        // Builds named by ARM level (ARMSX2 2.9.7: three armv8.2 builds and "legacy-armv8.0-sdk26"): only the ones this processor
+        // can run, the highest of those. "legacy" then isn't dropped as a special variant: the VARIANT filter below falls back to it.
+        if (cpu != null && c.any { cpuNeed(it) != null }) {
+            val fit = c.filter { (cpuNeed(it) ?: 80) <= cpu }
+            if (fit.isEmpty()) throw CpuTooOld(c.mapNotNull { cpuNeed(it) }.min(), cpu)
+            val top = fit.mapNotNull { cpuNeed(it) }.maxOrNull()
+            c = if (top == null) fit else fit.filter { cpuNeed(it) == top }
+        }
         val arm = c.filter { ARM64.containsMatchIn(it) }
         c = if (arm.isNotEmpty()) arm else c.filter { !OTHER_ARCH.containsMatchIn(it) }.ifEmpty { c }
         c = c.filter { !VARIANT.containsMatchIn(it) }.ifEmpty { c }

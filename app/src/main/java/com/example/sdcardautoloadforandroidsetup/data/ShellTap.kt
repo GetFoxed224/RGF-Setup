@@ -162,7 +162,7 @@ object ShellTap {
         try {
             val apk = c.applicationInfo.sourceDir
             // Detached (its own session, nothing tied to this connection), so it stays when Wireless debugging is switched off.
-            val command = "read -r T; trap '' HUP; printf '%s\\n' \"\$T\" | CLASSPATH=${ShizukuShell.q(apk)} setsid app_process / " +
+            val command = GammaOs.SHELL_ENV + "read -r T; trap '' HUP; printf '%s\\n' \"\$T\" | CLASSPATH=${ShizukuShell.q(apk)} setsid app_process / " +
                 "--nice-name=goldencard_tap ${ShellTapMain::class.java.name} ${server.localPort} ${if (screen) "screen" else "shell"} >/dev/null 2>&1 &"
             thread(isDaemon = true, name = "shell-tap") {
                 try {

@@ -39,7 +39,7 @@ Tested end to end on the Retroid Pocket 6, Flip 2, 5, 4 Pro, 3+, G2, Classic, Du
 | ![Apps](docs/screenshots/02-apps-tick-several.png) | ![Log](docs/screenshots/03-log-and-past-runs.png) | ![Storage](docs/screenshots/05-storage-question.png) |
 
 ## Coming soon
-- **Coming next:** Syncthing save sync, Retroid Pocket 2 and 2S support, GammaOS on the Retroid Pocket Duo, and RGF Setup's own screens in your language.
+- **Coming next:** Retroid Pocket 2 and 2S support, GammaOS on the Retroid Pocket Duo, and RGF Setup's own screens in your language.
 - Later: tested settings for individual games.
 
 ## Built with AI

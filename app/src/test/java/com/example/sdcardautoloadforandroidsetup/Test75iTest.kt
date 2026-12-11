@@ -19,7 +19,8 @@ class Test75iTest {
     @Test fun connectionIsCheckedLive() {
         fun src(p: String) = listOf(File("src/main/java/com/example/sdcardautoloadforandroidsetup/$p"), File("app/src/main/java/com/example/sdcardautoloadforandroidsetup/$p")).first { it.isFile }.readText()
         val adb = src("data/AdbWireless.kt")
-        assertTrue(adb.contains("val isConnected: Boolean get() = connected && wifiDebuggingOn()") && adb.contains("adb_wifi_enabled"))
+        // GammaOS fork: GammaOS's own 5555 adbd doesn't use the Wireless debugging switch, so it is exempt.
+        assertTrue(adb.contains("val isConnected: Boolean get() = connected && (viaGammaOs || wifiDebuggingOn())") && adb.contains("adb_wifi_enabled"))
         assertTrue(src("ui/MainViewModel.kt").contains("AdbWireless.recheck()") && src("ui/WizardScreen.kt").contains("AdbWireless.recheck()"))
         assertTrue(src("data/ShizukuShell.kt").contains("Build75iRules.route("))
     }

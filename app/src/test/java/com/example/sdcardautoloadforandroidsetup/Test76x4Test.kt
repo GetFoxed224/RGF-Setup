@@ -40,7 +40,7 @@ class Test76x4Test {
 
     @Test fun armsx1_raPageFrom07() {
         assertFalse(Build76xRules.armsx1HasRaPage("0.3.6")); assertTrue(Build76xRules.armsx1HasRaPage("0.7.0")); assertTrue(Build76xRules.armsx1HasRaPage("1.0"))
-        assertTrue(src.resolve("java/com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText().contains("ARMSX2_RA, ARMSX1_RA)"))
+        assertTrue(src.resolve("java/com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText().contains("ARMSX2_RA, ARMSX1_RA"))
     }
 
     @Test fun digibitPictureNames_likeItsImport() {

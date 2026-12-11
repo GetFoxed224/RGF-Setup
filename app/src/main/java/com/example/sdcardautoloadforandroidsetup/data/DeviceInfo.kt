@@ -116,7 +116,8 @@ object DeviceInfo {
         val maker = Build.MANUFACTURER.orEmpty().trim()
         val model = Build.MODEL.orEmpty().trim().replace('_', ' ')
         // Retroid units report maker "Moorechip" (Geekbench), which nobody knows them by: keep just the model.
-        val name = MODEL_NAMES[model.lowercase()] ?: MODEL_NAMES[Build.MODEL.orEmpty().trim().lowercase()]
+        // GammaOS fork: GammaOS reports model "GammaOS Next Lite", maker "unknown"; its ro.gammaos.device names the handheld.
+        val name = GammaOs.deviceName() ?: MODEL_NAMES[model.lowercase()] ?: MODEL_NAMES[Build.MODEL.orEmpty().trim().lowercase()]
             ?: if (model.startsWith(maker, ignoreCase = true) || maker.isEmpty() || model.startsWith("Retroid", ignoreCase = true)) model
             else maker.lowercase().replaceFirstChar { it.uppercase() } + " " + model
         val codes = chipCodes()
@@ -206,5 +207,5 @@ object DeviceInfo {
         "rip.moth.cocoonshell" to "Cocoon FE",
         "com.iisulauncher" to "iiSU",
         "fyi.slot.konkr" to "slot." // 7 Dec 2026: RJNY pack v8.1.0 front end (TapScripts.SLOT_SETUP)
-    )
+    ) + (if (GammaOs.isGammaOs) listOf("com.radikal.gamelauncher" to "Beacon") else emptyList()) // GammaOS fork (X55, 3 Dec)
 }

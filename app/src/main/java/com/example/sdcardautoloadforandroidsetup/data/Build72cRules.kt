@@ -942,17 +942,17 @@ object Build72cRules {
      * Is [pkg] (or, with [orPicker], Android's picker) the main screen's focused window while keys go to it? Two screens list two
      * focused windows, the second screen's first (Retroid Pocket Duo): the main screen's is taken. Read from [liveWindowDump] only.
      */
-    fun frontIs(dump: String, pkg: String, orPicker: Boolean): Boolean {
+    fun frontIs(dump: String, pkg: String, orPicker: Boolean, mainDisplay: String = "0"): Boolean {
         var display = ""; var first = ""; var main = ""; var keysTo = "0"
         for (line in liveWindowDump(dump).lineSequence()) {
             val t = line.trim()
             if (t.startsWith("Display: mDisplayId=")) display = t.removePrefix("Display: mDisplayId=").takeWhile { it.isDigit() }
             else if (t.startsWith("mCurrentFocus")) {
                 if (first.isEmpty()) first = t
-                if (display == "0" && main.isEmpty()) main = t
+                if (display == mainDisplay && main.isEmpty()) main = t
             } else if (t.startsWith("mTopFocusedDisplayId=")) keysTo = t.substringAfter('=').takeWhile { it.isDigit() }
         }
-        if (keysTo != "0") return false
+        if (keysTo != mainDisplay) return false
         val focus = main.ifEmpty { first }
         return focus.contains(pkg) || (orPicker && focus.contains("documentsui"))
     }

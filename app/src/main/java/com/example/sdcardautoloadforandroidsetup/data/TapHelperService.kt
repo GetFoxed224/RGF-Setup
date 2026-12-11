@@ -697,6 +697,10 @@ object TapHelper {
      * for apps without ids (Compose): the box's own text or hint, or a label inside it, matches.
      */
     private fun isBox(n: AccessibilityNodeInfo, idSuffix: String): Boolean {
+        // 76y28 (Joey64 0.2.15): its boxes have no id and no hint (the words sit above them), so "box:user" is the editable box that
+        // is not a password box and "box:pass" the password box.
+        if (idSuffix == "box:user") return !n.isPassword
+        if (idSuffix == "box:pass") return n.isPassword
         if (!idSuffix.startsWith("label:")) return n.viewIdResourceName.orEmpty().endsWith(idSuffix)
         val re = Regex(idSuffix.removePrefix("label:"), RegexOption.IGNORE_CASE)
         fun has(x: AccessibilityNodeInfo?, depth: Int): Boolean {
@@ -711,6 +715,20 @@ object TapHelper {
         remote?.let { return if (isArmed) it.bool("setTextById", idSuffix, text, pkg) else false }
         if (!isArmed) return false
         var found: AccessibilityNodeInfo? = null
+        // 76y32 (Joey64 0.2.15, Thor dump 12 Dec): two EditTexts with no id, no hint and no password flag, the words above them.
+        // "box#N" = the Nth typeable box on screen from the top (1 = first).
+        Regex("^box#(\\d+)$").find(idSuffix)?.let { m ->
+            val boxes = mutableListOf<Pair<Int, AccessibilityNodeInfo>>()
+            fun collect(n: AccessibilityNodeInfo?) {
+                if (n == null) return
+                val inPkg = pkg == null || n.packageName?.toString() == pkg
+                // Not isVisibleToUser: in landscape the full-screen keyboard covers the app after the first box (Thor 76y32).
+                if (inPkg && n.isEditable) { val r = Rect(); n.getBoundsInScreen(r); boxes += r.top to n }
+                for (i in 0 until n.childCount) collect(kid(n, i))
+            }
+            roots().forEach { collect(it) }
+            found = boxes.sortedBy { it.first }.getOrNull(m.groupValues[1].toInt() - 1)?.second ?: return false
+        }
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
             val inPkg = pkg == null || n.packageName?.toString() == pkg

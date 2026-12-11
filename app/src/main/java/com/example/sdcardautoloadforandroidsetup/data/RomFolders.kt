@@ -368,7 +368,8 @@ object RomFolders {
         "org.dolphinemu.dolphinemu" to listOf("gc", "wii"),
         "org.vita3k.emulator" to listOf("psvita"),
         "com.rfandango.haku_x" to listOf("xbox"), "com.izzy2lost.x1box" to listOf("xbox"),
-        "dev.eden.eden_emulator" to listOf("switch"),
+        "dev.eden.eden_emulator" to listOf("switch"), "dev.nxnative.android.peanuts" to listOf("switch"), // 76y23 Peanuts Native
+        "com.joeysretro.joey64" to listOf("n64"), "com.pokedaisy.app" to listOf("gb", "gbc", "gba"), // 76y23 (RJNY pack v8.2.0)
         "info.cemu.cemu" to listOf("wiiu"),
         DualScreenApps.GBA_DS to listOf("gba"), DualScreenApps.GBA_DUO to listOf("gba"), DualScreenApps.RETRO_DS to listOf("snes", "psx"), DualScreenApps.CEMU_PLUS to listOf("wiiu"), // 76y
         "aenu.aps3e" to listOf("ps3"), "com.armsx3" to listOf("ps3"), "net.rpcsx" to listOf("ps3"), "net.rpcs3" to listOf("ps3"),

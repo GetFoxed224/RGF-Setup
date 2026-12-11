@@ -100,6 +100,8 @@ data class DashboardUiState(
     val raAsk: Boolean = false,
     /** APKs the user already has, while a run waits to be told whether it may use them (0 = not asking). */
     val ownApkAsk: Int = 0,
+    /** 76y36: paid Play Store apps in this run that are older than the newest version RGF Setup has tested (pre-run pop-up). */
+    val playAsk: List<com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind> = emptyList(),
     /** The keys and firmware question before a run (empty = not asked). */
     val keysAsk: List<KeyChoice> = emptyList(),
     val keysMessage: String = "",
@@ -478,6 +480,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * timer may have put it back on a very long phase); outside it, the scan is paused for this install and put back right after.
      */
     private suspend fun installApk(apk: ApkInfo, shizuku: Boolean): String? {
+        // GammaOS fork (owner rule): never install over an app GammaOS put on the handheld.
+        if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isProtected(app, apk.packageName.orEmpty())) return "it came with GammaOS, so RGF Setup leaves it as GammaOS set it"
         // Build 72c C16 pre-check (Rotate: Android keeps a 500 MB reserve, lowBytes=524288000, and needs about twice the APK while
         // installing): not even tried when it can't fit; the callers make it a skipped row with the "free some space" line.
         run {
@@ -2132,6 +2136,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Installed apps Golden Card knows that it didn't install itself: the user's own setups. */
     private fun ownedApps(): List<AppEntry> = manifest.apps.filter {
         apkManager.isPackageInstalled(it.packageName) && it.packageName != AppDownloader.OBTAINIUM_PACKAGE &&
+            !com.example.sdcardautoloadforandroidsetup.data.GammaOs.isProtected(app, it.packageName) &&
             prefs.getLong("gcinstall_${it.packageName}", -1L) != installTime(it.packageName)
     }
 
@@ -2173,7 +2178,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** May this run change [pkg]? (ticked, when only some apps are set up; never one the user wants left alone) */
-    private fun mayChange(pkg: String): Boolean = pkg !in protectedApps && onlyPackages?.contains(pkg) != false
+    private fun mayChange(pkg: String): Boolean = pkg !in protectedApps && onlyPackages?.contains(pkg) != false &&
+        !com.example.sdcardautoloadforandroidsetup.data.GammaOs.isProtected(app, pkg) // GammaOS fork (owner rule): GammaOS's own apps are never changed
 
     private val cannoliPkg = "dev.cannoli.scorza"
 
@@ -2181,7 +2187,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun askCannoliThen(coming: Boolean, start: () -> Unit) {
         com.example.sdcardautoloadforandroidsetup.data.TapScripts.cannoliRoms = false
         val card = _uiState.value.selectedVolume?.path?.absolutePath
-        if (!coming || card == null || com.example.sdcardautoloadforandroidsetup.data.TapScripts.cannoliHasRoms(card)) { start(); return }
+        // GammaOS fork (Duo Lite, 2 Dec): Cannoli left as it is in "You already have these apps" isn't set up, so nothing to ask.
+        if (!coming || card == null || (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs && cannoliPkg in protectedApps) || com.example.sdcardautoloadforandroidsetup.data.TapScripts.cannoliHasRoms(card)) { start(); return }
         pendingCannoli = start
         _uiState.update { it.copy(cannoliAsk = true) }
     }
@@ -2331,7 +2338,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (raAskOff) { start(); return }
         runScope.launch {
             val n = try { ownApksFor(ids()) } catch (_: Exception) { 0 }
-            val next = { askKeysThen(ids, start) }
+            val next = { askKeysThen(ids) { askPlayUpdatesThen(ids().map(::pkgForId).toSet(), start) } }
             if (n == 0) { prefs.edit().putBoolean("ans_own_apks", false).apply(); next() } else { pendingOwn = next; _uiState.update { it.copy(ownApkAsk = n) } }
         }
     }
@@ -2393,6 +2400,67 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** true = use matching APKs, false = download everything, null = cancel the run. */
+    // ---------------- 76y36: paid Play Store apps behind the tested version ----------------
+
+    @Volatile private var pendingPlay: (() -> Unit)? = null
+
+    /**
+     * 76y36 (owner, 12 Dec): the paid Play Store apps (OwnApps.PLAY_PAID; free apps such as PPSSPP come from GitHub during the run)
+     * in [packages] (null = all of them) that were installed by the Play Store and are older than the newest version in
+     * manifest.json provenVersions. None: [go] at once. Tests ("only:") never ask.
+     */
+    private fun playBehind(packages: Set<String>?): List<com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind> {
+        val pm = app.packageManager
+        val names = com.example.sdcardautoloadforandroidsetup.data.OwnApps.OWN_APK_APPS.toMap()
+        return PLAY_PAID.filter { packages == null || it in packages }.mapNotNull { pkg ->
+            val have = installedVersion(pkg).ifEmpty { return@mapNotNull null }
+            val from = try {
+                if (android.os.Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName
+                else @Suppress("DEPRECATION") pm.getInstallerPackageName(pkg)
+            } catch (_: Exception) { null }
+            if (from != com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.PLAY_STORE) return@mapNotNull null
+            val proven = manifest.apps.firstOrNull { it.packageName == pkg }?.provenVersions.orEmpty()
+            val tested = com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.behind(have, proven) ?: return@mapNotNull null
+            com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind(pkg,
+                manifest.apps.firstOrNull { it.packageName == pkg }?.name ?: names[pkg] ?: pkg, have, tested)
+        }.sortedBy { it.name }
+    }
+
+    private fun askPlayUpdatesThen(packages: Set<String>?, go: () -> Unit) {
+        if (raAskOff) { go(); return }
+        runScope.launch {
+            val behind = try { playBehind(packages) } catch (_: Exception) { emptyList() }
+            if (behind.isEmpty()) { go(); return@launch }
+            pendingPlay = go
+            _uiState.update { it.copy(playAsk = behind) }
+        }
+    }
+
+    /** "Update now": opens the Play Store page of the first app still behind; when none are left, the run starts. */
+    fun playUpdateNext() {
+        runScope.launch {
+            val left = try { playBehind(_uiState.value.playAsk.map { it.pkg }.toSet()) } catch (_: Exception) { emptyList() }
+            _uiState.update { it.copy(playAsk = left) }
+            val next = left.firstOrNull() ?: run { playAnswer(true); return@launch }
+            val c = app.applicationContext
+            val open = { u: String -> c.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            try { open(com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.storeLink(next.pkg)) }
+            catch (_: Exception) { try { open(com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.webLink(next.pkg)) } catch (_: Exception) {} }
+        }
+    }
+
+    /** [start]: the run starts (apps still behind are noted in the log); otherwise Set Up isn't started. */
+    fun playAnswer(start: Boolean) {
+        val go = pendingPlay
+        val left = _uiState.value.playAsk
+        pendingPlay = null
+        _uiState.update { it.copy(playAsk = emptyList()) }
+        if (!start) { addLog("Set Up wasn't started (Back on the Play Store update question)"); return }
+        left.forEach { addLog("${it.name}: ${it.installed} is older than the version RGF Setup tested (${it.tested}); update it in the Play Store") }
+        go?.invoke()
+    }
+
     fun ownApkAnswer(use: Boolean?) {
         val start = pendingOwn
         pendingOwn = null
@@ -2637,7 +2705,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startCascadeSetup() {
         if (_uiState.value.selectedVolume == null) { addLog("Choose a storage volume first", true); return }
-        askRaThen(installed(cannoliPkg)) { startCascadeNow() }
+        askRaThen(installed(cannoliPkg)) { askPlayUpdatesThen(null) { startCascadeNow() } }
     }
 
     /** [only]: limit the run to these packages; [redo]: repeat their scripts ("only the ticked apps"). */
@@ -3138,6 +3206,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val awake = (app.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager)
                 .newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "GoldenCard:setup")
             try { awake.acquire(2 * 60 * 60_000L) } catch (_: Exception) {}
+            // GammaOS fork (RG DS, 3 Dec): GammaOS's own sleep (nano-dosleep, after its 4-minute screen timeout) turns both screens
+            // off despite the lock above. A WAKEUP key once a minute counts as use (apps never get that key), so it stays on.
+            if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs) Thread {
+                while (awake.isHeld) {
+                    // First one at once: GammaOS ignores the lock's own wake-up (Duo Lite 3 Dec: asleep at the start of a run).
+                    try { if (ShizukuShell.isReady) com.example.sdcardautoloadforandroidsetup.data.MainScreen.input("keyevent 224"); Thread.sleep(60_000) } catch (_: Exception) {}
+                }
+            }.apply { isDaemon = true; name = "gammaos-awake" }.start()
             val wifi = com.example.sdcardautoloadforandroidsetup.data.WifiWatch(app) { addLog(it) }
             wifi.start()
             try { com.example.sdcardautoloadforandroidsetup.data.MainScreen.size() } catch (_: Exception) {} // kept for the log's first lines
@@ -3153,7 +3229,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Presses buttons inside the emulators: the accessibility tap helper if it's on, else a helper process
             // through Shizuku or Wireless debugging (no accessibility permission, nothing for Android to restrict).
             try { com.example.sdcardautoloadforandroidsetup.data.AdbWireless.recheck() } catch (_: Exception) {} // 75i: a Wireless debugging that switched off is forgotten, the root service takes over
-            if (com.example.sdcardautoloadforandroidsetup.data.TapHelper.service == null) {
+            gammaNoScreens = com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs && ShizukuShell.isReady && !com.example.sdcardautoloadforandroidsetup.data.GammaFiles.screenReading()
+            if (gammaNoScreens) addLog("GammaOS: this mode has no screen reading, so apps are set up through their files (as root) and the rest is listed to do by hand")
+            else if (com.example.sdcardautoloadforandroidsetup.data.TapHelper.service == null) {
                 _uiState.update { it.copy(runningLabel = "Starting the tap helper") }
                 var why = startHelper()
                 for (i in 2..3) { if (why == null) break; addLog("Tap helper: try $i ($why)"); Thread.sleep(3_000); why = startHelper() }
@@ -3277,8 +3355,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (missingRequired.isEmpty()) "All required BIOS found" else "${missingRequired.size} required BIOS set(s) missing")
 
         // Apps this run leaves alone.
-        for (a in manifest.apps) if (!mayChange(a.packageName) && apkManager.isPackageInstalled(a.packageName))
-            result(a.name, a.packageName, "app", RunStatus.LEFT_ALONE, if (a.packageName in protectedApps) "you already had it" else "not ticked for this run")
+        // GammaOS fork (owner, 1 Dec): Results is about this run's apps only. A run of chosen apps (NetherSX2 alone) no longer lists
+        // every other installed app as "not ticked for this run"; a full run still says which ones it left alone and why.
+        for (a in manifest.apps) if (!mayChange(a.packageName) && apkManager.isPackageInstalled(a.packageName) && (!com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs || onlyPackages?.contains(a.packageName) != false))
+            result(a.name, a.packageName, "app", RunStatus.LEFT_ALONE, when {
+                com.example.sdcardautoloadforandroidsetup.data.GammaOs.isProtected(app, a.packageName) -> "came with GammaOS: left as GammaOS set it"
+                a.packageName in protectedApps -> "you already had it"
+                else -> "not ticked for this run" })
 
         checkStop()
         // RetroArch's packs are over 40,000 small files: start them now so they overlap with everything below.
@@ -3472,6 +3555,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             checkStop()
             if (_uiState.value.savesOnCard) attempt("Vita3K", VITA3K, "data folder on the card") { moveVita3KToCard(sdRoot) }
             attempt("Set Up", "", "Turnip driver") { prepareTurnip() }
+            if (gammaNoScreens) attempt("Set Up", "", "GammaOS files") { gammaFileSetups(sdRoot) }
             attempt("ES-DE", ESDE_ID, "artwork folder") { applyMediaFolder(sdRoot) } // before front ends that import from ES-DE (NeoStation)
             attempt("Set Up", "", "setup") { runSetupScripts() }
             // Build 72c P10 part 2: Redream in Lite mode with its games folder, by the pad's own device (never red; by-hand line otherwise).
@@ -3490,9 +3574,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             attempt("Azahar RF", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF, "two screens") { azaharTwoScreens(sdRoot, com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF) }
             attempt("Azahar (older)", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_LIME, "two screens") { azaharTwoScreens(sdRoot, com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_LIME) }
             dualScreenFiles(sdRoot) // 76y: GBA DS and Retro DS games folders by file (two-screen apps)
+            attempt("Set Up", "", "Dual-Stack Display") { gammaDualStack(sdRoot) }
             checkStop()
             if (turnipZip.isNotBlank()) attempt("Set Up", "", "Turnip") {
                 runTapScripts(taps.TURNIP, controls = false, marker = "turnip_${turnipZip}_", part = "Turnip")
+            } else if (taps.adreno && !gammaNoScreens && apkManager.isPackageInstalled(taps.AZAHAR_RF)) attempt("Azahar RF", taps.AZAHAR_RF, "Turnip") {
+                // Not on GammaOS's no-screens mode: GammaFiles.azahar keeps its own driver selected there (Duo Lite, 2 Dec).
+                // GammaOS fork: Azahar RF's own driver is selected even when no other Turnip was chosen or downloaded.
+                runTapScripts(listOf(taps.AZAHAR_RF_TURNIP), controls = false, marker = "turnip_own_", part = "Turnip")
             }
             checkStop()
             attempt("Set Up", "", "sign-in") { runRaLogins() }
@@ -4178,6 +4267,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else -> if (action.startsWith("gamertag:")) {
                     prefs.edit().putString("gamertag", action.removePrefix("gamertag:").filter { it.isLetterOrDigit() || it in "-_." }).apply()
                     addLog("Gamer name saved")
+                } else if (action.startsWith("playask:")) {
+                    // Test 76y36: shows the Play Store update pop-up for one installed app as if "tested" were newer ("playask:<pkg>=<tested>").
+                    val pkg = action.removePrefix("playask:").substringBefore("=")
+                    val tested = action.substringAfter("=", "")
+                    pendingPlay = { addLog("Play Store pop-up test: the run would start now") }
+                    _uiState.update { it.copy(playAsk = listOf(com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind(pkg,
+                        com.example.sdcardautoloadforandroidsetup.data.OwnApps.OWN_APK_APPS.toMap()[pkg] ?: pkg, installedVersion(pkg), tested))) }
                 } else if (action.startsWith("only:") || action.startsWith("onlyask:")) {
                     // Test: "Set up only the ticked apps" with these comma-separated picker ids. 76y10 "onlyask:": the same, with
                     // the questions left on (folder box, games-in-two-places question), to prove them on a device by tapping.
@@ -4188,6 +4284,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repeat(120) { if (_uiState.value.pickerLoading) kotlinx.coroutines.delay(500) }
                     _uiState.update { it.copy(pickerSelected = action.substringAfter(":").split(",").toSet(), pickerOnly = true) }
                     confirmPicker()
+                } else if (action.startsWith("app:")) {
+                    // Test (GammaOS fork, 1 Dec): the Apps tab's "Install and set up" / "Set it up again" for one package, from the PC.
+                    val pkg = action.removePrefix("app:")
+                    // A run still finishing (its last few seconds) would make installApp return without doing anything.
+                    repeat(120) { if (_uiState.value.isRunning) kotlinx.coroutines.delay(500) }
+                    openPicker(remembered = false)
+                    kotlinx.coroutines.delay(500)
+                    repeat(120) { if (_uiState.value.pickerLoading) kotlinx.coroutines.delay(500) }
+                    val id = pickerApps.firstOrNull { pkgForId(it.id) == pkg }?.id
+                    if (id == null) addLog("Test: $pkg isn't on the app list", true)
+                    else { addLog("Test: Install and set up $pkg ($id)"); installApp(id, true) }
                 } else if (action.startsWith("unknown:")) { // 76j dev hook: pretend this handheld's model is not on the list (on|off), to prove the guess on a real device
                     val on = action.removePrefix("unknown:") == "on"
                     prefs.edit().putBoolean("force_unknown", on).commit()
@@ -4386,10 +4493,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // test 74q: the JamesDSP speaker EQ is listed on a Retroid Pocket 5 or Flip 2 only (never ticked by the list itself:
         // it isn't on the golden list), and on no other model, whatever a pack or a card list says.
         val speakerEq = if (!com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.offered(Build.MODEL)) emptyList() else try { downloader.parseApps(com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.LIST_ENTRY) } catch (_: Exception) { emptyList() }
-        // 76y (owner, 7 Dec): the four apps made for two screens (GBA DS, GBA Duo, Retro DS, Cemu Plus) are listed on a handheld
-        // with a second screen only, never ticked by the list itself; elsewhere they never show, whatever a pack or card list says.
+        // 76y (owner, 7 Dec): the four apps made for two screens (GBA DS, GBA Duo, Retro DS, Cemu Plus), never ticked by the list itself.
+        // 76y17 (owner, 7 Dec 23:00, Odin 3 Portal: they only appeared once a second screen was plugged in, which looked like they
+        // were missing): always listed, on every handheld, and they stay that way. Users plug in a second screen or Retroid's
+        // dual-screen add-on at any time.
         val dual = com.example.sdcardautoloadforandroidsetup.data.DualScreenApps
-        val dualApps = if (!dual.offered(Build.MODEL, builtInScreens())) emptyList() else try { downloader.parseApps(dual.LIST_ENTRY) } catch (_: Exception) { emptyList() }
+        val dualApps = if (!dual.ALWAYS_LISTED) emptyList() else try { downloader.parseApps(dual.LIST_ENTRY) } catch (_: Exception) { emptyList() }
         val base = ((packApps ?: goldenApps).let { b -> b + goldenApps.filter { g -> b.none { it.id == g.id } } }
             .filter { it.id !in NEVER_LISTED && it.id != com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.PACKAGE && it.id !in dual.PACKAGES }) + speakerEq + dualApps
         // Apps added from a pasted link (remembered), unless the list already has that link.
@@ -4413,7 +4522,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val experimental = com.example.sdcardautoloadforandroidsetup.data.OwnApps.EXPERIMENTAL.filter { e -> base.none { it.id == e.pkg } }.map { e ->
             val raw = com.example.sdcardautoloadforandroidsetup.data.OwnApps.experimentalRaw(e)
             ObtainiumApp(e.pkg, e.name, "https://github.com/${e.repo}", "GitHub", org.json.JSONObject(raw.getString("additionalSettings")), raw) }
-        val apps = inListOrder(listOf(downloader.obtainiumItself(), esdeApp) + links + base + experimental + own).map { a ->
+        // Duo Lite, 10 Dec: Azahar RF came twice (pack and GammaOS list), and the Apps tab crashed on scrolling to it
+        // ("Key io.github.rfandango.azahar was already used"). One row per id, the first kept.
+        val apps = inListOrder((listOf(downloader.obtainiumItself(), esdeApp) + links + base + experimental + own).distinctBy { it.id }).map { a ->
             com.example.sdcardautoloadforandroidsetup.data.Build72bRules.userName(a.id, a.name, manifest.apps.firstOrNull { it.packageName == pkgForId(a.id) }?.name,
                 keep = a.id == ESDE_ID || a.id in TURNIP_BUILDS)?.let { a.copy(name = it) } ?: a }.onEach { a ->
             a.settings.optString("about").takeIf { it.isNotEmpty() }?.let { t ->
@@ -4566,7 +4677,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun sectionOf(a: ObtainiumApp): Int {
         val category = a.raw.optJSONArray("categories")?.optString(0).orEmpty()
         return when {
-            pkgForId(a.id) in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.PACKAGES -> 1
+            pkgForId(a.id) in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.SECTION_PACKAGES -> 1
             // Emulators and front ends RGF Setup doesn't set up yet; the rest of the pack (tools, streaming, driver packs) is tracked only.
             // Beacon Game Launcher (test 75g): a paid front end, listed with the other front ends (no setup script yet).
             a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.BEACON -> 2
@@ -4990,6 +5101,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else if (msg.startsWith("no APK in its") && !realApp) {
                     addLog("${a.name}: not an app to install (its GitHub release has no APK), so it was skipped")
                     result(shown, pkgForId(a.id), "install", RunStatus.SKIPPED, "not an app: its release has no APK")
+                } else if (e is AppDownloader.CpuTooOld) {
+                    // GammaOS fork (Duo Lite, 1 Dec): ARMSX3's builds all need ARMv8.1+, the Snapdragon 665 is ARMv8.0. Not a fault.
+                    skipped++
+                    addLog("${a.name}: not installed: $msg")
+                    result(shown, pkgForId(a.id), "install", RunStatus.SKIPPED, msg)
                 } else if (com.example.sdcardautoloadforandroidsetup.data.Build72cRules.lowSpace(msg)) {
                     // Build 72c C16: too little room to download or install: skipped + by-hand line, never red.
                     skipped++
@@ -5177,11 +5293,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun prepareTurnip() {
         turnipZip = ""
+        // GammaOS fork (owner, 30 Nov): GammaOS's own Turnip goes into Download for Azahar RF's driver list (and the user's choice).
+        com.example.sdcardautoloadforandroidsetup.data.GammaOs.prepareTurnip(
+            android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)).let {
+            if (it.isNotEmpty()) addLog("Turnip: GammaOS's own driver ready ($it in Download)")
+        }
         fun none(status: RunStatus, note: String) = com.example.sdcardautoloadforandroidsetup.data.TapScripts.TURNIP
             .filter { apkManager.isPackageInstalled(it.packageName) && mayChange(it.packageName) }
             .forEach { result(nameOf(it.packageName), it.packageName, "Turnip", status, note) }
         val vk = String(ShizukuShell.run("getprop ro.hardware.vulkan").out).trim()
         if (vk.isBlank()) noteDropped()
+        com.example.sdcardautoloadforandroidsetup.data.TapScripts.adreno = vk.contains("adreno", ignoreCase = true)
         if (!vk.contains("adreno", ignoreCase = true)) { none(RunStatus.SKIPPED, "not an Adreno GPU"); addLog("Turnip: not an Adreno GPU (${vk.ifBlank { "unknown" }}), drivers left at default"); return }
         val driver = _uiState.value.gpuDriver
         if (driver == GpuDriver.OWN) { none(RunStatus.SKIPPED, "the handheld's own driver was chosen"); addLog("Turnip: the handheld's own driver is kept"); return }
@@ -5276,6 +5398,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * says true so the caller carries on where it was. False: it didn't come back.
      */
     private fun waitForConnection(what: String): Boolean {
+        // GammaOS fork: GammaOS's root adb (5555) has nothing to switch back on, so no Wireless debugging question
+        // (Duo Lite, 30 Nov: the helper failing made a run ask for Wireless debugging and wait 10 minutes). Reconnect, restart
+        // the helper, 2 minutes at most.
+        if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.openAdb || com.example.sdcardautoloadforandroidsetup.data.AdbWireless.viaGammaOs) {
+            addLog("The GammaOS connection or the tap helper stopped during $what: connecting again", true)
+            _uiState.update { it.copy(runningLabel = "Connecting to GammaOS again") }
+            try { com.example.sdcardautoloadforandroidsetup.data.ShellTap.stop() } catch (_: Exception) {}
+            val until = System.currentTimeMillis() + 2 * 60_000L
+            while (System.currentTimeMillis() < until) {
+                checkStop()
+                com.example.sdcardautoloadforandroidsetup.data.AdbWireless.reconnectAsync(force = true)
+                Thread.sleep(5_000)
+                if (ShizukuShell.isReady && startHelper() == null) { addLog("Connected to GammaOS again: carrying on with $what"); return true }
+            }
+            addLog("Couldn't connect to GammaOS again within 2 minutes", true)
+            return false
+        }
         addLog("Wireless debugging dropped during $what: waiting up to 10 minutes for it to come back", true)
         _uiState.update { it.copy(runningLabel = "Wireless debugging turned off: switch it back on in Developer options, Set Up will carry on") }
         try { com.example.sdcardautoloadforandroidsetup.data.ShellTap.stop() } catch (_: Exception) {}
@@ -5662,6 +5801,259 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return ids.size >= 2 || twoScreenModels.containsMatchIn(android.os.Build.MODEL.orEmpty() + " " + _uiState.value.deviceName)
     }
 
+    /**
+     * GammaOS fork (owner OK, 30 Nov): on a two-screen GammaOS handheld, the dual-screen emulators this run may change get
+     * GammaOS's "Dual-Stack Display" (persist.gammaos.dualstack.pkgs), so the Control Center leaves them the bottom screen.
+     * Only adds; when the list is full, a by-hand line says where to switch it on.
+     */
+    private fun gammaDualStack(sdRoot: File) {
+        val g = com.example.sdcardautoloadforandroidsetup.data.GammaOs
+        if (!g.isGammaOs || !hasTwoScreens() || !ShizukuShell.isReady) return
+        for (pkg in g.DUAL_SCREEN_APPS) {
+            if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg)) continue
+            val r = g.enableDualStack(pkg)
+            if ((r == "on" || r == "already on") && pkg in AZAHAR_FAMILY) try { azaharDualStackLayout(sdRoot, pkg) } catch (e: Exception) {
+                addLog("${nameOf(pkg)}: two-screen layout not set (${e.message})", true) }
+            when (r) {
+                "on" -> { result(nameOf(pkg), pkg, "two screens", RunStatus.DONE, "Dual-Stack Display on"); addLog("${nameOf(pkg)}: GammaOS Dual-Stack Display switched on (its bottom screen shows the game)") }
+                "already on" -> addLog("${nameOf(pkg)}: GammaOS Dual-Stack Display already on")
+                "no room" -> { result(nameOf(pkg), pkg, "two screens", RunStatus.NOT_CHECKED, "by hand: GammaOS menu > ${nameOf(pkg)} > X Options > Dual-Stack Display > Enabled")
+                    addLog("${nameOf(pkg)}: GammaOS's Dual-Stack list is full; switch it on by hand: GammaOS menu > ${nameOf(pkg)} > X Options > Dual-Stack Display > Enabled") }
+                else -> { result(nameOf(pkg), pkg, "two screens", RunStatus.NOT_CHECKED, "Dual-Stack Display: $r"); addLog("${nameOf(pkg)}: Dual-Stack Display not set ($r)", true) }
+            }
+        }
+    }
+
+    private val AZAHAR_FAMILY = setOf("org.azahar_emu.azahar", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF)
+
+    /**
+     * GammaOS fork (owner, 30 Nov: "Yes it is now correct" on the RG DS): Azahar's custom portrait layout matching GammaOS's
+     * Dual-Stack split ([GammaOs.dualStackPortraitLayout]), so the 3DS bottom screen fills the bottom screen exactly. Only while
+     * Azahar's portrait layout is still its default (a user's own custom layout is kept); the file is backed up first.
+     */
+    private fun azaharDualStackLayout(sdRoot: File, pkg: String) {
+        val g = com.example.sdcardautoloadforandroidsetup.data.GammaOs
+        val look = com.example.sdcardautoloadforandroidsetup.data.StandaloneLook
+        val (top, bottom) = g.screenSizes(app) ?: return
+        // Only two same-size screens (RG DS: the case seen wrong and confirmed fixed). The Duo Lite (1920x1080 over 1280x960)
+        // already shows both 3DS screens right with Azahar's default layout (owner, 30 Nov), so it is left alone.
+        if (top != bottom) { addLog("${nameOf(pkg)}: its default two-screen layout already fits this handheld"); return }
+        val ini = look.azaharConfig(sdRoot, access) ?: return
+        val cur = look.getKey(String(access.readBytes(ini)), "Layout", "portrait_layout_option").orEmpty().trim()
+        if (cur.isNotEmpty() && cur != "0") { addLog("${nameOf(pkg)}: its portrait layout is already chosen, so it's left as it is"); return }
+        ShizukuShell.run("am force-stop $pkg")
+        val latest = backupOnce(ini)?.let { String(it) } ?: return
+        var out = latest
+        for ((k, v) in g.dualStackPortraitLayout(top.x, top.y, bottom.x, bottom.y)) out = look.setKey(out, "Layout", k, v.toString())
+        access.writeBytes(ini, out.toByteArray())
+        result(nameOf(pkg), pkg, "two screens", RunStatus.DONE, "3DS screens fitted to GammaOS's two screens")
+        addLog("${nameOf(pkg)}: 3DS top and bottom screens fitted to the ${top.x}x${top.y} and ${bottom.x}x${bottom.y} screens (custom portrait layout)")
+    }
+
+    /** Set at the start of a run: GammaOS without an accessibility service (its nano mode), so screen scripts can't run. */
+    @Volatile private var gammaNoScreens = false
+
+    /** GammaOS fork (owner, 30 Nov: "set up by files only"): each app with a files recipe ([com.example.sdcardautoloadforandroidsetup.data.GammaFiles]). */
+    private fun gammaFileSetups(sdRoot: File) {
+        val files = com.example.sdcardautoloadforandroidsetup.data.GammaFiles
+        val apk = app.applicationInfo.sourceDir
+        val turnip = if (com.example.sdcardautoloadforandroidsetup.data.TapScripts.adreno && com.example.sdcardautoloadforandroidsetup.data.GammaOs.turnipZip.isNotBlank())
+            File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), com.example.sdcardautoloadforandroidsetup.data.GammaOs.turnipZip) else null
+        for (pkg in listOf("org.azahar_emu.azahar", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF)) {
+            if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg)) continue
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(pkg)} (files)") }
+            val r = files.azahar(pkg, apk, sdRoot, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "n3ds"), turnip)
+            result(nameOf(pkg), pkg, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done && r.note.contains("touch buttons off")) result(nameOf(pkg), pkg, "touch buttons", RunStatus.DONE, "off")
+            else if (r.done && r.note.contains("touch buttons already off")) result(nameOf(pkg), pkg, "touch buttons", RunStatus.DONE, "already off") // Duo Lite, 2 Dec
+            if (r.done) prefs.edit().putLong("tapdone_$pkg", installTime(pkg)).apply() // its "by hand" picker lines are done too
+            addLog("${nameOf(pkg)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // ARMSX1 and ARMSX2 (1 Dec): their wizard's settings (games folder, BIOS, on-screen controls off), through their files.
+        for ((ps1, sys) in listOf(files.ARMSX1 to "psx", files.ARMSX2 to "ps2")) if (apkManager.isPackageInstalled(ps1) && mayChange(ps1)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(ps1)} (files)") }
+            val games = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, sys)
+            val r = if (ps1 == files.ARMSX2) files.armsx2(apk, games) else files.armsx1(apk, games)
+            result(nameOf(ps1), ps1, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done && r.note.contains("on-screen controls off")) result(nameOf(ps1), ps1, "touch buttons", RunStatus.DONE, "off (Never)")
+            if (r.done) prefs.edit().putLong("tapdone_$ps1", installTime(ps1)).apply()
+            addLog("${nameOf(ps1)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // Cemu (1 Dec): games folder and GammaOS's Turnip (chosen when RGF's GPU driver choice is Turnip), through settings.xml.
+        val wiiu = files.CEMU
+        if (apkManager.isPackageInstalled(wiiu) && mayChange(wiiu)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(wiiu)} (files)") }
+            val useTurnip = com.example.sdcardautoloadforandroidsetup.data.TapScripts.adreno && _uiState.value.gpuDriver != GpuDriver.OWN
+            val r = files.cemu(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "wiiu"), useTurnip)
+            result(nameOf(wiiu), wiiu, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done && r.note.contains("GammaOS Turnip chosen")) result(nameOf(wiiu), wiiu, "Turnip", RunStatus.DONE, "GammaOS Turnip")
+            if (r.done) prefs.edit().putLong("tapdone_$wiiu", installTime(wiiu)).apply()
+            addLog("${nameOf(wiiu)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // hakuX (1 Dec): games folder and GammaOS's Turnip (chosen when RGF's GPU driver choice is Turnip), through its files.
+        val xb = files.HAKUX
+        if (apkManager.isPackageInstalled(xb) && mayChange(xb)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(xb)} (files)") }
+            val useTurnip = com.example.sdcardautoloadforandroidsetup.data.TapScripts.adreno && _uiState.value.gpuDriver != GpuDriver.OWN
+            val r = files.hakux(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "xbox"), turnip, useTurnip)
+            result(nameOf(xb), xb, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done && r.note.contains("GammaOS Turnip chosen")) result(nameOf(xb), xb, "Turnip", RunStatus.DONE, "GammaOS Turnip")
+            if (r.done) prefs.edit().putLong("tapdone_$xb", installTime(xb)).apply()
+            addLog("${nameOf(xb)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // melonDS and WatermelonDS (1 Dec): games folder and DS BIOS folder, through their prefs.
+        for (ds in listOf(files.MELONDS, files.WATERMELONDS)) if (apkManager.isPackageInstalled(ds) && mayChange(ds)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(ds)} (files)") }
+            val r = files.melonds(ds, apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "nds"),
+                com.example.sdcardautoloadforandroidsetup.data.BiosFolders.dir(sdRoot), ra.login, ra.hardcore)
+            if ((r.done || r.waiting) && r.note.contains("RetroAchievements signed in")) {
+                result(nameOf(ds), ds, "sign-in", RunStatus.DONE, "")
+                ra.login?.let { l -> prefs.edit().putLong("ralogin_${l.user}_${if (ra.hardcore) "hard" else "soft"}_$ds", installTime(ds)).apply() }
+            }
+            result(nameOf(ds), ds, "setup", if (r.done) RunStatus.DONE else if (r.waiting) RunStatus.NOT_CHECKED else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$ds", installTime(ds)).apply()
+            addLog("${nameOf(ds)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done && !r.waiting)
+        }
+        // X1 Box (1 Dec): its wizard's games folder (default hakuX core), through its prefs.
+        val x1 = files.X1BOX
+        if (apkManager.isPackageInstalled(x1) && mayChange(x1)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(x1)} (files)") }
+            val r = files.x1box(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "xbox"))
+            result(nameOf(x1), x1, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$x1", installTime(x1)).apply()
+            addLog("${nameOf(x1)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // Xendroid (1 Dec): its games folder, a plain path in its DataStore.
+        val x360 = files.XENDROID
+        if (apkManager.isPackageInstalled(x360) && mayChange(x360)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(x360)} (files)") }
+            val r = files.xendroid(com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "xbox360"))
+            result(nameOf(x360), x360, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$x360", installTime(x360)).apply()
+            addLog("${nameOf(x360)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // ES-DE (1 Dec): its data folder (the card's existing ES-DE folder, else a new one) and the games folder, in its DataStore.
+        val esde = files.ESDE
+        if (apkManager.isPackageInstalled(esde) && mayChange(esde)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(esde)} (files)") }
+            val card = sdRoot.absolutePath
+            val data = com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(card) ?: File(card, "ES-DE")
+            val r = files.esde(data, com.example.sdcardautoloadforandroidsetup.data.RomFolders.frontEndRoot(card))
+            result(nameOf(esde), esde, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$esde", installTime(esde)).apply()
+            addLog("${nameOf(esde)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // Cannoli (1 Dec): its storage choice in its prefs, then (only with the user's yes) the shared games folder.
+        val can = files.CANNOLI
+        if (apkManager.isPackageInstalled(can) && mayChange(can)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(can)} (files)") }
+            val r = files.cannoli(sdRoot.absolutePath, com.example.sdcardautoloadforandroidsetup.data.TapScripts.cannoliRoms)
+            result(nameOf(can), can, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$can", installTime(can)).apply()
+            addLog("${nameOf(can)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // RetroHrai (1 Dec): by hand on GammaOS (BY_HAND_STEPS); its artwork folder on the card is made for it (a folder is only added).
+        val rh = "com.retrohrai.launcher"
+        if (apkManager.isPackageInstalled(rh) && mayChange(rh) && !File(sdRoot, "RetroHrai").isDirectory)
+            ShizukuShell.run("mkdir -p ${ShizukuShell.q(File(sdRoot, "RetroHrai").absolutePath)}")
+        // NeoStation (1 Dec): games folder, "setup completed" and the System Art Pack in its own SQLite settings file.
+        val neo = files.NEOSTATION
+        if (apkManager.isPackageInstalled(neo) && mayChange(neo)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(neo)} (files)") }
+            val r = files.neostation(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.frontEndRoot(sdRoot.absolutePath), app.cacheDir)
+            result(nameOf(neo), neo, "setup", if (r.done) RunStatus.DONE else if (r.waiting) RunStatus.NOT_CHECKED else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$neo", installTime(neo)).apply()
+            addLog("${nameOf(neo)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done && !r.waiting)
+        }
+        // Cocoon FE (2 Dec): its own first-run pages, driven by keys and checked against the page it saves (GammaFiles.cocoon).
+        val coc = files.COCOON
+        if (apkManager.isPackageInstalled(coc) && mayChange(coc)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(coc)} (its first-run pages and games import)") }
+            val title = try { app.getSystemService(android.os.storage.StorageManager::class.java)?.getStorageVolume(sdRoot)?.getDescription(app) } catch (_: Exception) { null } ?: "SD card"
+            val r = files.cocoon(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.frontEndRoot(sdRoot.absolutePath), sdRoot, title)
+            result(nameOf(coc), coc, "setup", if (r.done) RunStatus.DONE else if (r.waiting) RunStatus.NOT_CHECKED else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$coc", installTime(coc)).apply()
+            addLog("${nameOf(coc)}: " + (if (r.done) "set up: " else "setup didn't finish: ") + r.note, !r.done && !r.waiting)
+        }
+        // Dolphin (1 Dec): the card's GameCube and Wii folders in Dolphin.ini (its other settings are written by RGF's Dolphin steps).
+        val dol = files.DOLPHIN
+        if (apkManager.isPackageInstalled(dol) && mayChange(dol)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(dol)} (files)") }
+            val dirs = listOf("gc", "wii").mapNotNull { com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, it) }
+            val r = files.dolphin(apk, dirs)
+            result(nameOf(dol), dol, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$dol", installTime(dol)).apply()
+            addLog("${nameOf(dol)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done)
+        }
+        // DuckStation (1 Dec): games folder, controls, touch buttons off and RetroAchievements, all through its prefs.
+        val ds = files.DUCKSTATION
+        if (apkManager.isPackageInstalled(ds) && mayChange(ds)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(ds)} (files)") }
+            val r = files.duckstation(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "psx"), builtInPad(), ra.login, ra.hardcore)
+            result(nameOf(ds), ds, "setup", if (r.done) RunStatus.DONE else if (r.waiting) RunStatus.NOT_CHECKED else RunStatus.FAILED, r.note)
+            if ((r.done || r.waiting) && r.note.contains("controls mapped")) result(nameOf(ds), ds, "controls", RunStatus.DONE, r.note.substringAfter("controls mapped to ").substringBefore(";"))
+            if ((r.done || r.waiting) && r.note.contains("RetroAchievements signed in")) {
+                result(nameOf(ds), ds, "sign-in", RunStatus.DONE, "")
+                ra.login?.let { l -> prefs.edit().putLong("ralogin_${l.user}_${if (ra.hardcore) "hard" else "soft"}_$ds", installTime(ds)).apply() }
+            }
+            if ((r.done || r.waiting) && r.note.contains("touch buttons off")) result(nameOf(ds), ds, "touch buttons", RunStatus.DONE, "off")
+            if (r.done) prefs.edit().putLong("tapdone_$ds", installTime(ds)).apply()
+            addLog("${nameOf(ds)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done && !r.waiting)
+        }
+        // NetherSX2 builds (1 Dec): games folder, controls, touch buttons off, Vulkan and RetroAchievements, through their prefs.
+        for (nx in files.NETHERSX2) if (apkManager.isPackageInstalled(nx) && mayChange(nx)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(nx)} (files)") }
+            val r = files.nethersx2(nx, apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "ps2"), builtInPad(), ra.login, ra.hardcore)
+            result(nameOf(nx), nx, "setup", if (r.done) RunStatus.DONE else if (r.waiting) RunStatus.NOT_CHECKED else RunStatus.FAILED, r.note)
+            if ((r.done || r.waiting) && r.note.contains("controls mapped")) result(nameOf(nx), nx, "controls", RunStatus.DONE, r.note.substringAfter("controls mapped to ").substringBefore(";"))
+            if ((r.done || r.waiting) && r.note.contains("RetroAchievements signed in")) {
+                result(nameOf(nx), nx, "sign-in", RunStatus.DONE, "")
+                ra.login?.let { l -> prefs.edit().putLong("ralogin_${l.user}_${if (ra.hardcore) "hard" else "soft"}_$nx", installTime(nx)).apply() }
+            }
+            if ((r.done || r.waiting) && r.note.contains("touch buttons off")) result(nameOf(nx), nx, "touch buttons", RunStatus.DONE, "off")
+            if (r.done) prefs.edit().putLong("tapdone_$nx", installTime(nx)).apply()
+            addLog("${nameOf(nx)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done && !r.waiting)
+        }
+        // Eden (1 Dec): games folder (deep scan), controls for players 1 and handheld, its wizard marked done.
+        val eden = files.EDEN
+        if (apkManager.isPackageInstalled(eden) && mayChange(eden)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(eden)} (files)") }
+            val r = files.eden(apk, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "switch"), builtInPad())
+            result(nameOf(eden), eden, "setup", if (r.done) RunStatus.DONE else if (r.waiting) RunStatus.NOT_CHECKED else RunStatus.FAILED, r.note)
+            if ((r.done || r.waiting) && r.note.contains("controls mapped")) result(nameOf(eden), eden, "controls", RunStatus.DONE, r.note.substringAfter("controls mapped to ").substringBefore(";"))
+            if (r.done) prefs.edit().putLong("tapdone_$eden", installTime(eden)).apply()
+            addLog("${nameOf(eden)}: " + (if (r.done) "set up through its files: " else "files setup didn't finish: ") + r.note, !r.done && !r.waiting)
+        }
+        // aPS3e (1 Dec): games folder, firmware (a copy kept on the card) and its welcome pages, through its files.
+        val ps3 = files.APS3E
+        if (apkManager.isPackageInstalled(ps3) && mayChange(ps3)) {
+            checkStop()
+            _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(ps3)} (files)") }
+            val r = files.aps3e(apk, sdRoot, com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "ps3"))
+            // Three outcomes (Fable review 1): done; waiting (no unpacked firmware yet: aPS3e asks for PS3UPDAT.PUP itself, not a
+            // failure); failed (its folder, settings or firmware copy didn't work: red, with the reason).
+            result(nameOf(ps3), ps3, "setup", when { r.done -> RunStatus.DONE; r.waiting -> RunStatus.NOT_CHECKED; else -> RunStatus.FAILED }, r.note)
+            if (r.done) prefs.edit().putLong("tapdone_$ps3", installTime(ps3)).apply()
+            addLog("${nameOf(ps3)}: " + when { r.done -> "set up through its files: "; r.waiting -> "partly set up through its files: "; else -> "files setup didn't finish: " } + r.note,
+                !r.done && !r.waiting)
+        }
+    }
+
     /** 76y: how many screens Android shows (DisplayManager: no shell needed, so the app list can ask it too). */
     private fun builtInScreens(): Int = try {
         (app.getSystemService(android.content.Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).displays.size
@@ -5999,6 +6391,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg)) return
         try {
             val ini = access.resolve("citra-emu/config/config-mmj.ini")
+            // GammaOS fork (1 Dec): a fresh Citra makes config-mmj.ini only when a folder is added in its own browser (which can't
+            // be pressed on GammaOS), so once it has opened (its config folder exists) an empty one is made for the keys below.
+            // Only on GammaOS (elsewhere its own browser makes the file), and with Citra closed (Fable review 2 L11).
+            if (gammaNoScreens && !isThere(ini) && isThere(access.resolve("citra-emu/config"))) {
+                ShizukuShell.run("am force-stop $pkg")
+                access.writeBytes(ini, "[Core]\n".toByteArray())
+            }
             if (!isThere(ini)) return
             val look = com.example.sdcardautoloadforandroidsetup.data.StandaloneLook
             val games = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(sdRoot.absolutePath, "n3ds")
@@ -6010,8 +6409,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (games != null && now in setOf("", "/storage", "/")) { out = look.setKey(out, "Core", "game_storage_path", games.absolutePath + ";"); did += "games folder" }
             if (builtInPad() != null && look.getKey(out, "Controls", "input_overlay_hide") == null) { out = look.setKey(out, "Controls", "input_overlay_hide", "True"); did += "touch buttons off" }
             if (hasTwoScreens() && look.getKey(out, "Layout", "landscape_swap_screen") == null) { out = look.setKey(out, "Layout", "landscape_swap_screen", "True"); did += "top screen on the top display" }
+            if (did.isNotEmpty()) access.writeBytes(ini, out.toByteArray())
+            // GammaOS fork (RG DS check, 1 Dec): MMJ's library scans only folders it holds a persisted Android folder grant
+            // for (game_storage_path alone gave an empty list), so the folder in its settings is handed over too (root).
+            val dir = look.getKey(out, "Core", "game_storage_path").orEmpty().split(';').map { it.trim().trimEnd('/') }.firstOrNull { it.startsWith("/storage/") }
+            // Fable review (10 Dec): asked only on GammaOS, so other handhelds run no extra command here.
+            val launcher = if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs) com.example.sdcardautoloadforandroidsetup.data.GammaFiles.launcher(pkg) else null
+            if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs && dir != null && File(dir).isDirectory && launcher != null) {
+                val f = File(dir)
+                val root = com.example.sdcardautoloadforandroidsetup.data.GammaFiles.storageRoot(f)
+                val uri = com.example.sdcardautoloadforandroidsetup.data.RootGrant.treeUri(
+                    com.example.sdcardautoloadforandroidsetup.data.RootGrant.volumeId(root), f.absolutePath.removePrefix(root.absolutePath))
+                if (!com.example.sdcardautoloadforandroidsetup.data.GammaFiles.grantedTo(pkg, uri)) {
+                    val err = com.example.sdcardautoloadforandroidsetup.data.RootGrant.grant(app.applicationInfo.sourceDir, pkg, launcher, uri)
+                    ShizukuShell.run("am force-stop $pkg")
+                    if (err == null) did += "games folder access" else addLog("Citra (MMJ): couldn't hand it its games folder ($err)", true)
+                }
+            }
+            // RG DS check (1 Dec): in its legacy-storage mode MMJ's refresh rescans only its own folders and the folders of games
+            // already in citra-emu/gamelist.bin (a gzip of three lines; line 1 = game paths, each ending in ";"). With an empty
+            // list it never finds the card's games, so the folder's games go in line 1; its other two lines are kept.
+            if (com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs && dir != null && File(dir).isDirectory) {
+                val listFile = access.resolve("citra-emu/gamelist.bin")
+                val lines = (if (isThere(listFile)) try {
+                    java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(access.readBytes(listFile))).readBytes().toString(Charsets.UTF_8)
+                } catch (_: Exception) { null } else "")?.split("\n")
+                val games = File(dir).listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in setOf("3ds", "cci", "cxi", "3dsx") }
+                    .sortedBy { it.name.lowercase() }
+                if (lines != null && lines.first().isBlank() && games.isNotEmpty()) {
+                    val text = games.joinToString("") { it.absolutePath + ";" } + "\n" + lines.getOrElse(1) { "" } + "\n" + lines.getOrElse(2) { "" }
+                    val gz = java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(text.toByteArray()) } }.toByteArray()
+                    ShizukuShell.run("am force-stop $pkg")
+                    access.writeBytes(listFile, gz)
+                    did += "game list (${games.size})"
+                }
+            }
             if (did.isEmpty()) return
-            access.writeBytes(ini, out.toByteArray())
             result("Citra (MMJ)", pkg, "settings", RunStatus.DONE, did.joinToString())
             addLog("Citra (MMJ): ${did.joinToString()}")
         } catch (e: Exception) {
@@ -6406,6 +6839,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (runTodoExtra.none { it.pkg == rules75l.IISU_PKG && it.text == rules75l.IISU_SKIP_TODO }) runTodoExtra += TodoItem(nameOf(rules75l.IISU_PKG), rules75l.IISU_PKG, rules75l.IISU_SKIP_TODO)
         }
         val scripts = all.filter { apkManager.isPackageInstalled(it.packageName) && mayChange(it.packageName) && (force || it.packageName !in demoted) && (force || controls || marker != null || !rules75l.skipIisuHere(it.packageName, onlyPackages)) }
+        if (gammaNoScreens) {
+            scripts.map { it.packageName }.distinct().filter { it !in com.example.sdcardautoloadforandroidsetup.data.GammaFiles.HANDLED || part == "covers" ||
+                (part == "Turnip" && it !in com.example.sdcardautoloadforandroidsetup.data.GammaFiles.TURNIP_BY_FILES) }.forEach { pkg ->
+                val steps = if (part == "setup") com.example.sdcardautoloadforandroidsetup.data.GammaFiles.BY_HAND_STEPS[pkg] else null
+                result(nameOf(pkg), pkg, part, RunStatus.NOT_CHECKED, if (steps != null) "by hand on GammaOS: $steps" else "by hand on GammaOS: RGF Setup can't press its screens here yet")
+                addLog("${nameOf(pkg)}: its $part steps need its screens, which GammaOS's mode can't read: do them by hand for now")
+            }
+            return
+        }
         // "Set up only the ticked apps" ([redoScripts]) repeats their steps, except blind key presses on an app that is
         // already set up. A run that only covers some apps (the wizard's) doesn't repeat anything.
         val redo = force || redoScripts
@@ -6505,7 +6947,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     prefs.edit().remove("blindtried_$pkg").remove("tapdone_$pkg").apply()
                     addLog("${nameOf(pkg)}'s settings were reset, so it is set up again")
                 }
-                if (prefs.getLong("blindtried_$pkg", -1L) == inst) {
+                // X55, 3 Dec: a script with nothing to do (its skip, e.g. PPSSPP with its PSP folder already there) says so instead.
+                val nothingToDo = com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs && try { s.skip(pad) != null } catch (_: Exception) { false }
+                if (!nothingToDo && prefs.getLong("blindtried_$pkg", -1L) == inst) {
                     addLog("${s.name}: RGF Setup already tried this once on this install and doesn't repeat its key presses; set it up in the app, or press Try again on the Results page", true)
                     result(name, pkg, part, RunStatus.FAILED, "tried once already; set it up in the app, or press Try again"); continue
                 }
@@ -7020,7 +7464,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // 1.0.1 language support (plan F1): a proven app on Android 13+ is switched to English for the run, read back.
         fun langProven(p: String) = p in r.LANGUAGE_PROVEN || (com.example.sdcardautoloadforandroidsetup.BuildConfig.TEST_HOOKS && prefs.getBoolean("lang_test_all", false))
         val passes = !r.englishSystem(lang) && r.screensInThisLanguage(false, al.perAppSupported, langProven(pkg),
-            langProven(pkg) && al.perAppSupported && al.english(pkg).let { it != com.example.sdcardautoloadforandroidsetup.data.AppLocale.Switch.FAILED })
+            // GammaOS fork: GammaOS's own apps are never changed, their language included.
+            langProven(pkg) && al.perAppSupported && !com.example.sdcardautoloadforandroidsetup.data.GammaOs.isProtected(app, pkg) && al.english(pkg).let { it != com.example.sdcardautoloadforandroidsetup.data.AppLocale.Switch.FAILED })
         if (passes && languageLogged.add(pkg)) addLog("$name: shown in English for this run (this handheld is in $lang; put back after the run)")
         if (!r.englishSystem(lang) && !passes) {
             if (runTodoExtra.none { it.pkg == "" && it.text.startsWith(r.NOT_ENGLISH_TODO.take(30)) }) runTodoExtra += TodoItem("Language", "", r.NOT_ENGLISH_TODO)
@@ -7159,15 +7604,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val p = ShizukuShell.q(a.packageName)
         com.example.sdcardautoloadforandroidsetup.data.TapScripts.clearPermissionReview(a.packageName) // 74v (RP4 Pro)
         val launcher = com.example.sdcardautoloadforandroidsetup.data.TapScripts.launcherOf(a.packageName)
-        val r = if (launcher != null) com.example.sdcardautoloadforandroidsetup.data.MainScreen.start("-n ${ShizukuShell.q(launcher)}")
-            else ShizukuShell.run("monkey -p $p -c android.intent.category.LAUNCHER 1")
-        if (!r.ok) {
-            noteDropped()
-            result(a.name, a.packageName, "first run", RunStatus.FAILED, "couldn't open it")
-            addLog("${a.name}: couldn't open it (${r.err})", true); return
+        // Off GammaOS's Dual-Stack list while it's open (else GammaOS closes RGF Setup; RG DS check, 1 Dec).
+        val ok = com.example.sdcardautoloadforandroidsetup.data.GammaOs.offDualStack(a.packageName) {
+            val r = if (launcher != null) com.example.sdcardautoloadforandroidsetup.data.MainScreen.start("-n ${ShizukuShell.q(launcher)}")
+                else ShizukuShell.run("monkey -p $p -c android.intent.category.LAUNCHER 1")
+            if (r.ok) { delay(6000); ShizukuShell.run("am force-stop $p") }
+            else { noteDropped(); result(a.name, a.packageName, "first run", RunStatus.FAILED, "couldn't open it"); addLog("${a.name}: couldn't open it (${r.err})", true) }
+            r.ok
         }
-        delay(6000)
-        ShizukuShell.run("am force-stop $p")
+        if (!ok) return
         prefs.edit().putLong("launched_${a.packageName}", installTime(a.packageName)).apply()
         result(a.name, a.packageName, "first run", RunStatus.DONE)
         addLog("Opened ${a.name} once")
@@ -7211,13 +7656,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val why = said.lineSequence().firstOrNull { it.contains("rror") || it.contains("exist") }?.trim()?.take(160) ?: "am start refused"
             addLog("RGF Setup couldn't bring itself to the front ($why)", true)
         }
+        com.example.sdcardautoloadforandroidsetup.data.GammaOs.moveSelfToMainScreen(app) // RG DS: onto GammaOS's main (top) screen
     }
 
     /** Waits up to [ms] until RGF Setup's own window has the input focus (not a picker, not another app). */
     private suspend fun waitSelfInFront(ms: Long = 5_000): Boolean {
         val end = System.currentTimeMillis() + ms
         while (true) {
-            val yes = try { com.example.sdcardautoloadforandroidsetup.data.TapScripts.inFront(app.packageName, orPicker = false) } catch (_: Exception) { false }
+            val yes = try { com.example.sdcardautoloadforandroidsetup.data.TapScripts.inFront(app.packageName, orPicker = false,
+                mainDisplay = com.example.sdcardautoloadforandroidsetup.data.GammaOs.mainDisplay(app)) } catch (_: Exception) { false }
             if (yes) return true
             if (System.currentTimeMillis() >= end) return false
             kotlinx.coroutines.delay(400)

@@ -73,8 +73,14 @@ object AdbWireless {
     val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
     /** Kept by connect() and run(); libadb's own isConnected waits on its connect lock, so it is never asked. */
     @Volatile private var connected = false
-    /** Test 75i: live, not just the remembered flag: Wireless debugging switched off (reboot, Wi-Fi change) ends it at once. */
-    val isConnected: Boolean get() = connected && wifiDebuggingOn()
+    /** GammaOS fork: connected to GammaOS's own root adbd on 127.0.0.1:5555 (no pairing), not to Wireless debugging. */
+    @Volatile var viaGammaOs = false
+        private set
+    /**
+     * Test 75i: live, not just the remembered flag: Wireless debugging switched off (reboot, Wi-Fi change) ends it at once.
+     * GammaOS's own 5555 adbd doesn't use that switch, so it stays connected with it off.
+     */
+    val isConnected: Boolean get() = connected && (viaGammaOs || wifiDebuggingOn())
     private fun wifiDebuggingOn(): Boolean = try { appContext?.let { Settings.Global.getInt(it.contentResolver, "adb_wifi_enabled", 1) == 1 } ?: true } catch (_: Exception) { true }
 
     /**
@@ -86,8 +92,10 @@ object AdbWireless {
         if (!connected) return false
         val c = appContext
         val m = manager
-        val off = !wifiDebuggingOn()
-        val portDead = !off && c != null && try { !open(portFile(c).readText().trim().toInt()) } catch (_: Exception) { false }
+        // GammaOS's 5555 connection: only its own port counts (no Wireless debugging switch, no saved port file).
+        val off = !viaGammaOs && !wifiDebuggingOn()
+        val portDead = !off && (if (viaGammaOs) !open(GammaOs.ADB_PORT)
+            else c != null && try { !open(portFile(c).readText().trim().toInt()) } catch (_: Exception) { false })
         if ((off || portDead) && m != null) lost(m)
         return connected && !off && !portDead
     }
@@ -106,6 +114,7 @@ object AdbWireless {
         if (appContext != null) return
         appContext = c
         if (!supported) { _state.value = State(Status.UNSUPPORTED, "Needs Android 11 or newer"); return }
+        if (GammaOs.openAdb) { _state.value = State(Status.CONNECTING, "Connecting to GammaOS…"); reconnectAsync(force = true); return }
         if (isPaired(c)) { _state.value = State(Status.NOT_CONNECTED, "Paired. Turn on Wireless debugging to connect"); reconnectAsync() }
     }
 
@@ -125,6 +134,14 @@ object AdbWireless {
             lastAttempt = System.currentTimeMillis()
             _state.value = State(Status.CONNECTING, "Connecting to Wireless debugging…")
             return try {
+                // GammaOS fork (owner OK, 29 Nov): GammaOS's adbd is root, asks for no key and listens on 5555. Tried first.
+                if (GammaOs.openAdb && open(GammaOs.ADB_PORT) && tryPort(m, GammaOs.ADB_PORT)) {
+                    connected = true; viaGammaOs = true
+                    _state.value = State(Status.CONNECTED, if (GammaOs.isCore) "Connected to GammaOS (no pairing needed)" else "Connected to GammaOS (root, no pairing needed)")
+                    Log.i(TAG, "connected to GammaOS adb on ${GammaOs.ADB_PORT}")
+                    return true
+                }
+                viaGammaOs = false
                 val ok = connectKnown(c, m) || connectFound(c, m, timeoutMs)
                 connected = ok
                 if (ok) {
@@ -200,6 +217,12 @@ object AdbWireless {
     /** The connection broke: forget it, so the next command or check reconnects. */
     private fun lost(m: Manager) {
         connected = false
+        if (viaGammaOs) {
+            viaGammaOs = false; lastAttempt = 0L
+            try { m.disconnect() } catch (_: Throwable) {}
+            _state.value = State(Status.NOT_CONNECTED, "GammaOS connection lost. Press Connect")
+            return
+        }
         lastAttempt = 0L
         try { m.disconnect() } catch (_: Throwable) {}
         _state.value = State(Status.NOT_CONNECTED, "Paired. Turn on Wireless debugging to connect")
@@ -570,7 +593,7 @@ class AdbPairingReceiver : BroadcastReceiver() {
 
 /** Starts [AdbWireless] with the app (before any screen), so a paired handheld reconnects by itself. */
 class AdbWirelessInit : ContentProvider() {
-    override fun onCreate(): Boolean { context?.let { AdbWireless.init(it) }; return true }
+    override fun onCreate(): Boolean { context?.let { GammaOs.appContext = it.applicationContext; AdbWireless.init(it) }; return true }
     override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null

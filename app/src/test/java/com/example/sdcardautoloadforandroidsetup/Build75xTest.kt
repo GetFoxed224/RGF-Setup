@@ -98,7 +98,10 @@ class Build75xTest {
 
     @Test fun azaharTurnipInstallIsOptionalAndTheOutcomeIsANoteNotAnError() {
         val t = src.resolve("data/TapScripts.kt").readText()
-        val fn = t.substring(t.indexOf("val AZAHAR_TURNIP = Script"), t.indexOf("val DOLPHIN_TURNIP = Script"))
+        // GammaOS fork: AZAHAR_RF_TURNIP (GammaOS only) sits between them; it is left out of the text checked here.
+        val all = t.substring(t.indexOf("val AZAHAR_TURNIP = Script"), t.indexOf("val DOLPHIN_TURNIP = Script"))
+        val rf = all.indexOf("val AZAHAR_RF_TURNIP")
+        val fn = if (rf < 0) all else all.substring(0, rf) + all.substring(all.indexOf("\n    }\n", rf) + 7)
         assertTrue(fn.contains("Step.Try(listOf(") && fn.indexOf("Step.Try(listOf(") < fn.indexOf("Step.IfNotShown"))
         assertTrue(fn.contains("Step.Do { azaharTurnipOutcome("))
         assertTrue(fn.contains("problem = false"))

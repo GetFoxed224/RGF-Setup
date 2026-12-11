@@ -23,6 +23,8 @@ object DualScreenApps {
     const val RETRO_DS = "io.github.iosue_iulianus.retrods"
     const val CEMU_PLUS = "info.cemu.cemuplus"
     val PACKAGES = listOf(GBA_DS, GBA_DUO, RETRO_DS, CEMU_PLUS)
+    /** 76y24 (owner, 11 Dec): the apps shown under "Dual-screen apps": these four plus PokeDaisy (it comes from the RJNY pack, so it is not in [PACKAGES], which RGF adds to the list itself). */
+    val SECTION_PACKAGES = PACKAGES + "com.pokedaisy.app"
 
     /** GBA DS's and Retro DS's own folders on internal storage, and their settings files. */
     const val GBA_DS_DIR = "GBA DS"
@@ -34,7 +36,10 @@ object DualScreenApps {
     /** Handhelds with two built-in screens (the same names [com.example.sdcardautoloadforandroidsetup.ui.MainViewModel] uses). */
     private val TWO_SCREEN_MODELS = Regex("""(?i)\b(Thor|RG ?DS|Pocket DS|Pocket Duo)\b""")
 
-    /** Listed on a handheld with a second screen: a known model, or Android shows two screens or more. */
+    /** 76y17 (owner, 7 Dec 2026): listed on every handheld, with or without a second screen right now. Keep it true. */
+    const val ALWAYS_LISTED = true
+
+    /** A handheld with a second screen now: a known model, or Android shows two screens or more (no longer decides the listing). */
     fun offered(model: String?, screens: Int): Boolean = screens >= 2 || TWO_SCREEN_MODELS.containsMatchIn(model.orEmpty())
 
     /** Shown in the app list (what it plays). */

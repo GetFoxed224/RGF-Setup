@@ -1,5 +1,82 @@
 # Changelog
 
+## 1.0.3 (12 Dec 2026)
+
+File: `RGFSetup-1.0.3.apk` (versionName 1.0.3, signed RetroGodFox). Installs over 1.0.2; nothing to uninstall. Its checksums are on the release page.
+
+### TL;DR
+- **3 new apps** from RJNY's Obtainium Emulation Pack 8.2.0:
+  - **Joey64** (Nintendo 64)
+  - **PokeDaisy** (Game Boy Pokémon with a live companion on the second screen)
+  - **Peanuts Native** (your own Switch games built to run natively, made for dual-screen handhelds like the AYN Thor)
+- **PPSSPP 2.0 supported**, and older PPSSPP (1.20.4) still works.
+- **Update your Play Store apps first:** before Set Up, paid Play Store apps older than the version RGF Setup was tested with get a one-tap "Update now".
+- **Newest app versions supported** (list below). Older versions you already have keep working.
+- **Azahar drivers sorted per app:** Azahar picks the newest Turnip for your chip; Azahar RF keeps its own Turnip.
+- **Dual-screen apps always listed** (GBA DS, GBA Duo, Retro DS, Cemu Plus), on every handheld. PokeDaisy is shown with them.
+- **GammaOS support:** fixed a bug, and we now support the Retroid Pocket Duo Lite, RG DS and Powkiddy X55 on GammaOS.
+- **Fix:** the Apps tab no longer crashes when an app is listed twice.
+
+**Coming next**
+- More handhelds re-checked with the new apps
+
+Play on!
+
+### New apps
+
+- **Joey64 0.2.15 (Nintendo 64).** RGF Setup installs it, picks your n64 games folder and keeps its saves, states and box art
+  in a Joey64 folder on your SD card. Your existing saves are never touched. Joey64 maps your controller itself.
+  RetroAchievements: sign in once in Joey64 (Settings > RetroAchievements > Sign in); RGF Setup can't do this one for you yet.
+- **PokeDaisy 1.7.0 (Game Boy Pokémon).** RGF Setup installs it, adds your gb, gbc and gba folders, goes through its welcome
+  pages and signs you in to RetroAchievements (softcore) with the account you gave RGF Setup. PokeDaisy only lists Pokémon
+  games, so a folder without any shows an empty library. Cover art needs your own free RetroAchievements Web API key
+  (retroachievements.org > Settings > Keys), typed into PokeDaisy's Cover art setting.
+- **Peanuts Native 0.2.0 (Switch).** RGF Setup installs it, gives it the same keys and firmware you confirm for Eden (one
+  question for both) and adds your switch games folder. Building each game is yours: pick it and tap Build (5 to 40 minutes
+  per game). Needs Android 13 or newer to play.
+
+### New
+
+- **Update your Play Store apps first.** Before Set Up starts, RGF Setup checks the paid apps you bought on the Play Store
+  (PPSSPP Gold, Mupen64Plus FZ Pro, Redream, YabaSanshiro 2 Pro, DraStic, Beacon). If one is older than the version RGF Setup
+  was tested with, a pop-up lists it: **Update now** opens its Play Store page (tap Update there, come back, and tap it again
+  for the next one), **Start without updating**, or **Back**. Free apps such as PPSSPP keep updating from GitHub during Set Up.
+- **PPSSPP 2.0:** RGF Setup chooses the PSP folder on your SD card and sets Vulkan, the save/load/exit hotkeys and
+  RetroAchievements, in 2.0 and in 1.20.4.
+- **Azahar drivers:** Azahar picks the newest Turnip for your chip (T31 over T30 when both are installed). Azahar RF keeps the
+  Turnip it comes with ("Turnip for Azahar v51") on every handheld, not only on GammaOS.
+- **Dual-screen apps always listed** on the Apps page, on every handheld.
+
+### Version support added
+The versions RGF Setup already knew still work.
+
+| App | Newly supported | Still supported |
+|---|---|---|
+| PPSSPP | 2.0 | 1.20.4 |
+| Swiff | 1.5.0 | 1.4.1 |
+| CapyPS5 | 0.3.2 | 0.2.0 |
+| ARMSX1 | 0.7.0 | earlier |
+| ARMSX2 | 3.0.3 | earlier |
+| ARMSX3 | 1.8.1 | earlier |
+| aPS3e | 2.44 | earlier |
+| Azahar RF | 9399f2793 | earlier |
+| GBA DS | 1.9.1 | 1.8 |
+| Retro DS | 1.2.0 | earlier |
+| Hakux | 1.3.0 | 1.2.0 |
+
+### Fixed
+
+- **GammaOS:** fixed a bug; the Retroid Pocket Duo Lite, RG DS and Powkiddy X55 on GammaOS are now supported. GammaOS handling
+  only switches on when GammaOS is detected, so other handhelds work exactly as before.
+- **Apps tab:** no longer crashes when an app is listed twice.
+- **Peanuts Native set up a second time:** its "How should the in-game menus look?" question no longer stops Set Up; RGF Setup
+  answers Later, so the choice stays yours.
+
+### Known issues
+
+- Joey64: sign in to RetroAchievements by hand, once (see above).
+- PPSSPP Gold 2.0 was checked as an update over a 1.20.4 setup only; a fresh Gold 2.0 setup hasn't been tested.
+
 ## 1.0.2 (8 Dec 2026)
 
 File: `RGFSetup-1.0.2.apk` (versionName 1.0.2, signed RetroGodFox). Installs over 1.0.1; nothing to uninstall. Its checksums are on the release page.

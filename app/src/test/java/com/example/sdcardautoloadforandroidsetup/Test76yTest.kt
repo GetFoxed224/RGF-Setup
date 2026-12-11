@@ -125,7 +125,10 @@ class Test76yTest {
             assertTrue(w, taps.contains(w))
         val vm = src("ui/MainViewModel.kt")
         assertTrue(vm.contains("dualScreenFiles(sdRoot) //"))
-        assertTrue(vm.contains("dual.offered(Build.MODEL, builtInScreens())"))
+        // 76y17 (owner, 7 Dec): always listed, on every handheld.
+        assertTrue(DualScreenApps.ALWAYS_LISTED)
+        assertTrue(vm.contains("if (!dual.ALWAYS_LISTED) emptyList()"))
+        assertFalse(vm.contains("dual.offered(Build.MODEL, builtInScreens())"))
         // 76y run 1 (Thor): GBA Duo was "not checked"; each of the four now has a read-back after the run.
         val checks = src("data/PostChecks.kt")
         for (k in listOf("DualScreenApps.GBA_DUO ->", "DualScreenApps.CEMU_PLUS ->", "DualScreenApps.GBA_DS ->", "DualScreenApps.RETRO_DS ->"))

@@ -1,5 +1,5 @@
 {
-  "version": 43,
+  "version": 47,
   "notes": "Golden card instructions. Paths are relative to internal storage (/storage/emulated/0). Any path under Android/data needs Shizuku. Paths marked VERIFY are researched defaults: confirm them on your handheld. Missing paths are skipped safely during Capture.",
   "romFolders": [
     "psx",
@@ -275,7 +275,8 @@
       ],
       "grantAllFiles": true,
       "provenVersions": [
-        "v1.20.4"
+        "v1.20.4",
+        "v2.0"
       ]
     },
     {
@@ -352,7 +353,8 @@
         }
       ],
       "provenVersions": [
-        "249b6c58e-vanilla"
+        "249b6c58e-vanilla",
+        "9399f2793-vanilla"
       ],
       "notes": "1.0.1 (owner, 1 Dec): Azahar's own setup (card Azahar folder, Roms/n3ds, controls, two screens); its GPU driver is the Turnip it ships with (Turnip for Azahar v15), so RGF's Turnip step is left out. Ported from the GammaOS fork."
     },
@@ -453,7 +455,8 @@
       ],
       "provenVersions": [
         "0.3.6",
-        "release-20260925"
+        "release-20260925",
+        "0.7.0"
       ]
     },
     {
@@ -537,7 +540,8 @@
         "2.9.6",
         "2.9.7",
         "2.9.5",
-        "3.0"
+        "3.0",
+        "3.0.3"
       ]
     },
     {
@@ -639,7 +643,8 @@
         "Point aPS3e at the PS3 firmware: open aPS3e, choose Install firmware, and pick {{FOUND:PS3UPDAT.PUP}}."
       ],
       "provenVersions": [
-        "2.43"
+        "2.43",
+        "2.44"
       ]
     },
     {
@@ -666,7 +671,8 @@
       "provenVersions": [
         "1.7.2",
         "1.7.3",
-        "1.7.4"
+        "1.7.4",
+        "1.8.1"
       ]
     },
     {
@@ -894,7 +900,8 @@
         }
       ],
       "provenVersions": [
-        "1.8"
+        "1.8",
+        "1.9.1"
       ]
     },
     {
@@ -932,7 +939,8 @@
         }
       ],
       "provenVersions": [
-        "1.1.1"
+        "1.1.1",
+        "1.2.0"
       ]
     },
     {
@@ -1438,6 +1446,55 @@
       ],
       "provenVersions": [
         "alpha16-82-gc3462e68"
+      ]
+    },
+    {
+      "id": "joey64",
+      "name": "Joey64",
+      "package": "com.joeysretro.joey64",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Joey64. Press Choose ROMs folder and pick your n64 folder."
+        },
+        {
+          "when": "ra",
+          "text": "RetroAchievements: open Joey64 > Settings > RetroAchievements > Sign in, and type your username and password."
+        }
+      ],
+      "provenVersions": [
+        "0.2.15"
+      ]
+    },
+    {
+      "id": "pokedaisy",
+      "name": "PokeDaisy",
+      "package": "com.pokedaisy.app",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open PokeDaisy. On Your ROMs folders, Choose folder and pick your gb folder, then Add folder for gbc and gba, then Next through the pages."
+        }
+      ],
+      "provenVersions": [
+        "1.7.0"
+      ]
+    },
+    {
+      "id": "peanuts",
+      "name": "Peanuts Native",
+      "package": "dev.nxnative.android.peanuts",
+      "grantAllFiles": true,
+      "notes": "76y23: Set Up adds your own prod.keys, firmware and switch games folder; building each game (5-40 min) is done in the app.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Open Peanuts Native, pick a game and tap Build (5 to 40 minutes per game). Needs Android 13 or newer to play."
+        }
+      ],
+      "provenVersions": [
+        "0.2.0"
       ]
     }
   ]
