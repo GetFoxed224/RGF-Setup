@@ -150,8 +150,9 @@ class Test75lmTest {
 
     @Test fun experimentalListEntries() {
         val e = com.example.sdcardautoloadforandroidsetup.data.OwnApps.EXPERIMENTAL
-        assertEquals(listOf("com.bachatas4.android.github", "org.capyps5.emulator"), e.map { it.pkg })
-        assertEquals(listOf("JICA98/Bachata-S4", "Ghael-V/CapyPS5"), e.map { it.repo })
+        assertEquals(listOf("com.bachatas4.android.github", "org.capyps5.emulator", "dev.polar.android"), e.map { it.pkg })
+        assertEquals(listOf("JICA98/Bachata-S4", "Ghael-V/CapyPS5", "hidayat077/Polar"), e.map { it.repo })
+        assertEquals(listOf("dev.polar.android"), e.filter { it.adrenoOnly }.map { it.pkg }) // 76y70: never offered on Mali
         assertTrue(e.all { it.about.contains(" By ") }) // credit shown
         val golden = asset("golden-card-obtainium.json").readText()
         assertTrue("never ticked by default", e.none { golden.contains("\"${it.pkg}\"") })

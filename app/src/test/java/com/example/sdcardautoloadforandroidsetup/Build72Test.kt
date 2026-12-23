@@ -266,7 +266,7 @@ class Build72Test {
     @Test fun windowsGetTheirAnswer() {
         fun act(name: String, app: String?) = WindowRules.decide(seen(dir("windows").first { it.name.startsWith(name + "__") }), app)
         assertEquals("OK", act("xendroid", "xendroid.compose")?.button)
-        act("neostation", "com.neogamelab.neostation")!!.let { assertEquals("UPDATE NOW", it.button); assertEquals(45_000L, it.waitGoneMs) }
+        assertEquals("LATER", act("neostation", "com.neogamelab.neostation")?.button) // owner, 17 Dec: No to every update
         act("playwall", "org.devmiyax.yabasanshioro2.pro")!!.let { assertNull("the Play wall is never pressed", it.button); assertEquals(WindowRules.PLAY, it.inPkg) }
         assertEquals("Wait", act("notresponding", "com.armsx3")?.button)
         act("openwith", "info.cemu.cemu")!!.let { assertNull(it.button); assertEquals("Open with", it.window) }
@@ -281,7 +281,10 @@ class Build72Test {
         val src = source("data/TapScripts.kt")
         val eden = src.substringAfter("internal fun edenConfig(").substringBefore("private const val EDEN_PKG")
         assertFalse(eden.contains("dev.eden.nx2") || eden.contains("dev.eden.rgf"))
-        assertNotNull(Regex("am force-stop \\\$EDEN_PKG").find(eden))
+        assertNotNull(Regex("am force-stop \\\$pkg").find(eden))
+        // 76y56: the package is handed in; only Eden, Eden Duo and Lemon ever are.
+        val given = Regex("= eden(?:Family|Turnip)\\(([A-Za-z_.]+),").findAll(src).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("EDEN_PKG", "DualScreenApps.EDEN_DUO", "LEMON_PKG"), given)
     }
 
     // ---------------- Gate replays for the other apps changed in build 72 ----------------

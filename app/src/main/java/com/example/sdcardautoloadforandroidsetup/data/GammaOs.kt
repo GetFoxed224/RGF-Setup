@@ -271,7 +271,7 @@ object GammaOs {
 
     /** Emulators that draw a second (bottom) screen of their own. */
     val DUAL_SCREEN_APPS: List<String> = listOf(
-        "io.github.rfandango.azahar", "org.azahar_emu.azahar", "org.citra.emu", "me.magnum.melonds", "me.magnum.melondualds"
+        "io.github.rfandango.azahar", "org.azahar_emu.azahar", "io.github.azaharplus.android", "org.citra.emu", "me.magnum.melonds", "me.magnum.melondualds"
     )
 
     /**

@@ -1,5 +1,74 @@
 # Changelog
 
+## 1.0.4 (23 Dec 2026)
+
+File: `RGFSetup-1.0.4.apk` (versionName 1.0.4, signed RetroGodFox). Installs over 1.0.3; nothing to uninstall. Its checksums are on the release page.
+
+### TL;DR
+- **New handheld: Anbernic RG DDS** (two screens), tested on the real device.
+- **Dual screen set:** one button ticks the usual emulators plus the two-screen apps and front ends (two-screen handhelds only).
+- **RGF Setup in 9 more languages:** Spanish, Portuguese (Brazil), French, German, Italian, Chinese (Simplified), Japanese, Filipino and Indonesian. It follows your handheld's language; anything else shows English.
+- **New apps:** AzaharPlus, Eden Duo, Lemon, Polar, Jarngreipr, ZNeko Launcher and Wave Launcher.
+- **Newest app versions supported** (list below). Older versions you already have keep working.
+- **About 28% smaller download** (46 MB instead of 64 MB).
+
+**Coming next**
+- More handhelds re-checked with the new apps
+- Better translations with help from native speakers
+
+Play on!
+
+### New handheld
+- **Anbernic RG DDS:** full Set Up tested on the device, including the two-screen apps.
+
+### New
+- **Dual screen set** button on the Apps tab and in the setup list (two-screen handhelds only).
+- **Languages:** RGF Setup's own screens in 9 more languages. Emulators still set up the same way.
+- **Joey64:** RGF Setup now checks its RetroAchievements tab after signing in, so the sign-in shows as checked.
+- **Report a problem:** a new button on the results screen saves the diagnostics file, then opens a GitHub issue that is already filled in, or Discord.
+- **Support card:** Buy me a Ko-fi and Patreon are now clear buttons on the first page and the results screen. The Info page thanks our supporters.
+- **Clearer buttons:** Results, Advanced Setup, Setup Wizard and Log now look like buttons.
+
+### New apps
+- **AzaharPlus** (3DS): set up the same way as Azahar.
+- **Eden Duo 1.4.2** (Switch, two-screen) and **Lemon 2.1.0**.
+- **Polar** (experimental Switch / Switch 2 player) and **Jarngreipr 4.5.1**.
+- **ZNeko Launcher 0.7.4** and **Wave Launcher 1.1.0** (front ends, never set as your home screen).
+
+### Version support added
+The versions RGF Setup already knew still work.
+
+| App | Newly supported | Still supported |
+|---|---|---|
+| PPSSPP | 2.0.1, 2.0.2 | 2.0, 1.20.4 |
+| ARMSX1 | 0.7.1 | 0.7.0 and earlier |
+| ARMSX2 | 3.0.4, 3.0.5 | 3.0.3 and earlier |
+| ARMSX3 | 1.9.5, 1.9.6, 1.9.7, 1.9.8 | 1.8.1 and earlier |
+| Azahar | 2127.1.1 | 2127.1, 2126.2 |
+| Azahar RF | 333d9c782 | 9399f2793 and earlier |
+| X1 Box | 1.3.5, 1.3.6 | 1.3.4 and earlier |
+| Joey64 | 0.2.16, 0.2.18, 0.2.18.1 | 0.2.15 |
+| PokeDaisy | 1.7.1 | 1.7.0 |
+| Peanuts Native | 0.2.2.1 | 0.2.0 |
+| GBA DS | 1.9.5 | 1.9.1, 1.8 |
+| GBA Duo | 1.0.7 | 1.0.6 |
+| Retro DS | 2.0.1 | 1.2.0 and earlier |
+| WatermelonDS | 0.8.1 | 0.8.0 |
+| Cocoon FE | 3.13 | 3.12, 3.11 |
+| slot. | 3.4.0 | 3.3.1 |
+| Swiff | 1.5.0F | 1.4.1 |
+| Obtainium | 1.7.6 | 1.7.5 |
+
+### Bug Fixes
+- Fixed a bug where the Duo Lite 4GB was not recognised (GitHub issue #1).
+- Fixed a bug where aPS3e firmware may not have been found on the SD card.
+- Fixed bugs relating to Dolphin games folders, the ARMSX3 1.9.8 pop-up, and the Wireless debugging Back button not appearing when connecting to wireless debugging.
+
+### Known issues
+- **Vita3K:** turn off its on-screen controls by hand (Settings > Controls). RGF Setup lists it under "To do by hand".
+- **ARMSX3 1.9.8** may close itself once after its firmware compile. The firmware is installed; just open ARMSX3 again.
+- **Translations are new:** if a word looks wrong in your language, please tell us.
+
 ## 1.0.3 (12 Dec 2026)
 
 File: `RGFSetup-1.0.3.apk` (versionName 1.0.3, signed RetroGodFox). Installs over 1.0.2; nothing to uninstall. Its checksums are on the release page.

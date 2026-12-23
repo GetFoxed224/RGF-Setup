@@ -61,7 +61,9 @@ class Test74qTest {
         assertTrue(vm.contains("val speakerEq: Boolean = false,"))
         assertTrue(vm.contains("prefs.getBoolean(\"speaker_eq\", false)"))
         assertTrue(vm.contains("SpeakerEq.wanted(s.speakerEq, Build.MODEL)"))
-        assertTrue(src("ui/WizardScreen.kt").contains("if (state.speakerEqOffered && state.fromScratch) SwitchRow(\"Better speaker sound (JamesDSP)\""))
+        assertTrue(src("ui/WizardScreen.kt").contains("if (state.speakerEqOffered && state.fromScratch) SwitchRow(stringResource(R.string.ui_better_speaker_sound_jamesdsp)"))
+        // 22 Dec 2026 (translations): the words are in strings.xml.
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">Better speaker sound (JamesDSP)<"))
     }
 
     @Test fun warning_saysDelayQuieterSpeakersAndReboot() {

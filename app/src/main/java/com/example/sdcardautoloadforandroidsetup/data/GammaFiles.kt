@@ -10,7 +10,7 @@ import java.io.File
 object GammaFiles {
 
     /** Apps with a files-only recipe here: their screen scripts are skipped on GammaOS. */
-    val HANDLED = setOf("rip.moth.cocoonshell", "org.azahar_emu.azahar", TapScripts.AZAHAR_RF, "aenu.aps3e", "com.nanodata.armsx", "com.armsx2", "info.cemu.cemu",
+    val HANDLED = setOf("rip.moth.cocoonshell", "org.azahar_emu.azahar", TapScripts.AZAHAR_RF, TapScripts.AZAHAR_PLUS, "aenu.aps3e", "com.nanodata.armsx", "com.armsx2", "info.cemu.cemu",
         "org.dolphinemu.dolphinemu", "com.github.stenzek.duckstation", "dev.eden.eden_emulator",
         "org.citra.emu", "com.rfandango.haku_x", "me.magnum.melonds", "me.magnum.melondualds",
         "xyz.aethersx2.android", "xyz.aethersx2.tturnip", "xyz.aethersx2.cturnip", "com.izzy2lost.x1box", "xendroid.compose", "org.es_de.frontend", "dev.cannoli.scorza", "com.neogamelab.neostation") // hakuX: hakux(). Citra MMJ: all its settings are in the shared citra-emu/config/config-mmj.ini (citraSettings)

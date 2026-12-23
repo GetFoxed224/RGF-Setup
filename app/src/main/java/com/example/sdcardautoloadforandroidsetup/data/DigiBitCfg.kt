@@ -66,7 +66,7 @@ object DigiBitCfg {
         Sys("gbc", "gbc", listOf(ra("gambatte", "Gambatte"))),
         Sys("gba", "gba", listOf(ra("mgba", "mGBA"))),
         Sys("nds", "nds", listOf(DRASTIC, ra("melonds", "melonDS"))),
-        Sys("n3ds", "n3ds", listOf(viewOnly("org.azahar_emu.azahar", "Azahar"), viewOnly("io.github.rfandango.azahar", "Azahar"),
+        Sys("n3ds", "n3ds", listOf(viewOnly("org.azahar_emu.azahar", "Azahar"), viewOnly("io.github.rfandango.azahar", "Azahar"), viewOnly("io.github.azaharplus.android", "AzaharPlus"),
             viewOnly("io.github.lime3ds.android", "Lime3DS"), viewOnly("org.citra.emu", "Citra MMJ"))),
         Sys("gc", "gc", listOf(dolphin("org.dolphinemu.dolphinemu"))),
         Sys("wii", "wii", listOf(dolphin("org.dolphinemu.dolphinemu"))),

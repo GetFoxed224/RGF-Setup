@@ -12,7 +12,7 @@ import java.util.zip.ZipInputStream
 class SwitchInstaller(private val access: StorageAccess) {
 
     companion object {
-        val PACKAGES = listOf("dev.eden.eden_emulator", "org.citron.citron_emu")
+        val PACKAGES = listOf("dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator", "org.citron.citron_emu")
     }
 
     /** Returns how many files were written. Skips anything already in place. */

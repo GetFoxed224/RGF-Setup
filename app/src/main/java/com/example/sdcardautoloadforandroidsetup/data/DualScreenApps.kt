@@ -24,7 +24,9 @@ object DualScreenApps {
     const val CEMU_PLUS = "info.cemu.cemuplus"
     val PACKAGES = listOf(GBA_DS, GBA_DUO, RETRO_DS, CEMU_PLUS)
     /** 76y24 (owner, 11 Dec): the apps shown under "Dual-screen apps": these four plus PokeDaisy (it comes from the RJNY pack, so it is not in [PACKAGES], which RGF adds to the list itself). */
-    val SECTION_PACKAGES = PACKAGES + "com.pokedaisy.app"
+    /** 76y47 (owner, 17 Dec): Eden Duo (Switch on two screens, from the pack) is listed with them too. */
+    const val EDEN_DUO = "dev.igawa6.edenduo"
+    val SECTION_PACKAGES = PACKAGES + "com.pokedaisy.app" + EDEN_DUO
 
     /** GBA DS's and Retro DS's own folders on internal storage, and their settings files. */
     const val GBA_DS_DIR = "GBA DS"

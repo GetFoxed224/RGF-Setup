@@ -21,6 +21,7 @@ object AppSystems {
         "org.vita3k.emulator" to "PS Vita",
         "org.azahar_emu.azahar" to "3DS",
         "io.github.rfandango.azahar" to "3DS", // Azahar RF (1.0.1, owner)
+        "io.github.azaharplus.android" to "3DS", // AzaharPlus (coexist build, owner 22 Dec 2026)
         "io.github.lime3ds.android" to "3DS", // Azahar 2123.x under its old Lime3DS id (75p)
         "org.citra.emu" to "3DS",
         "me.magnum.melonds" to "DS",
@@ -28,6 +29,8 @@ object AppSystems {
         "info.cemu.cemu" to "Wii U",
         "org.dolphinemu.dolphinemu" to "GameCube & Wii",
         "dev.eden.eden_emulator" to "Switch",
+        "dev.igawa6.edenduo" to "Switch (two screens)",
+        "dev.lemon.lemon_emulator" to "Switch",
         "io.github.gopher64.gopher64" to "Nintendo 64",
         "org.mupen64plusae.v3.fzurita.pro" to "Nintendo 64",
         "com.flycast.emulator" to "Dreamcast & arcade",
@@ -54,6 +57,7 @@ object AppSystems {
         "com.joeysretro.joey64" to "Nintendo 64",
         "com.pokedaisy.app" to "Game Boy Pokémon (with a companion screen)",
         "dev.nxnative.android.peanuts" to "Switch (your own games, built to run natively)",
+        "dev.polar.android" to "Switch and Switch 2 (experimental)",
         "org.citron.citron_emu" to "Switch",
         "com.izzy2lost.x1box" to "Xbox",
         "org.scummvm.scummvm" to "Classic PC adventure games",

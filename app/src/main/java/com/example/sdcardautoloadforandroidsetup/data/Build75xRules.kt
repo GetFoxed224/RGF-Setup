@@ -65,6 +65,16 @@ object Build75xRules {
     fun citraFolderAlreadyAdded(tabTexts: List<String>, folderName: String, markerSet: Boolean): Boolean =
         markerSet || tabTexts.any { it.trim().equals(folderName, true) }
 
+    /** Citra MMJ's first page: its "no games" text ("File Support: .CCI, ...") = false; its top bar without that text = true; not its page = null. */
+    fun citraListHasGames(texts: List<String>): Boolean? = when {
+        texts.any { it.contains("File Support:", true) } -> false
+        texts.any { it.trim().equals("Add Folder to Library", true) } -> true
+        else -> null
+    }
+
+    /** Whether the 3DS folder's top level holds a game Citra reads (a folder of games counts too). */
+    fun has3dsGame(names: List<String>): Boolean = names.any { Regex("(?i)[.](3ds|3dsx|cci|cxi|app)$").containsMatchIn(it) }
+
     /** Smallest height (px) of a Dolphin mapping row name that counts as fully on screen: 22 px at 160 dpi, about 40 px at 380 dpi. */
     const val MIN_ROW_NAME_PX = 18
 

@@ -150,6 +150,35 @@ object TapHelper {
      * 76y38 (owner 12 Dec, Joey64 0.2.15: "if you push down on the dpad it moves to the next box"): fills the typeable box that has the
      * input focus now, unless it already holds [notText] (the box just filled). False if no other box has the focus.
      */
+    /**
+     * 76y51 (Joey64 0.2.16 on the RG DDS, maps/rgdds/joey-form.xml): a login row that only becomes a text box once pressed. The
+     * pressable row that holds the label [regex], else the nearest one under it; null when there is none (or no such label).
+     */
+    fun rowOf(regex: String, pkg: String?): Rect? {
+        remote?.let { r ->
+            if (!isArmed) return null
+            val a = r.call("rowOf", regex, pkg) as? org.json.JSONArray ?: return null
+            return Rect(a.getInt(0), a.getInt(1), a.getInt(2), a.getInt(3))
+        }
+        if (!isArmed) return null
+        val re = Regex(regex, RegexOption.IGNORE_CASE)
+        val rows = mutableListOf<Rect>(); var label: Rect? = null
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null) return
+            if (pkg == null || n.packageName?.toString() == pkg) {
+                val b = Rect(); n.getBoundsInScreen(b)
+                val words = n.text?.toString() ?: n.contentDescription?.toString() ?: ""
+                if (label == null && re.containsMatchIn(words.trim())) label = b
+                if ((n.isClickable || n.isEditable) && n.isFocusable && b.width() > 0 && b.height() > 0) rows += b
+            }
+            for (i in 0 until n.childCount) walk(kid(n, i))
+        }
+        roots().forEach { walk(it) }
+        val l = label ?: return null
+        val i = Reach.rowFor(Reach.Box(l.left, l.top, l.right, l.bottom), rows.map { Reach.Box(it.left, it.top, it.right, it.bottom) }) ?: return null
+        return rows[i]
+    }
+
     fun setFocusedText(text: String, notText: String, pkg: String?): Boolean {
         remote?.let { return if (isArmed) it.bool("setFocusedText", text, notText, pkg) else false }
         if (!isArmed) return false
@@ -303,6 +332,40 @@ object TapHelper {
         }
         roots().forEach { walk(it) }
         return out
+    }
+
+    /**
+     * 1.1 slice 1: the main screen window by window (which one is on top, how big it is), for [BoxRules]. Same windows as
+     * [roots]; both ways of reading the screen come through here.
+     */
+    fun windows(): List<BoxRules.Win> {
+        remote?.let { return it.windows() }
+        val s = service
+        val all = try { (ShellTap.automation?.windows ?: s?.windows).orEmpty() } catch (_: Exception) { emptyList() }
+            .filter { it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY && ShellTap.onMain(it) }
+        fun read(root: AccessibilityNodeInfo, type: Int, layer: Int, box: Rect?): BoxRules.Win {
+            val raw = mutableListOf<BoxRules.Raw>()
+            fun walk(n: AccessibilityNodeInfo?, parent: Int) {
+                if (n == null || raw.size > 1500) return
+                var me = parent
+                if (n.isVisibleToUser) {
+                    val b = Rect(); n.getBoundsInScreen(b)
+                    raw += BoxRules.Raw(SystemWords.en((n.text ?: n.contentDescription)?.toString(), n.packageName?.toString()), n.viewIdResourceName.orEmpty(),
+                        n.className?.toString().orEmpty(), n.isClickable, n.isEditable, n.isCheckable, n.isEnabled, b.left, b.top, b.right, b.bottom, parent)
+                    me = raw.lastIndex
+                }
+                for (i in 0 until n.childCount) walk(kid(n, i), me)
+            }
+            walk(root, -1)
+            val r = box ?: Rect().also { root.getBoundsInScreen(it) }
+            return BoxRules.Win(root.packageName?.toString().orEmpty(), type, layer, r.left, r.top, r.right, r.bottom, BoxRules.elements(raw))
+        }
+        val out = all.mapNotNull { w ->
+            val root = fresh(try { w.root } catch (_: Exception) { null }) ?: return@mapNotNull null
+            read(root, w.type, w.layer, Rect().also { w.getBoundsInScreen(it) })
+        }
+        // Older Androids can give no list: the window in front, on its own.
+        return out.ifEmpty { roots().take(1).map { read(it, BoxRules.APP, 0, null) } }
     }
 
     /** True if text matching [regex] (case-insensitive) is on screen, optionally only in [pkg]. */

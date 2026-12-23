@@ -87,6 +87,30 @@ fun GoldButton(
     )
 }
 
+/** 23 Dec (owner): a soft-filled button (the donate buttons on the front page): clearly a button, quieter than GoldButton. */
+@Composable
+fun GoldTonalButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val c = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        interactionSource = source,
+        colors = if (focused) ButtonDefaults.buttonColors(containerColor = c.onSurface, contentColor = c.surface)
+            else ButtonDefaults.buttonColors(containerColor = c.primary.copy(alpha = 0.22f), contentColor = c.onSurface),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(2.dp, if (focused) GoldenTheme.status.focus else c.primary.copy(alpha = 0.6f)),
+        content = content,
+    )
+}
+
 @Composable
 fun GoldOutlinedButton(
     onClick: () -> Unit,

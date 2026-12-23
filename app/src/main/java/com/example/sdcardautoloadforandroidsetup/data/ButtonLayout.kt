@@ -162,11 +162,11 @@ object ButtonLayoutRules {
 
     /** Emulators RGF Setup maps itself, by package: they follow the choice. */
     val FOLLOWS = setOf("com.retroarch.aarch64", "com.retroarch", "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "info.cemu.cemu",
-        "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android")
+        "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "io.github.azaharplus.android")
 
     /** Emulators with Nintendo-style A/B whose buttons are mapped by the app itself (RGF Setup writes nothing for them). */
     val OWN_MAPPING = mapOf(
-        "dev.eden.eden_emulator" to "Eden",
+        "dev.eden.eden_emulator" to "Eden", "dev.igawa6.edenduo" to "Eden Duo", "dev.lemon.lemon_emulator" to "Lemon",
         "org.citra.emu" to "Citra",
         "me.magnum.melonds" to "MelonDS",
         "me.magnum.melondualds" to "WatermelonDS",

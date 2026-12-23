@@ -78,6 +78,7 @@ object FirmwareFinder {
     /** Which keys and firmware each emulator uses (package -> keys of [LABELS]). */
     val NEEDS: Map<String, List<String>> = mapOf(
         "dev.eden.eden_emulator" to listOf("prod.keys", "title.keys", "switch_firmware"),
+        "dev.igawa6.edenduo" to listOf("prod.keys", "title.keys", "switch_firmware"), "dev.lemon.lemon_emulator" to listOf("prod.keys", "title.keys", "switch_firmware"),
         "org.citron.citron_emu" to listOf("prod.keys", "title.keys", "switch_firmware"),
         "dev.nxnative.android.peanuts" to listOf("prod.keys", "switch_firmware"), // 76y23 (owner, 11 Dec): the same keys and firmware the user confirmed for Eden, asked once
         "org.vita3k.emulator" to listOf("PSVUPDAT.PUP", "PSP2UPDAT.PUP"),

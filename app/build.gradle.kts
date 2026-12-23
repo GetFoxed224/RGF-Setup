@@ -1,4 +1,4 @@
-﻿import java.util.Properties
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -50,7 +50,7 @@ android {
         minSdk = 28 // 76u: Retroid Pocket 2+ (Android 9). Android 10+ calls are guarded.
         targetSdk = 37
         versionCode = 96
-        versionName = "test 76y45"
+        versionName = "test 76y99zj"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // handhelds are ARM: no x86 libraries (owner, 27 Nov)
@@ -100,7 +100,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.compose.material.icons.core) // 23 Dec: was icons-extended (thousands of icons, most of the code size); 3 drawn in ui/RgfIcons.kt
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -113,6 +113,8 @@ dependencies {
     implementation(libs.libadb.android)
     implementation(libs.conscrypt.android)
     implementation(libs.bouncycastle.pkix)
+    // 23 Dec (OCR for apps that draw their own screens): ML Kit text recognition from Play services (~260 KB, model not bundled).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     testImplementation(libs.junit)
     testImplementation("org.json:json:20250517") // build 72c: real org.json for the Obtainium import-file tests (Android's is a stub on the PC)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -134,7 +136,7 @@ tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkReleaseKey) 
 // Build 72 (release candidate base, owner 28 Nov): the release build is "1.0.0", versionCode 100 (above every test build).
 // Debug/tester builds keep versionName "test NN" from defaultConfig. Release = TEST_HOOKS false, not debuggable, signed
 // only with the private key above (checkReleaseKey stops it otherwise). Build it with: gradlew app:assembleRelease
-val releaseVersionName = "1.0.3"
+val releaseVersionName = "1.0.4"
 // Owner, 12 Dec (1.0.3): the versionCode follows the name, so the two never drift apart again. "a.b.c" or "a.b.c.d" ->
 // a*10000 + b*1000 + c*10 + d: 1.0.3 = 10030, a hotfix 1.0.3.1 = 10031, 1.0.4 = 10040, 1.1.0 = 11000. Every one is above the
 // old codes (1.0.0 = 100, 1.0.1 = 102, 1.0.2 = 103), so each release still installs over the one before.

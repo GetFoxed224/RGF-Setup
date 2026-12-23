@@ -185,7 +185,8 @@ class GuideDefaultsTest {
     @Test fun cemu_stickRangeOnlyOnTheDuo() {
         assertEquals("1.3", g.cemuStickRange("Retroid Pocket Duo"))
         assertEquals("1.3", g.cemuStickRange("Retroid_Pocket_Duo"))
-        for (m in listOf("AYN Thor", "Retroid Pocket Duo Lite", "Retroid Pocket 6", "RG DS", "")) assertEquals(m, "1", g.cemuStickRange(m))
+        for (m in listOf("AYN Thor", "Retroid Pocket 6", "RG DS", "")) assertEquals(m, "1", g.cemuStickRange(m))
+        assertEquals("1.3", g.cemuStickRange("Retroid Pocket Duo Lite"))  // 76y73: the Duo Lite family has the Duo's range (owner 21 Dec)
         assertEquals(false, Controllers.dpadOnlyByModel("Retroid Pocket Duo"))
     }
 

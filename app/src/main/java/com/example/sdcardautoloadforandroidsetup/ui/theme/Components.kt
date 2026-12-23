@@ -33,6 +33,6 @@ fun Modifier.readableRow(): Modifier =
 @Composable
 fun GoldTag(text: String, container: Color = MaterialTheme.colorScheme.secondaryContainer, content: Color = MaterialTheme.colorScheme.onSecondaryContainer) {
     Surface(color = container, contentColor = content, shape = MaterialTheme.shapes.small) {
-        Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+        Text(com.example.sdcardautoloadforandroidsetup.ui.tr(text), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }

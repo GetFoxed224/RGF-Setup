@@ -124,7 +124,7 @@ class Release101UntestedTest {
         assertEquals("untested", r.versionKind("", listOf("1.0")))
     }
     @Test fun screenStepsAreTriedButBlindKeysWait() {
-        assertTrue(r.tryUntested(blind = false)); assertFalse(r.tryUntested(blind = true))
+        assertTrue(r.tryUntested(blind = false)); assertTrue(r.tryUntested(blind = true)) // 76y99g (owner, 23 Dec): blind ones are tried too
     }
     @Test fun tryingLineSaysWhat() {
         assertEquals("ARMSX2 3.0 is newer than RGF Setup has tested (2.9.7): trying its usual steps", r.tryingLine("ARMSX2", "3.0", listOf("2.9.7")))
@@ -136,8 +136,10 @@ class Release101UntestedTest {
         val fixed = r.untestedStopHint("RetroArch", "1.19", listOf("1.21"), canUpdate = false)
         assertTrue(fixed.contains("comes with this system") && !fixed.contains("update"))
     }
-    @Test fun newerSaysByHand() =
-        assertEquals("RGF Setup hasn't tested ARMSX2 3.0 yet, so do the rest of its steps by hand", r.untestedStopHint("ARMSX2", "3.0", listOf("2.9.7")))
+    @Test fun newerSaysByHand() {
+        assertEquals("new version of ARMSX2 (3.0), do by hand: finish setting up ARMSX2 by hand", r.untestedStopHint("ARMSX2", "3.0", listOf("2.9.7")))
+        assertEquals("finish setting up Cocoon by hand", r.untestedStopHint("Cocoon", "3.12.5", listOf("3.11", "3.13")))
+    }
 
     @Test fun wiredIntoTheRun() {
         val gate = vm.substringAfter("private fun screenGate(pkg: String, name: String, blind: Boolean = false): String? {").substringBefore("\n    }")
@@ -188,7 +190,7 @@ class Release101Armsx2SignInTest {
         assertTrue(s.contains("sensitive = true"))
         assertTrue(s.contains("Step.FillRaLogin(\"label:^Username\", \"label:^Password\")"))
         assertTrue(s.contains("Step.Press(\"^Sign in\$\"") && s.contains("Step.Press(\"Open navigation\""))
-        assertTrue(s.contains("WaitGone(\"Sign in to RetroAchievements\", 30_000, why = \"the RetroAchievements sign-in didn't go through\")"))
+        assertTrue(s.contains("WaitGone(\"Sign in to RetroAchievements\", 120_000, why = \"the RetroAchievements sign-in didn't go through\")"))
         assertTrue(taps.contains("MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA"))
     }
     @Test fun fileRouteOnlyForOlderVersions() {
@@ -233,7 +235,7 @@ class Release101Pico8AzaharRfTest {
     }
     @Test fun azaharRfListedAndSetUpLikeAzahar() {
         assertTrue("io.github.rfandango.azahar" in apps && "io.github.rfandango.azahar" in pack)
-        assertTrue(taps.contains("AZAHAR_CONTROLS, AZAHAR_RF_CONTROLS)"))
+        assertTrue(taps.contains("AZAHAR_CONTROLS, AZAHAR_RF_CONTROLS"))
         // main: its own bundled Turnip, no Turnip step. GammaOS fork: AZAHAR_RF_TURNIP keeps its own driver selected and adds
         // GammaOS Turnip beside it, so the fork keeps that script.
         assertTrue(taps.contains("AZAHAR_RF_TURNIP"))

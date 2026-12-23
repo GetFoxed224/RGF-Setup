@@ -33,9 +33,17 @@ object HandheldMatch {
         Profile("nova", "Retroid Pocket Nova", "retroidpocketnova", 33, Gpu.ADRENO, 4, Screen.FULL, false, true),
         Profile("classic", "Retroid Pocket Classic", "retroidpocketclassic", 34, Gpu.ADRENO, 2, Screen.FULL, true, true),
         Profile("duo", "Retroid Pocket Duo", "retroidpocketduo", 36, Gpu.ADRENO, 3, Screen.FULL, false, true),
+        // 76y72 (GitHub issue 1, 15 Dec: a Duo Lite 4/64 GB on its own Android 14 was guessed as a Classic). Four Retroid two-screen
+        // models (goretroid.com, read 21 Dec 2026): Duo (Q-7790, Adreno 722, Android 16); Duo Lite 4+64 and 6+128 (QCS6125, Adreno 610,
+        // Android 15; the owner's read 17 Nov: SDK 35, board trinket, 1920x1080 + 1280x960); Duo Lite+ 8+128 (Q-7790, Adreno 722, Android 16,
+        // the Duo's chip). Their menus are built like the Duo's (owner, 21 Dec). Their exact Build.MODEL names were never read, so any model
+        // starting "Retroid Pocket Duo Lite" is the Lite family, and its chip (power, Android version) picks Lite or Lite+ ([sameFamily]).
+        Profile("duolite", "Retroid Pocket Duo Lite", "retroidpocketduolite", 35, Gpu.ADRENO, 2, Screen.FULL, false, true),
+        Profile("duoliteplus", "Retroid Pocket Duo Lite+", "retroidpocketduoliteplus", 36, Gpu.ADRENO, 3, Screen.FULL, false, true),
         Profile("thor", "AYN Thor", "aynthor", 33, Gpu.ADRENO, 4, Screen.FULL, false, true),
         Profile("odin2portal", "AYN Odin 2 Portal", "odin2portal", 33, Gpu.ADRENO, 4, Screen.FULL, false, true),
         Profile("odin3portal", "AYN Odin 3 Portal", "odin3portal", 35, Gpu.ADRENO, 4, Screen.FULL, false, true),
+        Profile("rgdds", "Anbernic RG DDS", "rgdds", 36, Gpu.ADRENO, 4, Screen.MID, false, true),
         Profile("rg55g1", "Anbernic RG 55G1", "rg55g1", 34, Gpu.ADRENO, 2, Screen.FULL, false, true),
         Profile("rg557", "Anbernic RG 557", "rg557", 34, Gpu.MALI, 3, Screen.FULL, false, false),
         Profile("rg405v", "Anbernic RG 405V", "rg405v", 31, Gpu.MALI, 2, Screen.SMALL, false, true),
@@ -78,12 +86,17 @@ object HandheldMatch {
     /** The closest known handheld. A model that is on the list matches itself exactly (+1000 so identical-looking handhelds never swap). */
     fun nearest(fp: Fingerprint): Match {
         val ranked = PROFILES.map { p ->
-            val exact = key(fp.model).isNotEmpty() && key(fp.model) == p.modelKey
+            val exact = key(fp.model).isNotEmpty() && (key(fp.model) == p.modelKey || sameFamily(key(fp.model), p.modelKey))
             val (s, why) = score(fp, p)
             Match(p, s + if (exact) 1000 else 0, exact, why)
         }
         return ranked.maxByOrNull { it.score }!!
     }
+
+    /** 76y72: the Duo Lite family (Lite 4+64, 6+128, Lite+): whatever follows "Retroid Pocket Duo Lite" in the model name, both profiles
+     *  match exactly and the score (chip power, Android version) picks between them. The Duo itself is not in it. */
+    private const val DUO_LITE = "retroidpocketduolite"
+    fun sameFamily(modelKey: String, profileKey: String): Boolean = modelKey.startsWith(DUO_LITE) && profileKey.startsWith(DUO_LITE)
 
     /** sdk 30 = Android 11, 31 and 32 = Android 12, 33 = 13, 34 = 14, 35 = 15, 36 = 16. */
     private fun Int.toAndroid(): Int = when { this <= 30 -> this - 19; this <= 32 -> 12; else -> this - 20 }

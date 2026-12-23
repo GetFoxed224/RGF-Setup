@@ -1,5 +1,7 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import com.example.sdcardautoloadforandroidsetup.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,8 +60,8 @@ fun ArtworkScreen(state: DashboardUiState, viewModel: MainViewModel) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             LazyColumn(Modifier.weight(1f).contentColumn(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    Text("Game artwork", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-                    Text("Pictures for the games on your card, from libretro's collection. Free to download, no login. Pictures you already have are kept.",
+                    Text(stringResource(R.string.ui_game_artwork), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.ui_pictures_for_the_games_on_your),
                         style = MaterialTheme.typography.bodyMedium, color = quiet)
                 }
                 // Build 72c F3 (owner): where the pictures go, and the same "Choose folder" as the Set Up page's Scraped media, before
@@ -69,30 +71,29 @@ fun ArtworkScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
                     ) { uri -> if (uri != null) viewModel.setMediaFolder(uri) }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Pictures go to", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.ui_pictures_go_to), style = MaterialTheme.typography.titleMedium)
                         Text(com.example.sdcardautoloadforandroidsetup.data.Build72cRules.artFolderShown(state.mediaFolder, art.dest),
                             style = MaterialTheme.typography.bodyMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                        GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !busy && !art.connecting) { Text("Choose folder") }
+                        GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !busy && !art.connecting) { Text(stringResource(R.string.ui_choose_folder)) }
                     }
                 }
                 if (!busy && (!state.hasAllFilesAccess || !state.shizukuReady)) item { AccessBanner(state, viewModel, "Front ends that need buttons pressed (NeoStation, Daijishō, RetroHrai) can't be connected until then") }
                 if (art.running) item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${art.done} of ${art.total}", style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.ui_x_of_x, art.done, art.total), style = MaterialTheme.typography.headlineSmall)
                         GlowBar(if (art.total == 0) 0f else art.done.toFloat() / art.total)
                         val left = if (art.perSecond > 0.5) ((art.total - art.done) / art.perSecond).toLong() else -1
                         Text(listOfNotNull(art.label.takeIf { it.isNotEmpty() }, size(art.bytes), "${art.perSecond.toInt()} a second",
                             if (left >= 0) (if (left >= 90) "about ${(left + 30) / 60} min left" else "about $left s left") else null).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = quiet)
-                        Text("You can leave this page open and wait. Stopping loses nothing.", style = MaterialTheme.typography.bodySmall, color = quiet)
+                        Text(stringResource(R.string.ui_you_can_leave_this_page_open), style = MaterialTheme.typography.bodySmall, color = quiet)
                     }
                 } else {
                     if (art.ended.isNotEmpty()) item {
-                        InfoRow(art.ended, "Pictures are in ${art.dest}. Next: connect your front ends, below. " +
-                            "Games with no box art are listed in AutoSetup/artwork-missing.txt on the card.", readable = true)
+                        InfoRow(art.ended, stringResource(R.string.ui_pictures_are_in_x_next_connect, art.dest), readable = true)
                     }
-                    if (art.problem.isNotEmpty()) item { InfoRow("Can't look for games", art.problem, readable = true) }
-                    if (art.scanning.isNotEmpty()) item { Text("Looking through ${art.scanning}…", style = MaterialTheme.typography.titleMedium) }
-                    if (art.scanned && art.rows.isEmpty()) item { Text("No games found in the card's Roms folder.", style = MaterialTheme.typography.titleMedium) }
+                    if (art.problem.isNotEmpty()) item { InfoRow(stringResource(R.string.ui_can_t_look_for_games), art.problem, readable = true) }
+                    if (art.scanning.isNotEmpty()) item { Text(stringResource(R.string.ui_looking_through_x, art.scanning), style = MaterialTheme.typography.titleMedium) }
+                    if (art.scanned && art.rows.isEmpty()) item { Text(stringResource(R.string.ui_no_games_found_in_the_card), style = MaterialTheme.typography.titleMedium) }
                     if (art.rows.isNotEmpty()) {
                         item {
                             val on = art.rows.filter { it.folder !in art.off }
@@ -101,19 +102,19 @@ fun ArtworkScreen(state: DashboardUiState, viewModel: MainViewModel) {
                             Text("$games games · box art found for $known" + if (games > 0) " (${known * 100 / games} %)" else "", style = MaterialTheme.typography.titleMedium, color = status.ok)
                         }
                         if (art.scanned && art.fronts.isNotEmpty()) {
-                            item { Text("Connect your front ends", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
-                            item { Text("Pictures are in ${art.dest}", style = MaterialTheme.typography.bodySmall, color = quiet) }
-                            if (art.rows.none { r -> r.have.values.any { it > 0 } }) item { Text("Get some pictures first, then connect.", style = MaterialTheme.typography.bodySmall, color = status.warn) }
+                            item { Text(stringResource(R.string.ui_connect_your_front_ends), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
+                            item { Text(stringResource(R.string.ui_pictures_are_in_x, art.dest), style = MaterialTheme.typography.bodySmall, color = quiet) }
+                            if (art.rows.none { r -> r.have.values.any { it > 0 } }) item { Text(stringResource(R.string.ui_get_some_pictures_first_then_connect), style = MaterialTheme.typography.bodySmall, color = status.warn) }
                             items(art.fronts, key = { "front-" + it.pkg }) { f ->
-                                InfoRow(f.name, if (!f.installed) "Not on this handheld. Install it first, then come back here" else f.result.ifEmpty { f.how }) {
-                                    if (!f.installed) GoldTextButton(onClick = { viewModel.setTab(AppTab.APPS) }) { Text("Install") }
-                                    else if (f.byHand) GoldTextButton(onClick = { openApp(context, f.pkg) }) { Text("Open") }
+                                InfoRow(f.name, if (!f.installed) stringResource(R.string.ui_not_on_this_handheld_install_it) else f.result.ifEmpty { f.how }) {
+                                    if (!f.installed) GoldTextButton(onClick = { viewModel.setTab(AppTab.APPS) }) { Text(stringResource(R.string.ui_install)) }
+                                    else if (f.byHand) GoldTextButton(onClick = { openApp(context, f.pkg) }) { Text(stringResource(R.string.ui_open)) }
                                     else Switch(checked = f.pkg in art.frontsOn, onCheckedChange = { viewModel.setArtFront(f.pkg, it) }, enabled = !busy)
                                 }
                             }
                             if (art.fronts.any { !it.byHand }) item {
                                 GoldOutlinedButton(onClick = { viewModel.connectArt() }, enabled = !busy && art.rows.any { r -> r.have.values.any { it > 0 } } && art.fronts.any { it.installed && !it.byHand && it.pkg in art.frontsOn }) {
-                                    Text(if (art.connecting) state.runningLabel.ifEmpty { "Connecting" } else "Connect")
+                                    Text(if (art.connecting) state.runningLabel.ifEmpty { "Connecting" } else stringResource(R.string.ui_connect))
                                 }
                             }
                         }
@@ -123,7 +124,7 @@ fun ArtworkScreen(state: DashboardUiState, viewModel: MainViewModel) {
                             }
                         }
                         item {
-                            InfoRow("Smaller box art", if (art.small) "Loads faster and saves space: at most 800 pixels" else "Off: full size, as it comes") {
+                            InfoRow(stringResource(R.string.ui_smaller_box_art), if (art.small) stringResource(R.string.ui_loads_faster_and_saves_space_at) else stringResource(R.string.ui_off_full_size_as_it_comes)) {
                                 Switch(checked = art.small, onCheckedChange = { viewModel.setArtSmall(it) }, enabled = !busy)
                             }
                         }
@@ -135,9 +136,9 @@ fun ArtworkScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         }
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Systems", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { heading() })
-                                GoldTextButton(onClick = { viewModel.setArtAll(true) }, enabled = !busy) { Text("All") }
-                                GoldTextButton(onClick = { viewModel.setArtAll(false) }, enabled = !busy) { Text("None") }
+                                Text(stringResource(R.string.ui_systems), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { heading() })
+                                GoldTextButton(onClick = { viewModel.setArtAll(true) }, enabled = !busy) { Text(stringResource(R.string.ui_all)) }
+                                GoldTextButton(onClick = { viewModel.setArtAll(false) }, enabled = !busy) { Text(stringResource(R.string.ui_none)) }
                             }
                         }
                         items(art.rows, key = { it.folder }) { r ->
@@ -154,17 +155,17 @@ fun ArtworkScreen(state: DashboardUiState, viewModel: MainViewModel) {
                             }
                         }
                         if (art.uncovered.isNotEmpty()) item {
-                            Text("No pictures in this collection for: ${art.uncovered.joinToString()}", style = MaterialTheme.typography.bodySmall, color = quiet)
+                            Text(stringResource(R.string.ui_no_pictures_in_this_collection_for, art.uncovered.joinToString()), style = MaterialTheme.typography.bodySmall, color = quiet)
                         }
-                        item { Text("Pictures: libretro-thumbnails on GitHub. Arcade names: libretro-database (CC BY-SA 4.0). RGF Setup stores no pictures itself.", style = MaterialTheme.typography.bodySmall, color = quiet) }
+                        item { Text(stringResource(R.string.ui_pictures_libretro_thumbnails_on_github_arcade), style = MaterialTheme.typography.bodySmall, color = quiet) }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (art.running) GoldOutlinedButton(onClick = { viewModel.stopRun() }, enabled = !state.stopping) { Text(if (state.stopping) "Stopping" else "Stop") }
+                if (art.running) GoldOutlinedButton(onClick = { viewModel.stopRun() }, enabled = !state.stopping) { Text(if (state.stopping) stringResource(R.string.ui_stopping) else stringResource(R.string.ui_stop)) }
                 else {
-                    GoldButton(onClick = { viewModel.startArt() }, enabled = art.scanned && !busy && art.toGet() > 0) { Text(if (art.scanned && art.toGet() == 0 && art.rows.isNotEmpty()) "All there" else "Get ${art.toGet()} pictures") }
-                    GoldOutlinedButton(onClick = { viewModel.scanArt() }, enabled = !busy) { Text("Look again") }
+                    GoldButton(onClick = { viewModel.startArt() }, enabled = art.scanned && !busy && art.toGet() > 0) { Text(if (art.scanned && art.toGet() == 0 && art.rows.isNotEmpty()) stringResource(R.string.ui_all_there) else stringResource(R.string.ui_get_x_pictures, art.toGet())) }
+                    GoldOutlinedButton(onClick = { viewModel.scanArt() }, enabled = !busy) { Text(stringResource(R.string.ui_look_again)) }
                 }
             }
         }

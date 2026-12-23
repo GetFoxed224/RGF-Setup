@@ -53,7 +53,7 @@ class Test75tTest {
         assertNull(Build75tRules.cardId("/storage/emulated/0"))
         val all = Build75tRules.CONFIG_FILES.values.flatten()
         assertTrue(all.none { Regex("""(?i)\.(img|iso|bin|obj|gz|vp|fp|pup)$""").containsMatchIn(it) })
-        assertEquals(setOf("aenu.aps3e", "com.rfandango.haku_x", "dev.eden.eden_emulator", "org.vita3k.emulator"), Build75tRules.CONFIG_FILES.keys)
+        assertEquals(setOf("aenu.aps3e", "com.rfandango.haku_x", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator", "org.vita3k.emulator"), Build75tRules.CONFIG_FILES.keys)
     }
     @Test fun repointIsWiredInWithBackupAndReadBack() {
         val m = src("ui/MainViewModel.kt")

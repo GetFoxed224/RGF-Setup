@@ -64,8 +64,8 @@ class Test76x7Test {
     /** Owner (7 Dec): dual-screen apps get their own section, between Emulators and Front ends. */
     @Test fun dualScreenApps_ownSection_betweenEmulatorsAndFrontEnds() {
         val vm = src.resolve("java/com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt").readText()
-        assertTrue(vm.contains("listOf(\"Emulators\", DUAL_SCREEN_SECTION, \"Front ends\","))
-        assertTrue(vm.contains("pkgForId(a.id) in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.SECTION_PACKAGES -> 1"))
+        assertEquals(listOf("Emulators", "Dual-screen apps", "Front ends"), com.example.sdcardautoloadforandroidsetup.data.AppSections.ORDER.take(3))
+        assertTrue(vm.contains("dual = pkg in com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.SECTION_PACKAGES"))
         assertTrue(com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.SECTION_PACKAGES.containsAll(com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.PACKAGES + "com.pokedaisy.app"))
         assertEquals("Dual-screen apps", com.example.sdcardautoloadforandroidsetup.ui.DUAL_SCREEN_SECTION)
     }
@@ -171,7 +171,7 @@ class Test76x7Test {
         assertTrue(own.DIGIBITPLAY in own.ALWAYS_LISTED)
         assertEquals("DigiBit Play", own.OWN_APK_APPS.toMap()[own.DIGIBITPLAY])
         val vm = src.resolve("java/com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt").readText()
-        assertTrue(vm.contains("a.id == com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBITPLAY -> 2")) // 76y8: front ends are section 2
+        assertTrue(vm.contains("a.id == own.DIGIBITPLAY ||")) // 76y61: AppSections
         assertTrue(vm.contains("pkg in com.example.sdcardautoloadforandroidsetup.data.OwnApps.ALWAYS_LISTED"))
     }
 
@@ -189,7 +189,7 @@ class Test76x7Test {
         assertTrue(yaba.contains("\"byHandIfFails\": true"))
         val t = src.resolve("java/com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText()
         assertTrue(t.contains("Step.PickRomFolder(\"saturn\")"))
-        assertTrue(t.contains("Step.Do { yabaGamesShown(pkg, pad.cardRoot) }"))
+        assertTrue(t.contains("Step.Do { yabaFolderSaved(pkg, pad.cardRoot) }")) // 76y69 (owner): the saved folder is the proof, its list is not waited for
         assertTrue(t.contains("Step.Do { pressFolderAllow(\"YabaSanshiro\") }"))
     }
 

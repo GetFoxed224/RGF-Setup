@@ -53,4 +53,12 @@ class Test75pTest {
         assertEquals(az.getBoolean("grantAllFiles"), e.getBoolean("grantAllFiles"))
         assertTrue(e.getJSONArray("configs").getString(0) == az.getJSONArray("configs").getString(0))
     }
+
+    @Test fun azaharPlusBuildIsToldFromItsVersionName() {
+        val t = com.example.sdcardautoloadforandroidsetup.data.TapScripts
+        assertTrue(t.azaharPlusVersion("cf9068844-vanilla"))
+        org.junit.Assert.assertFalse(t.azaharPlusVersion("2127.1.1-vanilla"))
+        org.junit.Assert.assertFalse(t.azaharPlusVersion("2127.0.1-googleplay"))
+        org.junit.Assert.assertFalse(t.azaharPlusVersion(null))
+    }
 }

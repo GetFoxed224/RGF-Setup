@@ -166,8 +166,10 @@ object GuideDefaults {
 
     fun cemuType(twoScreens: Boolean): String = if (twoScreens) "Wii U GamePad" else "Wii U Pro Controller"
 
-    /** Stick range in the GamePad template: 130 % on the Retroid Pocket Duo (the guide's value for its sticks), 100 % elsewhere. */
-    fun cemuStickRange(model: String): String = if (Controllers.modelKey(model) == "retroidpocketduo") "1.3" else "1"
+    /** Stick range in the GamePad template: 130 % on the Retroid Pocket Duo (the guide's value for its sticks), 100 % elsewhere.
+     *  76y73: also the Duo Lite family (Lite 4+64, 6+128, Lite Plus; Hall sticks like the Duo; owner 21 Dec). Geekbench names them
+     *  "Retroid Pocket Duo Lite" and "Retroid Pocket Duo Lite Plus" (maker Moorechip). */
+    fun cemuStickRange(model: String): String = Controllers.modelKey(model).let { if (it == "retroidpocketduo" || it.startsWith("retroidpocketduolite")) "1.3" else "1" }
 
     /** The emulated controller type in a Cemu profile. */
     fun cemuProfileType(profile: String): String? = Regex("<type>([^<]*)</type>").find(profile)?.groupValues?.get(1)

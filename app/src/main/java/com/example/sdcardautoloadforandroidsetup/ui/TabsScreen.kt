@@ -1,5 +1,7 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import com.example.sdcardautoloadforandroidsetup.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -134,15 +136,15 @@ fun Tabbed(state: DashboardUiState, viewModel: MainViewModel, shown: Boolean, co
                     Column(Modifier.onGloballyPositioned { places[t] = it.positionInParent().x.toInt() to it.size.width }
                         .focusRequester(focus.getValue(t)).focusRing().selectable(selected = on, role = Role.Tab) { viewModel.setTab(t) }
                         .padding(horizontal = 6.dp, vertical = if (short) 4.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(t.label, style = MaterialTheme.typography.titleSmall, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(t.title(), style = MaterialTheme.typography.titleSmall, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.padding(top = 3.dp))
-                        GlowLine(on, Modifier.widthIn(max = (t.label.length * 8).dp))
+                        GlowLine(on, Modifier.widthIn(max = (t.title().length * 8).dp))
                     }
                 }
                 }
                 BumperMark("R1")
                 }
-                if (!state.isRunning) GoldTextButton(onClick = { viewModel.openLog(true) }) { Text("Log") }
+                if (!state.isRunning) GoldTextButton(onClick = { viewModel.openLog(true) }) { Text(stringResource(R.string.ui_log)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }
@@ -164,7 +166,7 @@ fun RaScreen(state: DashboardUiState, viewModel: MainViewModel) {
     BackHandler { viewModel.setTab(AppTab.SETUP) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("RetroAchievements", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        Text("Earn achievements in your games. Sign in once here: RGF Setup signs your installed emulators in for you.",
+        Text(stringResource(R.string.ui_earn_achievements_in_your_games_sign),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!state.hasAllFilesAccess || !state.shizukuReady) AccessBanner(state, viewModel)
         RaSignInCard(state, viewModel)
@@ -186,23 +188,23 @@ fun ExtrasScreen(state: DashboardUiState, viewModel: MainViewModel) {
             }
             Text(about, style = MaterialTheme.typography.bodyMedium)
             Text(note, style = MaterialTheme.typography.bodySmall, color = quiet)
-            GoldOutlinedButton(onClick = { viewModel.installExtra(url) }, enabled = ready && !state.isRunning) { Text("Install $name") }
+            GoldOutlinedButton(onClick = { viewModel.installExtra(url) }, enabled = ready && !state.isRunning) { Text(stringResource(R.string.ui_install_x, name)) }
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Fan Translations, Hacks & Recomps", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        Text("Play your games in English, try fan-made hacks, or run PC-style rebuilds of classics. You need your own games: nothing here downloads games.",
+        Text(stringResource(R.string.ui_fan_translations_hacks_recomps), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(stringResource(R.string.ui_play_your_games_in_english_try),
             style = MaterialTheme.typography.bodyMedium, color = quiet)
         if (!ready) AccessBanner(state, viewModel)
-        Extra("Recompa", "Native Android versions (recomps and ports) of games like Ocarina of Time, Super Mario 64 and Star Fox 64. It asks for your own copy of each game.",
-            "A separate app by kalasyan. RGF Setup doesn't check what's in its list.", "https://github.com/kalasyan/recompa", "recompa")
+        Extra("Recompa", stringResource(R.string.ui_native_android_versions_recomps_and_ports),
+            stringResource(R.string.ui_a_separate_app_by_kalasyan_rgf), "https://github.com/kalasyan/recompa", "recompa")
         // 1.0.1 (owner, 1 Dec): PORTAL, a launcher and library for native Android ports.
-        Extra("PORTAL", "A launcher and library for native Android ports of console and PC games. Browse ports, install and update them, and see how well each runs on other people's handhelds.",
-            "A separate app by montotech (new, version 0.1). RGF Setup doesn't check what's in its list, and ports may need your own game files.", "https://github.com/montotech/PORTAL", "games.portallauncher.app")
-        Extra("UniPatcher", "Applies translation and hack patches (IPS, BPS, UPS, xdelta) to your own game file.",
-            "Save the patched game as a new file and keep your original.", "https://github.com/btimofeev/UniPatcher", "org.emunix.unipatcher")
-        if (state.pickerMessage.isNotEmpty()) Text(state.pickerMessage, style = MaterialTheme.typography.bodyMedium, color = GoldenTheme.status.warn)
-        Text("Coming next: choose a translation or hack from our checked list, and RGF Setup patches your game for you.", style = MaterialTheme.typography.bodySmall, color = quiet)
+        Extra("PORTAL", stringResource(R.string.ui_a_launcher_and_library_for_native),
+            stringResource(R.string.ui_a_separate_app_by_montotech_new), "https://github.com/montotech/PORTAL", "games.portallauncher.app")
+        Extra("UniPatcher", stringResource(R.string.ui_applies_translation_and_hack_patches_ips),
+            stringResource(R.string.ui_save_the_patched_game_as_a), "https://github.com/btimofeev/UniPatcher", "org.emunix.unipatcher")
+        if (state.pickerMessage.isNotEmpty()) Text(tr(state.pickerMessage), style = MaterialTheme.typography.bodyMedium, color = GoldenTheme.status.warn)
+        Text(stringResource(R.string.ui_coming_next_choose_a_translation_or), style = MaterialTheme.typography.bodySmall, color = quiet)
     }
 }
 
@@ -214,8 +216,8 @@ fun AccessBanner(state: DashboardUiState, viewModel: MainViewModel, more: String
         !state.hasAllFilesAccess -> "Allow all files access first."
         else -> "Connect Wireless debugging first (after a restart it has to be turned on again)."
     }
-    InfoRow("Not connected", what + if (more.isEmpty()) "" else " $more.") {
-        GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text("Connect") }
+    InfoRow(stringResource(R.string.ui_not_connected), what + if (more.isEmpty()) "" else " $more.") {
+        GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text(stringResource(R.string.ui_connect)) }
     }
 }
 
@@ -228,21 +230,21 @@ fun RaSignInCard(state: DashboardUiState, viewModel: MainViewModel) {
     Column(Modifier.fillMaxWidth().ink(MaterialTheme.colorScheme.surfaceContainer, 14.dp, 0.dp, 2.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("RetroAchievements", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
         if (state.raUser != null) {
-            Text("Signed in as ${state.raUser}. Sign my emulators in signs every installed emulator that supports it (no password is stored in them).", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_signed_in_as_x_sign_my, state.raUser.orEmpty()), style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                GoldOutlinedButton(onClick = { viewModel.raSignInEmulators() }, enabled = !state.raBusy && !state.isRunning) { Text("Sign my emulators in") }
-                if (state.raBusy) GoldTextButton(onClick = { viewModel.raStop() }) { Text("Stop") }
-                else GoldTextButton(onClick = { viewModel.raSignOut() }) { Text("Sign out") }
+                GoldOutlinedButton(onClick = { viewModel.raSignInEmulators() }, enabled = !state.raBusy && !state.isRunning) { Text(stringResource(R.string.ui_sign_my_emulators_in)) }
+                if (state.raBusy) GoldTextButton(onClick = { viewModel.raStop() }) { Text(stringResource(R.string.ui_stop)) }
+                else GoldTextButton(onClick = { viewModel.raSignOut() }) { Text(stringResource(R.string.ui_sign_out)) }
             }
         } else {
-            Text("Skipped it during Set Up? Sign in here, then sign your emulators in.", style = MaterialTheme.typography.bodyMedium)
-            androidx.compose.material3.OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text("Username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            androidx.compose.material3.OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            Text(stringResource(R.string.ui_skipped_it_during_set_up_sign), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(stringResource(R.string.ui_username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            androidx.compose.material3.OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(stringResource(R.string.ui_password)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false))
-            GoldOutlinedButton(onClick = { viewModel.raSignIn(user, pass) }, enabled = !state.raBusy) { Text("Sign in") }
+            GoldOutlinedButton(onClick = { viewModel.raSignIn(user, pass) }, enabled = !state.raBusy) { Text(stringResource(R.string.ui_sign_in)) }
         }
-        if (state.raMessage.isNotEmpty()) Text(state.raMessage, style = MaterialTheme.typography.bodySmall)
+        if (state.raMessage.isNotEmpty()) Text(tr(state.raMessage), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -255,7 +257,10 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
     val esdePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> viewModel.setEsdeFile(uri) }
     BackHandler { viewModel.setTab(AppTab.SETUP) }
     LaunchedEffect(state.isRunning) { if (!state.isRunning) viewModel.loadApps() }
-    val sections = state.pickerRows.groupBy { it.section }
+    // 76y61: tools that change the handheld itself stay out of a beginner's way; an installed one is always shown.
+    var expertTools by remember { mutableStateOf(false) }
+    val expert = { r: PickerRow -> r.pkg in com.example.sdcardautoloadforandroidsetup.data.AppSections.EXPERT && !r.installed }
+    val sections = (if (expertTools) state.pickerRows else state.pickerRows.filterNot(expert)).groupBy { it.section }
     // 1.0.0 (owner, 1 Dec): tick as many apps as you like, then one button (always on screen) gets them under way.
     // An app that needs something first (a paid app's APK or the Play Store, Adreno only) opens its box instead.
     var ticked by remember { mutableStateOf(setOf<String>()) }
@@ -268,17 +273,27 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Apps", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-                Text("Tick the apps you want, as many as you like, then press Get it under way at the bottom. RGF Setup installs them and sets most of them up too.", style = MaterialTheme.typography.bodyMedium, color = quiet)
+                Text(stringResource(R.string.ui_apps), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.ui_tick_the_apps_you_want_as), style = MaterialTheme.typography.bodyMedium, color = quiet)
                 if (!state.hasAllFilesAccess || !state.shizukuReady) AccessBanner(state, viewModel)
                 // Owner, 27 Nov: update what is installed, then put the best-practice settings back (nothing new is installed).
-                GoldOutlinedButton(onClick = { viewModel.updateHandheld() }, enabled = !state.isRunning) { Text("Update this handheld") }
-                Text("Updates the installed apps on this list to their newest release, then puts RGF Setup's settings back on them. Your games and saves aren't touched.",
+                GoldOutlinedButton(onClick = { viewModel.updateHandheld() }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_update_this_handheld)) }
+                Text(stringResource(R.string.ui_updates_the_installed_apps_on_this),
                     style = MaterialTheme.typography.bodySmall, color = quiet)
-                SwitchRow("Skip Google's scan for these installs", if (state.skipScan) "On: Google Play Protect doesn't scan the apps RGF Setup installs during a run, so none waits for your tap. Turned back on straight after the installs, or within 2 hours at the latest"
-                    else "Off: an app Google flags (e.g. RA Offline Proxy) waits for you to tap More details, then Install anyway", state.skipScan) { viewModel.setSkipScan(it) }
-                if (state.pickerMessage.isNotEmpty()) Text(state.pickerMessage, style = MaterialTheme.typography.bodyMedium, color = GoldenTheme.status.warn)
-                if (state.pickerRows.isEmpty()) Text("Reading the app list…", style = MaterialTheme.typography.titleMedium)
+                // 76y95 (owner, 22 Dec: a recommended dual-screen setup): ticks every app that uses the second screen and the two-screen
+                // front ends; nothing starts until Get it under way, and every tick can be changed first.
+                if (state.dualScreenOffered) {
+                    GoldOutlinedButton(onClick = { ticked = ticked + state.pickerRows.filter { tickable(it) && ((it.onGoldenList &&
+                        (it.pkg.ifEmpty { it.id }) !in com.example.sdcardautoloadforandroidsetup.data.PickerRules.NEVER_AUTO_TICK) ||
+                        (it.pkg.ifEmpty { it.id }) in com.example.sdcardautoloadforandroidsetup.data.Build76y91Rules.DUAL_SCREEN_PICK) }.map { it.id } },
+                        enabled = !state.isRunning) { Text(stringResource(R.string.ui_dual_screen_set)) }
+                    Text(stringResource(R.string.ui_ticks_the_usual_emulators_retroarch_ppsspp),
+                        style = MaterialTheme.typography.bodySmall, color = quiet)
+                }
+                SwitchRow(stringResource(R.string.ui_skip_google_s_scan_for_these), if (state.skipScan) stringResource(R.string.ui_on_google_play_protect_doesn_t)
+                    else stringResource(R.string.ui_off_an_app_google_flags_e), state.skipScan) { viewModel.setSkipScan(it) }
+                if (state.pickerMessage.isNotEmpty()) Text(tr(state.pickerMessage), style = MaterialTheme.typography.bodyMedium, color = GoldenTheme.status.warn)
+                if (state.pickerRows.isEmpty()) Text(stringResource(R.string.ui_reading_the_app_list), style = MaterialTheme.typography.titleMedium)
             }
         }
         sections.forEach { (title, rows) ->
@@ -299,10 +314,13 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         color = if (r.supported) MaterialTheme.colorScheme.onSurface else quiet)
                     if (r.plays.isNotEmpty()) Text(r.plays, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.primary)
-                    Text(if (on) "Ticked ✓" else if (!r.supported) "Adreno only" else if (r.installed) "Installed" else if (r.installOnly) "Install only" else "Installs and sets up", style = MaterialTheme.typography.bodySmall,
+                    Text(if (on) stringResource(R.string.ui_ticked) else if (!r.supported) stringResource(R.string.ui_adreno_only) else if (r.installed) stringResource(R.string.ui_installed) else if (r.installOnly) com.example.sdcardautoloadforandroidsetup.data.AppSections.BY_HAND else com.example.sdcardautoloadforandroidsetup.data.AppSections.SETS_UP, style = MaterialTheme.typography.bodySmall,
                         color = if (r.installed) ok else quiet, textAlign = TextAlign.Center)
                 }
             }
+        }
+        if (state.pickerRows.any(expert)) item(key = "expert-tools", span = { GridItemSpan(maxLineSpan) }) {
+            SwitchRow(stringResource(R.string.ui_show_expert_tools), stringResource(R.string.ui_fan_speed_sleep_and_screen_tools), expertTools) { expertTools = it }
         }
     }
     // The bar that follows the screen: what is ticked, and the one button that starts it.
@@ -315,11 +333,11 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
         Text("${ticked.size} ticked: " + names.joinToString(), style = MaterialTheme.typography.bodyMedium, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         // 76x7 (owner 7 Dec, Moto): "Connect first" is a button to the Wireless debugging connect steps, not just a warning.
-        if (!ready) { if (state.selectedVolume == null) Text("Put the card in first", style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
-            else GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text("Connect first") } }
-        if (ticked.size == 1) GoldTextButton(onClick = { asked = state.pickerRows.firstOrNull { it.id in ticked } }) { Text("Details") }
-        GoldTextButton(onClick = { ticked = emptySet() }) { Text("Clear") }
-        GoldButton(onClick = { val go = ticked; ticked = emptySet(); viewModel.installApps(go) }, enabled = ready && !state.isRunning) { Text("Get it under way") }
+        if (!ready) { if (state.selectedVolume == null) Text(stringResource(R.string.ui_put_the_card_in_first), style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
+            else GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text(stringResource(R.string.ui_connect_first)) } }
+        if (ticked.size == 1) GoldTextButton(onClick = { asked = state.pickerRows.firstOrNull { it.id in ticked } }) { Text(stringResource(R.string.ui_details)) }
+        GoldTextButton(onClick = { ticked = emptySet() }) { Text(stringResource(R.string.ui_clear)) }
+        GoldButton(onClick = { val go = ticked; ticked = emptySet(); viewModel.installApps(go) }, enabled = ready && !state.isRunning) { Text(stringResource(R.string.ui_get_it_under_way)) }
     }
     }
     asked?.let { r ->
@@ -339,25 +357,25 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                     }
                     if (r.about.isNotEmpty()) Text(r.about, style = MaterialTheme.typography.bodyMedium, color = quiet)
                     Text(when {
-                        needsApk -> "It's a paid app, so choose your own APK first."
-                        r.installOnly && r.installed -> "Installed. RGF Setup doesn't set this one up."
-                        r.installOnly -> "Downloads it from its own source and installs it. RGF Setup doesn't set this one up."
-                        r.installed -> "Installed. Setting it up again repeats its steps."
-                        else -> "Downloads it from its own source."
+                        needsApk -> stringResource(R.string.ui_it_s_a_paid_app_so)
+                        r.installOnly && r.installed -> stringResource(R.string.ui_installed_rgf_setup_doesn_t_set)
+                        r.installOnly -> stringResource(R.string.ui_downloads_it_from_its_own_source)
+                        r.installed -> stringResource(R.string.ui_installed_setting_it_up_again_repeats)
+                        else -> stringResource(R.string.ui_downloads_it_from_its_own_source_2)
                     }, style = MaterialTheme.typography.bodySmall, color = quiet)
-                    if (!ready) { if (state.selectedVolume == null) Text("Put the card in first.", style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
-                        else GoldTextButton(onClick = { asked = null; viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text("Connect first") } }
-                    if (needsApk) GoldButton(onClick = { asked = null; esdePicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Choose the APK") }
+                    if (!ready) { if (state.selectedVolume == null) Text(stringResource(R.string.ui_put_the_card_in_first_2), style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
+                        else GoldTextButton(onClick = { asked = null; viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text(stringResource(R.string.ui_connect_first)) } }
+                    if (needsApk) GoldButton(onClick = { asked = null; esdePicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_choose_the_apk)) }
                     else if (!r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.PLAY_PAID)
-                        GoldButton(onClick = { asked = null; viewModel.openPlayStore(r.pkg.ifEmpty { r.id }) }, modifier = Modifier.fillMaxWidth()) { Text("Open in the Play Store") }
+                        GoldButton(onClick = { asked = null; viewModel.openPlayStore(r.pkg.ifEmpty { r.id }) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_open_in_the_play_store)) }
                     else {
-                        if (!r.installOnly) GoldButton(onClick = { asked = null; viewModel.installApp(r.id, true) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (r.installed) "Set it up again" else "Install and set up") }
-                        if (!r.installed) GoldOutlinedButton(onClick = { asked = null; viewModel.installApp(r.id, false) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (r.installOnly) "Install" else "Install only") }
+                        if (!r.installOnly) GoldButton(onClick = { asked = null; viewModel.installApp(r.id, true) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (r.installed) stringResource(R.string.ui_set_it_up_again) else stringResource(R.string.ui_install_and_set_up)) }
+                        if (!r.installed) GoldOutlinedButton(onClick = { asked = null; viewModel.installApp(r.id, false) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (r.installOnly) stringResource(R.string.ui_install) else stringResource(R.string.ui_install_only)) }
                         if (r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.PAID_DEFAULTS) GoldOutlinedButton(onClick = { asked = null; viewModel.applyPaidDefaults(listOf(r.pkg.ifEmpty { r.id })) },
-                            enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("Update to default settings") }
-                        if (r.installed) GoldOutlinedButton(onClick = { asked = null; openApp(context, r.pkg.ifEmpty { r.id }) }, modifier = Modifier.fillMaxWidth()) { Text("Open") }
+                            enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_update_to_default_settings)) }
+                        if (r.installed) GoldOutlinedButton(onClick = { asked = null; openApp(context, r.pkg.ifEmpty { r.id }) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_open)) }
                     }
-                    GoldTextButton(onClick = { asked = null }) { Text("Close") }
+                    GoldTextButton(onClick = { asked = null }) { Text(stringResource(R.string.ui_close)) }
                 }
             }
         }
@@ -373,49 +391,62 @@ fun InfoScreen(viewModel: MainViewModel) {
     @Composable fun InfoBullet(t: String) = Row { Text("•  ", style = MaterialTheme.typography.bodyMedium); Text(t, style = MaterialTheme.typography.bodyMedium) }
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("RGF Setup version ${viewModel.appVersion}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.ui_rgf_setup_version_x, viewModel.appVersion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // 1.0.1 (owner, 1 Dec): the daily "new version" check, with its off switch.
         val infoState by viewModel.uiState.collectAsState()
-        SwitchRow("Tell me when a new version is out",
+        SwitchRow(stringResource(R.string.ui_tell_me_when_a_new_version),
             if (infoState.updateCheck) "On: once a day RGF Setup asks GitHub (github.com/${com.example.sdcardautoloadforandroidsetup.data.UpdateCheck.REPO}) for the newest version. Nothing about you or this handheld is sent."
-            else "Off: RGF Setup doesn't check for new versions.", infoState.updateCheck) { viewModel.setUpdateCheck(it) }
+            else stringResource(R.string.ui_off_rgf_setup_doesn_t_check), infoState.updateCheck) { viewModel.setUpdateCheck(it) }
         if (infoState.updateAvailable.isNotEmpty()) UpdateBanner(infoState.updateAvailable, infoState.updateUrl)
-        InfoHeading("How it works")
-        InfoText("RGF Setup gets an Android handheld ready to play. On your SD card or internal storage, it:")
-        InfoBullet("finds your games, BIOS and firmware;")
-        InfoBullet("installs the emulators and front ends you choose, from their official sources (Obtainium and the developers' own releases). Paid apps come from the Play Store, under your own account;")
-        InfoBullet("sets each one up with best-practice settings: games folders, BIOS, controls, graphics, the Turnip GPU driver where it helps, and RetroAchievements when you sign in.")
-        InfoText("It reaches each emulator through Wireless debugging (or Shizuku), which you turn on yourself. Through that connection it presses buttons for you, the same way you would.")
-        InfoHeading("What RGF Setup will do")
-        InfoBullet("Install only the apps you tick.")
-        InfoBullet("Change settings inside those apps only, and make a backup of the settings files it changes first.")
-        InfoBullet("Grant those apps the access they need, such as storage, so setup runs hands off.")
-        InfoBullet("Accept those apps' first-run terms for you, but only if you said yes to that.")
-        InfoBullet("Turn off Google Play Protect's install scan while it installs apps, if you chose \"Skip Google's scan\". It is turned back on straight after the installs, or within 2 hours at the latest, even if RGF Setup is closed or the connection drops: for that, RGF Setup gives itself permission to change that one setting and sets a timer.")
+        // 23 Dec (owner): supporters are thanked here, by name.
+        SupportersList()
+        InfoHeading(stringResource(R.string.ui_how_it_works))
+        InfoText(stringResource(R.string.ui_rgf_setup_gets_an_android_handheld))
+        InfoBullet(stringResource(R.string.ui_finds_your_games_bios_and_firmware))
+        InfoBullet(stringResource(R.string.ui_installs_the_emulators_and_front_ends))
+        InfoBullet(stringResource(R.string.ui_sets_each_one_up_with_best))
+        InfoText(stringResource(R.string.ui_it_reaches_each_emulator_through_wireless))
+        InfoHeading(stringResource(R.string.ui_what_rgf_setup_will_do))
+        InfoBullet(stringResource(R.string.ui_install_only_the_apps_you_tick))
+        InfoBullet(stringResource(R.string.ui_change_settings_inside_those_apps_only))
+        InfoBullet(stringResource(R.string.ui_grant_those_apps_the_access_they))
+        InfoBullet(stringResource(R.string.ui_accept_those_apps_first_run_terms))
+        InfoBullet(stringResource(R.string.ui_turn_off_google_play_protect_s))
 
-        InfoBullet("Keep a log on your card that you can read or share.")
-        InfoHeading("What RGF Setup won't do")
-        InfoBullet("Delete, move or rename your games, saves, BIOS or firmware. (Cannoli sorts some games into subfolders itself, only if you allow it.)")
-        InfoBullet("Sign in or out of any account for you, or ask for your password, except RetroAchievements, which you sign in to yourself on its tab.")
-        InfoBullet("Buy anything, or install paid apps from anywhere but the Play Store.")
-        InfoBullet("Change system settings beyond what this page lists, or turn on Developer options or Wireless debugging for you.")
-        InfoBullet("Send your data anywhere. Your logs stay on your handheld unless you share them.")
+        InfoBullet(stringResource(R.string.ui_keep_a_log_on_your_card))
+        InfoHeading(stringResource(R.string.ui_what_rgf_setup_won_t_do))
+        InfoBullet(stringResource(R.string.ui_delete_move_or_rename_your_games))
+        InfoBullet(stringResource(R.string.ui_sign_in_or_out_of_any))
+        InfoBullet(stringResource(R.string.ui_buy_anything_or_install_paid_apps))
+        InfoBullet(stringResource(R.string.ui_change_system_settings_beyond_what_this))
+        InfoBullet(stringResource(R.string.ui_send_your_data_anywhere_your_logs))
         // Build 72 (BUILD72_SPEC 2.5): the apps set up by hand in this version.
         val byHand = remember { viewModel.byHandNames() }
         if (byHand.isNotEmpty()) {
-            InfoHeading("Coming in an update")
+            InfoHeading(stringResource(R.string.ui_coming_in_an_update))
             InfoText("RGF Setup installs these, but you set them up yourself for now. Their steps are under To do by hand after a run: " + byHand.joinToString() + ".")
         }
-        InfoHeading("If Set Up stops part-way")
-        InfoBullet("If Wireless debugging turns off during Set Up, switch it back on in Developer options (the notification opens it). Set Up connects again and carries on by itself.")
-        InfoBullet("If RGF Setup was closed or the handheld restarted, open RGF Setup and answer Yes to \"Carry on where you left off?\". It skips what is done and keeps your answers.")
-        InfoBullet("If it asks you to pair again, follow the Access page, then carry on the same way.")
-        InfoHeading("Your responsibility")
-        InfoText("RGF Setup is free, unofficial and provided \"as is\", without warranty of any kind. You use it at your own risk.")
-        InfoBullet("You are responsible for the games, BIOS, firmware and keys on your handheld, and for owning them legally.")
-        InfoBullet("The emulators and front ends belong to their own developers, under their own licences and terms. When you allow RGF Setup to accept their terms on your behalf, you accept them yourself.")
-        InfoBullet("RetroGodFox and RGF Setup are not responsible for any loss of data or saves, damage, account issues or other problems that come from using it.")
-        InfoBullet("Back up anything important before you start.")
-        InfoText("RGF Setup is not affiliated with Google, Retroid, Anbernic, AYANEO, Konkr or any emulator project.")
+        InfoHeading(stringResource(R.string.ui_if_set_up_stops_part_way))
+        InfoBullet(stringResource(R.string.ui_if_wireless_debugging_turns_off_during))
+        InfoBullet(stringResource(R.string.ui_if_rgf_setup_was_closed_or))
+        InfoBullet(stringResource(R.string.ui_if_it_asks_you_to_pair))
+        InfoHeading(stringResource(R.string.ui_your_responsibility))
+        InfoText(stringResource(R.string.ui_rgf_setup_is_free_unofficial_and))
+        InfoBullet(stringResource(R.string.ui_you_are_responsible_for_the_games))
+        InfoBullet(stringResource(R.string.ui_the_emulators_and_front_ends_belong))
+        InfoBullet(stringResource(R.string.ui_retrogodfox_and_rgf_setup_are_not))
+        InfoBullet(stringResource(R.string.ui_back_up_anything_important_before_you))
+        InfoText(stringResource(R.string.ui_rgf_setup_is_not_affiliated_with))
     }
+}
+
+/** The tab's name in the handheld's language (22 Dec 2026, translations). [AppTab.label] stays English for logs and tests. */
+@Composable
+private fun AppTab.title(): String = when (this) {
+    AppTab.SETUP -> stringResource(R.string.ui_set_up)
+    AppTab.APPS -> stringResource(R.string.ui_apps)
+    AppTab.ARTWORK -> stringResource(R.string.ui_artwork)
+    AppTab.RA -> label
+    AppTab.EXTRAS -> stringResource(R.string.ui_fan_translations_hacks_recomps)
+    AppTab.INFO -> stringResource(R.string.ui_info)
 }

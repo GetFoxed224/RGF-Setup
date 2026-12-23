@@ -4,7 +4,7 @@ package com.example.sdcardautoloadforandroidsetup.data
  * Build 72 (BUILD72_SPEC 6, RUN70 R14; owner: update pop-ups handled, "press yes, wait 45 s, carry on" where the update
  * happens inside the app): one decision for the windows that can cover a step. Pure, unit-tested on the crawl dumps:
  * - Xendroid "No updates available" > OK: maps/xendroid.compose/crawl-0b11201-rotate/01-first.xml (XENDROID_CRAWL_0b11201_rotate.md)
- * - NeoStation "Systems Update Available" > UPDATE NOW, up to 45 s: maps/com.neogamelab.neostation/crawl-1.0.0-rc.2-rotate/15-p15.xml
+ * - NeoStation "Systems Update Available" > LATER (owner, 17 Dec: No to every update): maps/com.neogamelab.neostation/crawl-1.0.0-rc.2-rotate/15-p15.xml
  * - Google Play wall (com.android.vending "Buy game"): never pressed, Back: maps/org.devmiyax.yabasanshioro2.pro/crawl-1.20.53-rp6/02-p01-fresh.xml
  * - Android's "<app> isn't responding" > Wait, never Close app: maps/com.armsx3/crawl-1.7.2-rotate/12-picked.xml (ARMSX3_CRAWL_1.7.2_rotate.md)
  * - Android's "Open with" chooser > Back: maps/info.cemu.cemu/crawl-0.5.2-duo/63-open-cemu-folder.xml (CEMU_CRAWL_0.5.2_duo.md)
@@ -34,11 +34,14 @@ object WindowRules {
             Act("isn't responding", "Wait", "android", "Android said it isn't responding: pressed Wait")
         has(items, "android", "^Open with$") && has(items, "android", "^Just once$|^Always$") ->
             Act("Open with", null, "android", "an \"Open with\" box opened and was closed")
+        // 1.1 slice 1 (maps/_boxes/wave_avd.xml, Android 17 virtual handheld): Android's hint over an app's first full-screen page.
+        has(items, "com.android.systemui", "^Viewing full screen$") && has(items, "com.android.systemui", "^Got it$") ->
+            Act("full-screen hint", "Got it", "com.android.systemui", "Android's full-screen hint was closed")
         app == "xendroid.compose" && has(items, app, "^No updates available$") ->
             Act("Xendroid update box", "OK", app, "its \"No updates available\" box: OK")
         app == "com.neogamelab.neostation" && has(items, app, "^Systems Update Available") && has(items, app, "^UPDATE NOW$") ->
-            Act("NeoStation update", "UPDATE NOW", app, "its systems update accepted (waited for it)", "^Systems Update Available", 45_000)
-        (app == "org.azahar_emu.azahar" || app == "io.github.rfandango.azahar" || app == "io.github.lime3ds.android" || app == "org.vita3k.emulator") && has(items, app, "^Update Available$") ->
+            Act("NeoStation update", "LATER", app, "its systems update offer: said No")
+        (app == "org.azahar_emu.azahar" || app == "io.github.rfandango.azahar" || app == "io.github.azaharplus.android" || app == "io.github.lime3ds.android" || app == "org.vita3k.emulator") && has(items, app, "^Update Available$") ->
             Act("Update Available", "Cancel", app, "its \"Update Available\" box only opens a web page: closed")
         else -> null
     }

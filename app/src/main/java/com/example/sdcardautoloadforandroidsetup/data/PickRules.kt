@@ -116,9 +116,22 @@ object PickerRead {
     fun drawerRow(items: List<PickRules.Box>, name: String): PickRules.Box? =
         drawerRows(items).firstOrNull { it.text.trim().equals(name.trim(), true) }
 
+    /**
+     * 23 Dec (owner, Odin 3 Portal aPS3e picker): the card's drawer row is found by its eject button, whatever the card is
+     * called ("Samsung SD card", "SanDisk", "Disk", …). Only removable storage has one; internal storage and app rows
+     * (aPS3e, Xenia Edge) never do. Exactly one such row, or null.
+     */
+    fun ejectRow(items: List<PickRules.Box>): PickRules.Box? {
+        val ejects = items.filter { e -> e.text.trim().equals("Eject", true) || e.viewId.endsWith(":id/eject_icon") ||
+            e.viewId.endsWith(":id/action_icon") || e.viewId.endsWith(":id/action_icon_area") }
+        if (ejects.isEmpty()) return null
+        return drawerRows(items).filter { t -> ejects.any { e -> e.top < t.bottom + t.height && e.bottom > t.top - t.height && e.left >= t.left } }
+            .filter { t -> PROVIDERS.none { it.equals(t.text.trim(), true) } }.singleOrNull()
+    }
+
     /** App storage providers seen in the drawer (APP_KNOWLEDGE 1.1 rule 1): never the card. */
     val PROVIDERS = setOf("aPS3e", "aX360e", "Cemu", "Citra", "Dolphin Emulator", "DraStic", "Drive", "Eden", "RetroArch",
-        "RetroArch (AArch64)", "Bug reports", "XenDroid", "Images", "Videos", "Audio", "Documents", "Recent", "Downloads", "Large files", "This week")
+        "RetroArch (AArch64)", "Bug reports", "XenDroid", "Xenia Edge", "Lemon", "Azahar", "Vita3K", "ARMSX2", "ARMSX3", "NetherSX2", "Images", "Videos", "Audio", "Documents", "Recent", "Downloads", "Large files", "This week")
 
     /**
      * An unknown card label (spec 5.3): the drawer's storage rows are the title rows under its header that are not an app

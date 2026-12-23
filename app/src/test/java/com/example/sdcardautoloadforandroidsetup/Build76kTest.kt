@@ -81,15 +81,15 @@ class Build76kTest {
 
     @Test fun edenAddsTheCardsSwitchFolderFromItsMainScreenWhenTheLibraryIsEmpty() {
         val t = src.resolve("data/TapScripts.kt").readText()
-        val fn = t.substring(t.indexOf("val EDEN_SETUP"), t.indexOf("val EDEN_SETUP") + 6000)
+        val fn = t.substring(t.indexOf("private fun edenFamily("), t.indexOf("private fun edenBoxTicked(")) // 76y56: one script for Eden, Eden Duo and Lemon
         val i = fn.indexOf("Step.IfShown(\"No files were found\", (if (roms == null")
         assertTrue(i > 0)
-        assertTrue(fn.indexOf("pressId(\":id/add_directory\"", i) > i)
+        assertTrue(fn.contains("pressId(\":id/add_directory\"")); assertTrue(fn.indexOf("addFolder", i) > i)
         assertTrue(fn.contains("No files were found"))
-        assertTrue(fn.indexOf("pickIn(sw)", i) > fn.indexOf("add_directory", i))
-        assertTrue(fn.indexOf("edenBoxTicked()", i) > fn.indexOf("pickIn(sw)", i))
-        assertTrue(fn.indexOf("Step.WaitGone(\"No files were found\"", i) > fn.indexOf("edenBoxTicked()", i))
-        assertTrue(fn.indexOf("Step.Do { edenSettings() }") > i)           // before the controls steps
+        assertTrue(fn.indexOf("pickIn(sw)", i) > fn.indexOf("addFolder", i))
+        assertTrue(fn.indexOf("edenBoxTicked(pkg, app)", i) > fn.indexOf("pickIn(sw)", i))
+        assertTrue(fn.indexOf("Step.WaitGone(\"No files were found\"", i) > fn.indexOf("edenBoxTicked(pkg, app)", i))
+        assertTrue(fn.indexOf("Step.Do { edenSettings(pkg, app) }") > i)           // before the controls steps
         assertTrue(fn.contains("noSwitchGames(sw)"))      // only when the Switch folder holds games
     }
 

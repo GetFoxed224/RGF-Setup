@@ -354,7 +354,10 @@ object AdbWireless {
             val all = pm.queryIntentActivities(i, 0).filter { it.activityInfo.exported && it.activityInfo.permission == null }
             val target = all.firstOrNull { it.activityInfo.name.contains("Wireless", true) || it.activityInfo.name.contains("Adb", true) }
                 ?: all.firstOrNull { it.activityInfo.name.contains("Development", true) } ?: all.firstOrNull()
-            if (target != null) return i.setClassName(settingsPkg, target.activityInfo.name)
+            // 76y90 (RG DDS, Android 15): that dashboard stays under the Wireless debugging page and opens it again on
+            // every swipe back, so the user is stuck for many swipes. NO_HISTORY finishes the dashboard once the page is
+            // on top, so one back returns to RGF.
+            if (target != null) return i.setClassName(settingsPkg, target.activityInfo.name).addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
         } catch (_: Exception) {}
         return settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
             putExtra(":settings:show_fragment", WIRELESS_FRAGMENT)

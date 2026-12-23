@@ -1,5 +1,7 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import com.example.sdcardautoloadforandroidsetup.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +71,7 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
     val preflight = rememberPreflight(state, viewModel)
     val toGet = state.pickerRows.count { it.id in selected && !it.installed }
     var link by rememberSaveable { mutableStateOf("") }
+    var expertTools by rememberSaveable { mutableStateOf(false) }
     val esdePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         viewModel.setEsdeFile(uri)
     }
@@ -84,7 +87,7 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
         topBar = {
             TopAppBar(
                 expandedHeight = if (short) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
-                title = { Text("Choose apps", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) },
+                title = { Text(stringResource(R.string.ui_choose_apps), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) },
                 navigationIcon = {
                     GoldIconButton(onClick = { viewModel.closePicker() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -106,7 +109,7 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         modifier = m.heightIn(min = if (short) 44.dp else 56.dp)
                     ) {
                         Text(
-                            if (state.pickerForPlan) "USE THIS LIST (${selected.size})" else if (toGet > 0) "DOWNLOAD AND INSTALL $toGet APP${if (toGet == 1) "" else "S"}" else "CONTINUE SET UP",
+                            if (state.pickerForPlan) stringResource(R.string.ui_use_this_list_x, selected.size) else if (toGet > 0) "DOWNLOAD AND INSTALL $toGet APP${if (toGet == 1) "" else "S"}" else stringResource(R.string.ui_continue_set_up),
                             style = MaterialTheme.typography.titleSmall
                         )
                     }
@@ -134,7 +137,7 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator()
-                    Text("Getting the newest app list…")
+                    Text(stringResource(R.string.ui_getting_the_newest_app_list))
                 }
             }
             return@Scaffold
@@ -149,7 +152,7 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         OutlinedTextField(
                             value = link,
                             onValueChange = { link = it },
-                            label = { Text("Add an app from a GitHub link") },
+                            label = { Text(stringResource(R.string.ui_add_an_app_from_a_github)) },
                             placeholder = { Text("github.com/owner/project") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
@@ -157,10 +160,10 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                             modifier = Modifier.weight(1f)
                         )
                         GoldButton(onClick = { viewModel.addLink(link); link = "" }, enabled = link.isNotBlank(),
-                            modifier = Modifier.heightIn(min = 48.dp)) { Text("Add") }
+                            modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_add)) }
                     }
                     PreflightRows(preflight, info = false)
-                    if (state.pickerMessage.isNotEmpty()) Text(state.pickerMessage, style = MaterialTheme.typography.bodySmall)
+                    if (state.pickerMessage.isNotEmpty()) Text(tr(state.pickerMessage), style = MaterialTheme.typography.bodySmall)
                 }
             }
             item {
@@ -168,12 +171,18 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${selected.size} of ${state.pickerRows.size} ticked", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    GoldTextButton(onClick = { viewModel.pickPreset("golden") }) { Text("My list") }
-                    GoldTextButton(onClick = { viewModel.pickPreset("all") }) { Text("All") }
-                    GoldTextButton(onClick = { viewModel.pickPreset("none") }) { Text("None") }
+                    Text(stringResource(R.string.ui_x_of_x_ticked, selected.size, state.pickerRows.size), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    GoldTextButton(onClick = { viewModel.pickPreset("golden") }) { Text(stringResource(R.string.ui_my_list)) }
+                    GoldTextButton(onClick = { viewModel.pickPreset("all") }) { Text(stringResource(R.string.ui_all)) }
+                    GoldTextButton(onClick = { viewModel.pickPreset("none") }) { Text(stringResource(R.string.ui_none)) }
                 }
-                if (state.pickerForPlan) Text("Front ends are chosen on the Front end page.",
+                // 76y91 (owner, 22 Dec): a recommended two-screen set, added to the ticks; every tick can still be changed.
+                if (state.dualScreenOffered) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.ui_two_screens_tick_the_usual_emulators),
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    GoldTextButton(onClick = { viewModel.pickPreset("dual") }) { Text(stringResource(R.string.ui_dual_screen)) }
+                }
+                if (state.pickerForPlan) Text(stringResource(R.string.ui_front_ends_are_chosen_on_the),
                     Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
                 if (!state.pickerForPlan) Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -181,19 +190,22 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                 ) {
                     androidx.compose.material3.Switch(checked = state.pickerOnly, onCheckedChange = { viewModel.setPickerOnly(it) })
                     Text(
-                        if (state.pickerOnly) "Only the ticked apps: install or redo just these, leave everything else as it is"
-                        else "Set up only the ticked apps (off: the whole handheld)",
+                        if (state.pickerOnly) stringResource(R.string.ui_only_the_ticked_apps_install_or)
+                        else stringResource(R.string.ui_set_up_only_the_ticked_apps),
                         Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 if (!state.pickerForPlan) {
-                    PickerSwitch("Add missing games folders", "Makes a folder in Roms for each main system that has none", state.makeFolders) { viewModel.setMakeFolders(it) }
-                    if (ESDE_ID in selected) PickerSwitch("Let ES-DE create a folder for every system",
-                        if (state.esdeFolders) "Empty folders for all the systems it knows, beside yours" else "Off: ES-DE's own question is skipped when you have folders", state.esdeFolders) { viewModel.setEsdeFolders(it) }
+                    PickerSwitch(stringResource(R.string.ui_add_missing_games_folders), stringResource(R.string.ui_makes_a_folder_in_roms_for), state.makeFolders) { viewModel.setMakeFolders(it) }
+                    if (ESDE_ID in selected) PickerSwitch(stringResource(R.string.ui_let_es_de_create_a_folder),
+                        if (state.esdeFolders) stringResource(R.string.ui_empty_folders_for_all_the_systems) else stringResource(R.string.ui_off_es_de_s_own_question), state.esdeFolders) { viewModel.setEsdeFolders(it) }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            state.pickerRows.groupBy { it.section }.forEach { (section, rows) ->
+            // Tools that change the handheld itself stay out of a beginner's way; one that is ticked or installed is always shown.
+            val expert = { r: PickerRow -> r.pkg in com.example.sdcardautoloadforandroidsetup.data.AppSections.EXPERT && r.id !in selected && !r.installed }
+            val shown = if (expertTools) state.pickerRows else state.pickerRows.filterNot(expert)
+            shown.groupBy { it.section }.forEach { (section, rows) ->
                 item(key = "h-$section") {
                     Text(section, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary)
@@ -208,6 +220,9 @@ fun AppPickerScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+            }
+            if (state.pickerRows.any(expert)) item(key = "expert-tools") {
+                PickerSwitch(stringResource(R.string.ui_show_expert_tools), stringResource(R.string.ui_fan_speed_and_screen_tools_they), expertTools) { expertTools = it }
             }
         }
         }
@@ -236,14 +251,15 @@ private fun PickTile(row: PickerRow, ticked: Boolean, modifier: Modifier, onTogg
             color = if (row.supported) MaterialTheme.colorScheme.onSurface else quiet)
         val link = row.id.startsWith("link:")
         val about = when {
-            row.plays.isNotEmpty() && row.installOnly && !link -> row.plays + " · installs only"
             row.plays.isNotEmpty() -> row.plays
-            row.installOnly && !link -> "Downloads and installs it. Not set up by RGF Setup"
+            row.installOnly && !link -> "RGF Setup installs it, the rest is yours"
             else -> row.about
         }
         if (about.isNotEmpty()) Text(about, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             color = if (ticked) MaterialTheme.colorScheme.onSecondaryContainer else quiet)
-        if (row.installed) GoldTag("Installed", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        Text(if (row.installOnly) com.example.sdcardautoloadforandroidsetup.data.AppSections.BY_HAND else com.example.sdcardautoloadforandroidsetup.data.AppSections.SETS_UP,
+            style = MaterialTheme.typography.labelMedium, color = if (ticked) MaterialTheme.colorScheme.onSecondaryContainer else if (row.installOnly) quiet else MaterialTheme.colorScheme.primary)
+        if (row.installed) GoldTag(stringResource(R.string.ui_installed), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
         Spacer(Modifier.weight(1f, fill = false))
         GlowLine(ticked)
     }

@@ -1,5 +1,6 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -32,10 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -121,13 +119,13 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("RGF Setup", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.ui_rgf_setup), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     }
                 },
                 actions = {
-                    if (state.hasResults) GoldTextButton(onClick = { viewModel.openResults(true) }) { Text("Results") }
-                    GoldTextButton(onClick = { viewModel.openLog(true) }, enabled = !state.isRunning) { Text("Log") }
-                    GoldTextButton(onClick = { viewModel.setAdvanced(false) }, enabled = !state.isRunning) { Text("Wizard") }
+                    if (state.hasResults) GoldOutlinedButton(onClick = { viewModel.openResults(true) }, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.ui_results)) }
+                    GoldOutlinedButton(onClick = { viewModel.openLog(true) }, enabled = !state.isRunning, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.ui_log)) }
+                    GoldOutlinedButton(onClick = { viewModel.setAdvanced(false) }, enabled = !state.isRunning, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.ui_wizard)) }
                     GoldIconButton(onClick = { viewModel.refreshStorageAndPermissions() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
@@ -145,7 +143,7 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Section("Storage") {
+                Section(stringResource(R.string.ui_storage)) {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -164,14 +162,14 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                     }
                     Text(
                         "Handheld profile: ${state.deviceProfile}" +
-                            if (state.manifestSource.isNotEmpty()) "\nInstructions from: ${state.manifestSource}" else "",
+                            if (state.manifestSource.isNotEmpty()) stringResource(R.string.ui_instructions_from_x, state.manifestSource) else "",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
 
             item {
-                Section("Access") {
+                Section(stringResource(R.string.ui_access)) {
                     // Set Up can run commands through Wireless debugging instead of Shizuku.
                     // Test 75i: which route is in use is told truthfully: a Wireless debugging that switched off is rechecked live (a thread), and the Retroid / AYN root service has its own row.
                     androidx.compose.runtime.LaunchedEffect(Unit) { kotlin.concurrent.thread(isDaemon = true) { try { if (com.example.sdcardautoloadforandroidsetup.data.AdbWireless.supported && !com.example.sdcardautoloadforandroidsetup.data.AdbWireless.recheck()) viewModel.refreshStorageAndPermissions() } catch (_: Exception) {} } }
@@ -241,29 +239,29 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                     var raPass by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
                     androidx.compose.runtime.LaunchedEffect(state.raUser) { if (state.raUser != null) raPass = "" }
                     if (state.raUser != null) {
-                        Text("Signed in as ${state.raUser}. Set Up signs your emulators in with it (no password is stored in them).",
+                        Text(stringResource(R.string.ui_signed_in_as_x_set_up_2, state.raUser.orEmpty()),
                             style = MaterialTheme.typography.bodySmall)
-                        GoldTextButton(onClick = { viewModel.raSignOut() }) { Text("Sign out") }
+                        GoldTextButton(onClick = { viewModel.raSignOut() }) { Text(stringResource(R.string.ui_sign_out)) }
                     } else {
-                        Text("Sign in once here and Set Up signs every emulator that supports RetroAchievements in for you.",
+                        Text(stringResource(R.string.ui_sign_in_once_here_and_set_2),
                             style = MaterialTheme.typography.bodySmall)
                         androidx.compose.material3.OutlinedTextField(value = raUser, onValueChange = { raUser = it },
-                            label = { Text("Username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            label = { Text(stringResource(R.string.ui_username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         androidx.compose.material3.OutlinedTextField(value = raPass, onValueChange = { raPass = it },
-                            label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.ui_password)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false))
                         GoldButton(onClick = { viewModel.raSignIn(raUser, raPass) },
-                            enabled = !state.raBusy) { Text("Sign in") }
+                            enabled = !state.raBusy) { Text(stringResource(R.string.ui_sign_in)) }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GoldChip(selected = !state.raHardcore, onClick = { viewModel.raSetHardcore(false) },
-                            label = { Text("Softcore (save states work)") })
+                            label = { Text(stringResource(R.string.ui_softcore_save_states_work)) })
                         GoldChip(selected = state.raHardcore, onClick = { viewModel.raSetHardcore(true) },
-                            label = { Text("Hardcore (no save states)") })
+                            label = { Text(stringResource(R.string.ui_hardcore_no_save_states)) })
                     }
-                    if (state.raMessage.isNotEmpty()) Text(state.raMessage, style = MaterialTheme.typography.bodySmall)
+                    if (state.raMessage.isNotEmpty()) Text(tr(state.raMessage), style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -271,19 +269,19 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                 val mediaPicker = androidx.activity.compose.rememberLauncherForActivityResult(
                     androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
                 ) { uri -> if (uri != null) viewModel.setMediaFolder(uri) }
-                Section("Scraped media") {
-                    Text("One artwork folder for every front end. Set Up points ES-DE at it, and NeoStation imports from ES-DE.",
+                Section(stringResource(R.string.ui_scraped_media)) {
+                    Text(stringResource(R.string.ui_one_artwork_folder_for_every_front),
                         style = MaterialTheme.typography.bodySmall)
                     Text(state.mediaFolder.ifEmpty { "ES-DE's downloaded_media on the card (default)" },
                         style = MaterialTheme.typography.bodyMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                    GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !state.isRunning) { Text("Choose folder") }
+                    GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_choose_folder)) }
                 }
             }
 
             item {
-                Section("Keys and firmware") {
+                Section(stringResource(R.string.ui_keys_and_firmware)) {
                     Text(
-                        "Found on the card automatically. Tap Choose to use a different file. Switch keys and firmware are installed into Eden for you; PS3 and Vita firmware are installed inside those emulators for you.",
+                        stringResource(R.string.ui_found_on_the_card_automatically_tap),
                         style = MaterialTheme.typography.bodySmall
                     )
                     com.example.sdcardautoloadforandroidsetup.data.FirmwareFinder.LABELS.forEach { (key, label) ->
@@ -303,24 +301,24 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             GoldTextButton(
                                 onClick = { pendingFirmwareKey = key; firmwarePicker.launch(arrayOf("*/*")) },
                                 enabled = !state.isRunning
-                            ) { Text("Choose") }
+                            ) { Text(stringResource(R.string.ui_choose)) }
                         }
                     }
                 }
             }
 
             item {
-                Section("Run", highlight = true) {
+                Section(stringResource(R.string.ui_run), highlight = true) {
                     if (state.interrupted && !state.isRunning) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             StatusIcon(Icons.Filled.Warning, warn, "Warning")
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "Set Up was stopped part-way. Continue picks up where it left off (finished parts are skipped).",
+                                stringResource(R.string.ui_set_up_was_stopped_part_way),
                                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)
                             )
                             GoldTextButton(onClick = { viewModel.continueRun() }) {
-                                Text("Continue")
+                                Text(stringResource(R.string.ui_continue))
                             }
                         }
                     }
@@ -329,29 +327,29 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             selected = state.fromScratch,
                             onClick = { viewModel.setFromScratch(true) },
                             enabled = !state.isRunning,
-                            label = { Text("Set up from scratch") }
+                            label = { Text(stringResource(R.string.ui_set_up_from_scratch)) }
                         )
                         GoldChip(
                             selected = !state.fromScratch,
                             onClick = { viewModel.setFromScratch(false) },
                             enabled = !state.isRunning,
-                            label = { Text("Restore a saved setup") }
+                            label = { Text(stringResource(R.string.ui_restore_a_saved_setup)) }
                         )
                         GoldChip(
                             selected = state.dpadOnly,
                             onClick = { viewModel.setDpadOnly(!state.dpadOnly) },
                             enabled = !state.isRunning,
-                            label = { Text("No analog sticks (D-pad only)") }
+                            label = { Text(stringResource(R.string.ui_no_analog_sticks_d_pad_only)) }
                         )
                     }
                     if (!state.fromScratch) {
                         // The setups Capture saved on this card: choose one, then Set Up installs its apps
                         // from the card and puts its settings back.
                         if (state.savedSetups.isEmpty()) {
-                            Text("No saved setups on this card yet. On a handheld that's set up, use Capture first.",
+                            Text(stringResource(R.string.ui_no_saved_setups_on_this_card),
                                 style = MaterialTheme.typography.bodyMedium)
                         } else {
-                            Text("Saved setups on this card:", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.ui_saved_setups_on_this_card), style = MaterialTheme.typography.bodyMedium)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 state.savedSetups.forEach { name ->
                                     GoldChip(
@@ -375,39 +373,39 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             )
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("RetroArch cores", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.ui_retroarch_cores), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    if (state.retroArchAccess) "Set Up installs the cores for each system"
-                                    else if (!retroArchThere) "Set Up installs RetroArch and opens its folder by itself"
-                                    else "Allow once: in the picker, open the menu, choose RetroArch, then Use this folder",
+                                    if (state.retroArchAccess) stringResource(R.string.ui_set_up_installs_the_cores_for)
+                                    else if (!retroArchThere) stringResource(R.string.ui_set_up_installs_retroarch_and_opens)
+                                    else stringResource(R.string.ui_allow_once_in_the_picker_open),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
-                            if (!state.retroArchAccess && retroArchThere) GoldTextButton(onClick = { retroArchPicker.launch(null) }) { Text("Allow") }
+                            if (!state.retroArchAccess && retroArchThere) GoldTextButton(onClick = { retroArchPicker.launch(null) }) { Text(stringResource(R.string.ui_allow)) }
                         }
                         FlowRow(
                             verticalArrangement = Arrangement.Center,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Saves and states:", style = MaterialTheme.typography.bodyMedium,
+                            Text(stringResource(R.string.ui_saves_and_states), style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.align(Alignment.CenterVertically))
                             GoldChip(
                                 selected = state.savesOnCard,
                                 onClick = { viewModel.setSavesOnCard(true) },
                                 enabled = !state.isRunning,
-                                label = { Text("SD card") }
+                                label = { Text(stringResource(R.string.ui_sd_card)) }
                             )
                             GoldChip(
                                 selected = !state.savesOnCard,
                                 onClick = { viewModel.setSavesOnCard(false) },
                                 enabled = !state.isRunning,
-                                label = { Text("Internal") }
+                                label = { Text(stringResource(R.string.ui_internal)) }
                             )
                         }
                     }
                     Text(
-                        if (state.fromScratch) "Pick apps from the Emulation Pack. Each one is downloaded from its official source, installed, then set up."
-                        else "Installs the apps and settings saved on the card by Capture.",
+                        if (state.fromScratch) stringResource(R.string.ui_pick_apps_from_the_emulation_pack)
+                        else stringResource(R.string.ui_installs_the_apps_and_settings_saved),
                         style = MaterialTheme.typography.bodySmall
                     )
                     GoldButton(
@@ -415,16 +413,16 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                         enabled = state.canRun,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     ) {
-                        Text(if (state.fromScratch) "CHOOSE APPS AND SET UP" else "SET UP THIS HANDHELD",
+                        Text(if (state.fromScratch) stringResource(R.string.ui_choose_apps_and_set_up) else stringResource(R.string.ui_set_up_this_handheld),
                             style = MaterialTheme.typography.titleMedium)
                     }
                     GoldOutlinedButton(
                         onClick = { viewModel.captureSettings() },
                         enabled = !state.isRunning && state.selectedVolume != null && state.hasAllFilesAccess,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    ) { Text("Capture apps and settings from this handheld") }
+                    ) { Text(stringResource(R.string.ui_capture_apps_and_settings_from_this)) }
                     Text(
-                        "Capture saves every installed app and its current settings to the card. Set Up puts them on a new handheld.",
+                        stringResource(R.string.ui_capture_saves_every_installed_app_and),
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (state.isRunning) {
@@ -432,19 +430,19 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             modifier = Modifier.fillMaxWidth().height(6.dp),
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         )
-                        Text(state.runningLabel, style = MaterialTheme.typography.bodyMedium)
+                        Text(tr(state.runningLabel), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
 
             if (state.biosReport.isNotEmpty()) {
-                item { Section("BIOS on the card") { state.biosReport.forEach { BiosRow(it, ok) } } }
+                item { Section(stringResource(R.string.ui_bios_on_the_card)) { state.biosReport.forEach { BiosRow(it, ok) } } }
             }
 
             if (state.apps.isNotEmpty()) {
                 item {
                     val installed = state.apps.count { it.isInstalled }
-                    Section("Apps ($installed of ${state.apps.size} installed)") {
+                    Section(stringResource(R.string.ui_apps_x_of_x_installed, installed, state.apps.size)) {
                         state.apps.forEach { AppRow(it, ok) }
                     }
                 }
@@ -502,8 +500,8 @@ private fun AccessRow(title: String, ok: Boolean, detail: String, actionLabel: S
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(title), style = MaterialTheme.typography.titleSmall)
+            Text(tr(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!ok) GoldTextButton(onClick = onAction) { Text(actionLabel) }
     }
@@ -525,9 +523,9 @@ private fun BiosRow(b: BiosStatus, ok: Color) {
         StatusIcon(icon, tint, statusText)
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(b.name + if (!b.required) " (optional)" else "", style = MaterialTheme.typography.titleSmall)
-            if (b.found.isNotEmpty()) Text("Found: ${b.found.joinToString()}", style = MaterialTheme.typography.bodySmall)
-            if (b.missing.isNotEmpty()) Text("Missing: ${b.missing.joinToString()}", style = MaterialTheme.typography.bodySmall)
+            Text(b.name + if (!b.required) stringResource(R.string.ui_optional) else "", style = MaterialTheme.typography.titleSmall)
+            if (b.found.isNotEmpty()) Text(stringResource(R.string.ui_found_x, b.found.joinToString()), style = MaterialTheme.typography.bodySmall)
+            if (b.missing.isNotEmpty()) Text(stringResource(R.string.ui_missing_x, b.missing.joinToString()), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -548,8 +546,8 @@ private fun AppRow(a: AppRowState, ok: Color) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (!a.isInstalled) GoldTag(if (a.apkFound) "APK ready" else "No APK")
-            if (!a.installOnly) GoldTag(if (a.hasSavedSettings) "Settings saved" else "No settings")
+            if (!a.isInstalled) GoldTag(if (a.apkFound) stringResource(R.string.ui_apk_ready) else stringResource(R.string.ui_no_apk))
+            if (!a.installOnly) GoldTag(if (a.hasSavedSettings) stringResource(R.string.ui_settings_saved) else stringResource(R.string.ui_no_settings))
         }
     }
 }

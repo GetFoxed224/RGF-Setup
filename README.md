@@ -2,6 +2,10 @@
 
 **RGF Setup by RetroGodFox** sets up an Android gaming handheld in one run. Play on!
 
+> I used RGF Setup on my Retroid Pocket Duo Lite and my AYN Odin 3 Portal, and it saved me a lot of time.
+>
+> — eXo173, first Patreon supporter
+
 **To get started** after installing the APK:
 1. On your SD card, put your games in a `roms` folder with one folder per console, using the [ES-DE folder names](https://gitlab.com/es-de/emulationstation-de/-/blob/master/USERGUIDE.md#supported-game-systems) (`psx`, `ps2`, `gc`, `switch` and so on). Most other common names work too. New to this? [Retro Game Corps' Android Emulation Starter Guide](https://retrogamecorps.com/2022/03/13/android-emulation-starter-guide/) explains it all.
 2. Put your BIOS, firmware and keys in a `bios` folder on the same card.
@@ -16,6 +20,8 @@
 - **RetroAchievements:** enter your login once and it signs each supported emulator in.
 
 ![RGF Setup main screen](docs/screenshots/01-main-screen.png)
+
+**In your language:** RGF Setup's screens come in English, Spanish, Portuguese (Brazil), French, German, Italian, Chinese (Simplified), Japanese, Filipino and Indonesian, following your handheld's language. Yours missing? [Join the Patreon](https://patreon.com/RetroGodFox) today to ask for it. Patreon members also get to select which apps get added to RGF Setup.
 
 ## Download
 - **Everyone:** the newest APK is on the [Releases page](https://github.com/GetFoxed224/RGF-Setup/releases/latest).
@@ -39,14 +45,17 @@ Tested end to end on the Retroid Pocket 6, Flip 2, 5, 4 Pro, 3+, G2, Classic, Du
 | ![Apps](docs/screenshots/02-apps-tick-several.png) | ![Log](docs/screenshots/03-log-and-past-runs.png) | ![Storage](docs/screenshots/05-storage-question.png) |
 
 ## Coming soon
-- **Coming next:** Retroid Pocket 2 and 2S support, GammaOS on the Retroid Pocket Duo, and RGF Setup's own screens in your language.
+- **Coming next:** Retroid Pocket 2 and 2S support, and GammaOS on the Retroid Pocket Duo.
 - Later: tested settings for individual games.
 
 ## Built with AI
 In the spirit of being upfront: RGF Setup is vibe coded with AI. I'm not a programmer by trade. I came up with the idea, decided how it should work and what it must never touch, and tested build after build on real handhelds, while AI wrote the code. If you find something odd, please tell me, because that's exactly how it gets better.
 
+## Thank you
+A huge thank you to **eXo173**, RGF Setup's first supporter on Patreon.
+
 ## Help and feedback
-Something went wrong? In the app, export the log and send it to me on Discord: **retrogodfox**.
+Something went wrong, or have an idea? Please [open an issue on GitHub](https://github.com/GetFoxed224/RGF-Setup/issues): say which handheld you have and attach the log (in the app: export the log). Every report makes RGF Setup better for everyone. You can also reach me on Discord: **retrogodfox**.
 
 Support the project: [Patreon](https://patreon.com/RetroGodFox) · [Ko-fi](https://ko-fi.com/retrogodfox) · [YouTube @RetroGodFox](https://www.youtube.com/@RetroGodFox)
 

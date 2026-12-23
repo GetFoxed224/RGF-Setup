@@ -78,6 +78,17 @@ object ShellTap {
             }
         }
 
+        internal fun windows(): List<BoxRules.Win> {
+            val arr = call("windows") as? JSONArray ?: return emptyList()
+            return (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i); val b = o.getJSONArray("b"); val e = o.getJSONArray("e")
+                BoxRules.Win(o.getString("p"), o.getInt("y"), o.getInt("l"), b.getInt(0), b.getInt(1), b.getInt(2), b.getInt(3), (0 until e.length()).map { j ->
+                    val x = e.getJSONArray(j); val f = x.getInt(3)
+                    BoxRules.El(x.getString(0), x.getString(1), x.getString(2), f and 1 != 0, f and 2 != 0, f and 4 != 0, f and 8 != 0, x.getInt(4), x.getInt(5), x.getInt(6), x.getInt(7))
+                })
+            }
+        }
+
         fun close() {
             alive = false
             try { socket.close() } catch (_: Exception) {}
@@ -307,6 +318,15 @@ object ShellTap {
                         .apply { x.checked?.let { put("k", it) } })
                 }
             }
+            "windows" -> JSONArray().also { out ->
+                t.windows().forEach { w ->
+                    out.put(JSONObject().put("p", w.pkg).put("y", w.type).put("l", w.layer).put("b", JSONArray(listOf(w.l, w.t, w.r, w.b)))
+                        .put("e", JSONArray().also { es -> w.els.forEach { x ->
+                            val f = (if (x.pressable) 1 else 0) or (if (x.editable) 2 else 0) or (if (x.checkable) 4 else 0) or (if (x.enabled) 8 else 0)
+                            es.put(JSONArray(listOf(x.text, x.viewId, x.cls, f, x.l, x.t, x.r, x.b)))
+                        } }))
+                }
+            }
             "press" -> t.press(a.getString(0), a.getBoolean(1), s(2), a.getBoolean(3))
             "pressLast" -> t.pressLast(a.getString(0), s(1))
             "pressId" -> t.pressId(a.getString(0), s(1))
@@ -319,6 +339,7 @@ object ShellTap {
             "setSwitch" -> t.setSwitch(a.getString(0), a.getBoolean(1), s(2))
             "setTextById" -> t.setTextById(a.getString(0), a.getString(1), s(2))
             "setTextByFocus" -> t.setTextByFocus(a.getString(0), a.getString(1), a.getString(2), s(3))
+            "rowOf" -> t.rowOf(a.getString(0), s(1))?.let { JSONArray(listOf(it.left, it.top, it.right, it.bottom)) } // 76y51: login rows
             "setFocusedText" -> t.setFocusedText(a.getString(0), a.getString(1), s(2)) // 76y38: Joey64 password box after D-pad down
             "clickIdAnywhere" -> t.clickIdAnywhere(a.getString(0), s(1))
             "scrollWindowContaining" -> t.scrollWindowContaining(a.getString(0))

@@ -185,13 +185,13 @@ object DeviceInfo {
         SystemGroup("psp", "PSP", 1, listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold")),
         SystemGroup("nds", "Nintendo DS", 1, listOf("me.magnum.melonds", "me.magnum.melondualds")),
         SystemGroup("dreamcast", "Dreamcast", 2, listOf("com.flycast.emulator", "io.recompiled.redream")),
-        SystemGroup("n3ds", "3DS", 2, listOf("org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "org.citra.emu")),
+        SystemGroup("n3ds", "3DS", 2, listOf("org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.azaharplus.android", "io.github.lime3ds.android", "org.citra.emu")),
         SystemGroup("ps2", "PlayStation 2", 3, listOf("xyz.aethersx2.android", "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip", "com.armsx2")),
         SystemGroup("gc", "GameCube and Wii", 3, listOf("org.dolphinemu.dolphinemu")),
         SystemGroup("vita", "PS Vita", 3, listOf("org.vita3k.emulator")),
         SystemGroup("xbox", "Xbox", 3, listOf("com.rfandango.haku_x", "com.izzy2lost.x1box")),
         SystemGroup("pc", "PC games (Steam)", 3, listOf("app.gamenative", "com.droiddeck.launcher")),
-        SystemGroup("switch", "Switch", 4, listOf("dev.eden.eden_emulator")),
+        SystemGroup("switch", "Switch", 4, listOf("dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator")),
         SystemGroup("wiiu", "Wii U", 4, listOf("info.cemu.cemu")),
         SystemGroup("ps3", "PlayStation 3", 4, listOf("aenu.aps3e", "com.armsx3")),
         SystemGroup("xbox360", "Xbox 360", 4, listOf("xendroid.compose", "emu.x360mobile.com"))
@@ -206,6 +206,7 @@ object DeviceInfo {
         "com.retrohrai.launcher" to "RetroHrai",
         "rip.moth.cocoonshell" to "Cocoon FE",
         "com.iisulauncher" to "iiSU",
+        "com.zneko.launcher" to "ZNeko Launcher", "com.ruby.wavelauncher" to "Wave Launcher", "jr.brian.home" to "Jarngreipr", // 76y58 (owner, 17 Dec)
         "fyi.slot.konkr" to "slot." // 7 Dec 2026: RJNY pack v8.1.0 front end (TapScripts.SLOT_SETUP)
     ) + (if (GammaOs.isGammaOs) listOf("com.radikal.gamelauncher" to "Beacon") else emptyList()) // GammaOS fork (X55, 3 Dec)
 }

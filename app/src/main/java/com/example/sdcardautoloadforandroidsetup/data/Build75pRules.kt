@@ -6,6 +6,13 @@ package com.example.sdcardautoloadforandroidsetup.data
  * behind another window. Pure rules, no device calls. See GoldenCardBuild/WAIT_MARKERS.md.
  */
 object Build75pRules {
+    /** 23 Dec (ARMSX3 1.9.8): "log file 76 of 76, module 97 of 97": both counts full means its firmware compile finished. */
+    fun armsx3CountsFull(text: String): Boolean {
+        val m = Regex("(?i)log file (\\d+) of (\\d+),? module (\\d+) of (\\d+)").find(text) ?: return false
+        val (a, b, c, d) = m.destructured
+        return b.toInt() > 0 && a == b && d.toInt() > 0 && c == d
+    }
+
     /** Fetched on the handheld (grep) so the 1+ MB ARMSX3.log is never copied whole. */
     const val ARMSX3_LOG_LINES = "Compiling PPU Modules|Loading PPU Modules|ProgressBarSetMsg.0, Progress: file|ANDROID: Finalization|Leaving ppu_initialize"
 

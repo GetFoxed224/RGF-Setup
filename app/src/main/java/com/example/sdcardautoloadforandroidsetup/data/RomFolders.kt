@@ -363,12 +363,12 @@ object RomFolders {
         "org.ppsspp.ppsspp" to listOf("psp"), "org.ppsspp.ppssppgold" to listOf("psp"),
         "me.magnum.melonds" to listOf("nds"), "me.magnum.melonds.nightly" to listOf("nds"), "me.magnum.melondualds" to listOf("nds"),
         "com.flycast.emulator" to listOf("dreamcast"), "io.recompiled.redream" to listOf("dreamcast"),
-        "org.azahar_emu.azahar" to listOf("n3ds"), "io.github.rfandango.azahar" to listOf("n3ds"), "io.github.lime3ds.android" to listOf("n3ds"), "org.citra.emu" to listOf("n3ds"),
+        "org.azahar_emu.azahar" to listOf("n3ds"), "io.github.rfandango.azahar" to listOf("n3ds"), "io.github.azaharplus.android" to listOf("n3ds"), "io.github.lime3ds.android" to listOf("n3ds"), "org.citra.emu" to listOf("n3ds"),
         "xyz.aethersx2.android" to listOf("ps2"), "xyz.aethersx2.cturnip" to listOf("ps2"), "xyz.aethersx2.tturnip" to listOf("ps2"), "com.armsx2" to listOf("ps2"),
         "org.dolphinemu.dolphinemu" to listOf("gc", "wii"),
         "org.vita3k.emulator" to listOf("psvita"),
         "com.rfandango.haku_x" to listOf("xbox"), "com.izzy2lost.x1box" to listOf("xbox"),
-        "dev.eden.eden_emulator" to listOf("switch"), "dev.nxnative.android.peanuts" to listOf("switch"), // 76y23 Peanuts Native
+        "dev.eden.eden_emulator" to listOf("switch"), "dev.igawa6.edenduo" to listOf("switch"), "dev.lemon.lemon_emulator" to listOf("switch"), "dev.nxnative.android.peanuts" to listOf("switch"), // 76y23 Peanuts Native
         "com.joeysretro.joey64" to listOf("n64"), "com.pokedaisy.app" to listOf("gb", "gbc", "gba"), // 76y23 (RJNY pack v8.2.0)
         "info.cemu.cemu" to listOf("wiiu"),
         DualScreenApps.GBA_DS to listOf("gba"), DualScreenApps.GBA_DUO to listOf("gba"), DualScreenApps.RETRO_DS to listOf("snes", "psx"), DualScreenApps.CEMU_PLUS to listOf("wiiu"), // 76y

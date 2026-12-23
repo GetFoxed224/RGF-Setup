@@ -645,7 +645,7 @@ class Build72cTest {
         val s = taps.substringAfter("val CONSOLE_LAUNCHER_SETUP = Script(").substringBefore("private const val CL = ")
         for (never in listOf("Set as default", "^Log in", "^Sign in", "^Update$", "^Import$", "Give access")) assertFalse(never, s.contains("clTap(\"$never"))
         assertFalse(s.contains("Step.Press(")) // every press is clTap: page check first, topmost match, home-chooser trap after
-        val tap = taps.substringAfter("private fun clTap(regex: String, page: String): String? {").substringBefore("\n    }")
+        val tap = taps.substringAfter("private fun clTapOnce(regex: String, page: String): String? {").substringBefore("\n    }")
         assertTrue(tap.indexOf("TapHelper.sees(page, CL)") in 0 until tap.indexOf("TapHelper.tapAt("))
         assertTrue(tap.contains("minByOrNull { it.bounds.top }")); assertTrue(tap.contains("clHomeTrap()"))
         assertTrue(taps.contains("IISU_SETUP, PLAY_SETUP, CONSOLE_LAUNCHER_SETUP"))
@@ -880,7 +880,7 @@ class Build72cTest {
         val taps = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
             .resolve("com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText()
         val c = taps.substringAfter("Build 72c C17").substringBefore("else if (deepScan)")
-        assertTrue(c.contains("if (n == 0) note(\"Eden: no Switch games in \$where yet\", problem = false)"))
+        assertTrue(c.contains("if (n == 0) note(\"\$app: no Switch games in \$where yet\", problem = false)"))
         assertTrue(c.contains("dir?.absolutePath")) // a /storage/<id>/ path: the storage id stays in the logs
         assertEquals("Eden: no Switch games in /storage/9C33-6BBD/Roms/Switch yet",
             com.example.sdcardautoloadforandroidsetup.data.Build72bRules.let { r -> r.restorePicked(r.protectPicked("Eden: no Switch games in /storage/9C33-6BBD/Roms/Switch yet").replace(Regex("(?i)\\b[0-9a-f]{4}-[0-9a-f]{4}\\b"), "(card)")) })
@@ -1460,7 +1460,7 @@ class Build72cTest {
         assertEquals("this version of Cocoon FE (3.13) is newer than RGF Setup knows", r.newerVersionLine("Cocoon FE", "3.13"))
         val apps = JSONObject(asset("manifest.json")).getJSONArray("apps").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { it.getString("package") }
         fun pv(p: String) = apps.getValue(p).optJSONArray("provenVersions")!!.let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("3.11", "3.12"), pv("rip.moth.cocoonshell")); assertTrue("1.7.3" in pv("com.armsx3")); assertTrue("1.3.4" in pv("com.izzy2lost.x1box"))
+        assertEquals(listOf("3.11", "3.12", "3.13"), pv("rip.moth.cocoonshell")) // 3.13 proven on the Odin 3 Portal, 21 Dec (76y79); assertTrue("1.7.3" in pv("com.armsx3")); assertTrue("1.3.4" in pv("com.izzy2lost.x1box"))
         assertTrue(pv("com.k2.consolelauncher").contains("v2.0.0-beta.8.10")); assertEquals(listOf("0.2.1"), pv("org.vita3k.emulator"))
         assertTrue(listOf("0.1-8969-g611bb8fb4", "0.1-8974-g1efe969f7").all { it in pv("com.github.stenzek.duckstation") })
         // Every app with a screen script has its list (com.raofflineproxy: no crawl, runs as before and is logged).
@@ -1475,7 +1475,9 @@ class Build72cTest {
         assertTrue(r.NOT_ENGLISH_TODO.contains("wrote their settings files") && r.NOT_ENGLISH_TODO.contains("Settings > System > Languages"))
         // H6: the Wireless debugging card says the exact taps; buttons to Developer options and Wireless debugging.
         assertTrue(r.WD_OFF_STEPS.contains("Settings > System > Developer options > Wireless debugging > On"))
-        assertTrue(ws.contains("Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }) { Text(\"Open Developer options\") }"))
+        // 22 Dec 2026 (translations): the button text is in strings.xml.
+        assertTrue(ws.contains("Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }) { Text(stringResource(R.string.ui_open_developer_options)) }"))
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains("<string name=\"ui_open_developer_options\">Open Developer options</string>"))
         // Demotions: Redream Lite mode and Cocoon's art link by hand; melonDS's unproven skip off.
         assertTrue(r.REDREAM_LITE_DEMOTED && !r.MEL_SKIP)
         val lite = vm.substringAfter("private fun redreamLiteMode() {").substringBefore("\n    }")
@@ -1637,7 +1639,7 @@ class Build72cTest {
         val came = taps.substringAfter("private fun cameTo(").substringBefore("\n    }")
         assertFalse(came.contains("> 12_000) return true")); assertTrue(came.contains("c.last().text.trim() == name"))
         assertTrue(taps.contains("Build72cRules.pathBarIs(bar, path)") && taps.contains("picksWanted += Build72cRules.treeId("))
-        assertTrue(taps.contains("}) ?: pickGrantProblem(script.packageName)"))
+        assertTrue(taps.contains("?: pickGrantProblem(script.packageName)"))
         // Front ends must hold the games root itself; Dolphin's library compared as whole paths; a name alone needs the same parent.
         assertTrue(post.contains("other != null -> notSet(\"it uses \$other, not \${want}\")"))
         assertTrue(post.contains("onThis.none { Build72cRules.sameFolder(it, gc.absolutePath) }") && post.contains("onThis.none { Build72cRules.sameFolder(it, wii.absolutePath) }"))
@@ -1652,7 +1654,7 @@ class Build72cTest {
             "  taskId=12: com.odin.dualscreen.assistant/.MainActivity bounds=[0,0][1240,1080] userId=0 visible=true").joinToString("\n")
         assertEquals(listOf(548), r.rootTasksOffMain(stacks, "com.k2.consolelauncher"))
         assertEquals(emptyList<Int>(), r.rootTasksOffMain(stacks, "com.iisulauncher"))
-        assertEquals(setOf("com.k2.consolelauncher"), r.MOVE_TO_MAIN_SCREEN)
+        assertEquals(setOf("com.k2.consolelauncher", "jr.brian.home"), r.MOVE_TO_MAIN_SCREEN) // 76y60: Jarngreipr (RG DDS, by hand 17 Dec)
         assertTrue(taps.contains("for (id in off) ShizukuShell.run(\"am display move-stack \$id 0\")"))
     }
 
@@ -1959,7 +1961,7 @@ class Build72cTest {
         assertTrue(r.waitMayBeLong(true, 90_000)) // Obtainium's optional 90 s import wait keeps its old behaviour
         val cocoon = taps.substringAfter("val COCOON_SETUP = Script(").substringBefore("const val COCOON_PLATFORMS_DONE")
         assertTrue(cocoon.contains("Step.WaitFor(pages, 59_000, optional = true)"))
-        assertTrue(taps.contains("is Step.WaitFor -> if (!waitFor(s.regex, s.timeoutMs, pkg, mayBeLong = Build72cRules.waitMayBeLong(s.optional, s.timeoutMs)))"))
+        assertTrue(taps.contains("is Step.WaitFor -> if (!waitFor(s.regex, s.timeoutMs, pkg, mayBeLong = Build72cRules.waitMayBeLong(s.optional, s.timeoutMs))"))
         assertTrue(taps.substringAfter("internal fun progressText(pkg: String): String = try {").substringBefore("} catch").contains("Build72cRules.progressWorthy(t)"))
         // 2: a file past the press's scrolling is found with the picker's Search; X1 Box's set-up proof is its own screen.
         assertEquals("mcpx_1.0.bin", r.searchText("mcpx_1.0.bin")); assertEquals("Complex_4627.bin", r.searchText("Complex_4627.bin"))

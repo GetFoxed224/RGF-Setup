@@ -1,5 +1,7 @@
 package com.example.sdcardautoloadforandroidsetup.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.verticalScroll
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -167,7 +169,7 @@ fun WizardScreen(viewModel: MainViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (state.isRunning) {
-                Text("RGF Setup", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.ui_rgf_setup), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black)
                 Spacer(Modifier.width(12.dp))
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,8 +185,9 @@ fun WizardScreen(viewModel: MainViewModel) {
                 Text("${SHOWN_PAGES.indexOf(page) + 1} / ${SHOWN_PAGES.size}", style = MaterialTheme.typography.labelSmall, fontFamily = JetBrainsMono,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (state.hasResults) GoldTextButton(onClick = { viewModel.openResults(true) }) { Text("Results") }
-            GoldTextButton(onClick = { viewModel.setAdvanced(true) }, enabled = !state.isRunning) { Text("Advanced") }
+            if (state.hasResults) GoldOutlinedButton(onClick = { viewModel.openResults(true) }) { Text(stringResource(R.string.ui_results)) }
+            Spacer(Modifier.size(8.dp))
+            GoldOutlinedButton(onClick = { viewModel.setAdvanced(true) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_advanced)) }
         }
 
         // 76w2 (Moto G57, owner 7 Dec: not shown in the flow tried): asked on every wizard page, looked at again on each page.
@@ -201,17 +204,13 @@ fun WizardScreen(viewModel: MainViewModel) {
         ) {
             // A run's page opens with what it is doing.
             if (page != 0 && !(onRunPage && state.isRunning)) item {
-                Text(PAGE_TITLES[page], style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text(tr(PAGE_TITLES[page]), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
             // 1.0.1: a newer RGF Setup is out (checked once a day; Info page switch).
             if (page == 0 && state.updateAvailable.isNotEmpty()) item { UpdateBanner(state.updateAvailable, state.updateUrl) }
             // Owner: Ko-fi, YouTube and Patreon above the fold on short screens (Classic 1080x1240, Konkr 960x720).
-            if (page == 0 && short) item {
-                androidx.compose.foundation.layout.FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                    SupportLine("Free to use.")
-                    YouTubeLink(); PatreonLink()
-                }
-            }
+            // 23 Dec (owner): the same support card as the results, on every screen size.
+            if (page == 0) item { SupportCard() }
             when (page) {
                 0 -> item { WelcomePage(state, viewModel) }
                 1 -> item { AccessPage(state, viewModel) }
@@ -234,20 +233,19 @@ fun WizardScreen(viewModel: MainViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (page > 0) GoldOutlinedButton(onClick = { viewModel.wizardGo(prevPage(page, restore)) }) { Text("Back") }
-                if (page == 0) Box(Modifier.weight(1f)) { SupportLine("Free to use.") }
-                else Spacer(Modifier.weight(1f))
+                if (page > 0) GoldOutlinedButton(onClick = { viewModel.wizardGo(prevPage(page, restore)) }) { Text(stringResource(R.string.ui_back)) }
+                Spacer(Modifier.weight(1f))
                 if (page in OPTIONAL_PAGES) GoldTextButton(onClick = {
                     if (page == 3) viewModel.setTidy(roms = false, bios = false)
                     if (page == 5) viewModel.setLook(apply = false)
                     viewModel.wizardGo(nextPage(page, restore))
-                }) { Text("Skip") }
+                }) { Text(stringResource(R.string.ui_skip)) }
                 when (page) {
-                    0 -> Column { YouTubeLink(); PatreonLink() } // its Start button is on the page
+                    0 -> {} // its Start button and support card are on the page
                     8 -> GoldButton(onClick = { viewModel.wizardStart(if (state.fromScratch) "new" else "restore") },
-                        enabled = state.canRun && preflight?.canStart == true && (state.fromScratch || state.restoreProfile.isNotBlank())) { Text("Start setup") }
-                    4 -> GoldButton(onClick = { viewModel.systemsNext(nextPage(page, restore)) }) { Text("Next") }
-                    else -> GoldButton(onClick = { viewModel.wizardGo(nextPage(page, restore)) }) { Text("Next") }
+                        enabled = state.canRun && preflight?.canStart == true && (state.fromScratch || state.restoreProfile.isNotBlank())) { Text(stringResource(R.string.ui_start_setup)) }
+                    4 -> GoldButton(onClick = { viewModel.systemsNext(nextPage(page, restore)) }) { Text(stringResource(R.string.ui_next)) }
+                    else -> GoldButton(onClick = { viewModel.wizardGo(nextPage(page, restore)) }) { Text(stringResource(R.string.ui_next)) }
                 }
             }
         }
@@ -274,11 +272,56 @@ private fun shareLogFile(context: android.content.Context, viewModel: MainViewMo
     } catch (e: Exception) { viewModel.addLog("Couldn't share the diagnostics (${e.localizedMessage})", true) }
 }
 
+/**
+ * 23 Dec (owner): "Report a problem". Saves the diagnostics zip (as Export does), then opens either a GitHub issue that is
+ * already filled in (free account needed) or RetroGodFox's Discord. Nothing is sent by itself. No email address in the app
+ * (owner: keep it hidden); 1.0.5 moves reports to the owner's own website. Titles start "[RGF Setup report]".
+ */
+internal const val REPORT_ISSUES = "https://github.com/GetFoxed224/RGF-Setup/issues/new"
+
+internal fun reportDetails(context: android.content.Context, failed: List<String>): Pair<String, String> {
+    val version = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() } catch (_: Exception) { "" }
+    val device = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).filter { it.isNotBlank() }.joinToString(" ")
+    val title = "[RGF Setup report] " + version + " - " + device + (if (failed.isEmpty()) "" else " - " + failed.take(3).joinToString(", "))
+    val body = buildString {
+        appendLine("Sent from the RGF Setup app.")
+        appendLine()
+        appendLine("RGF Setup: " + version)
+        appendLine("Handheld: " + device)
+        appendLine("Android: " + android.os.Build.VERSION.RELEASE)
+        appendLine("Apps with a problem: " + (if (failed.isEmpty()) "none listed" else failed.joinToString(", ")))
+        appendLine()
+        appendLine("What happened (please describe):")
+        appendLine()
+    }
+    return title to body
+}
+
+internal fun reportProblem(context: android.content.Context, viewModel: MainViewModel, failed: List<String>, onDiscord: Boolean) {
+    viewModel.exportDiagnosticsThen { f ->
+        val (title, body) = reportDetails(context, failed)
+        if (onDiscord) android.widget.Toast.makeText(context, f.name + " is in your Download folder: add it to your Discord message", android.widget.Toast.LENGTH_LONG).show()
+        try {
+            if (onDiscord) {
+                // Discord takes a typed message plus the file, which the person adds from Download.
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(context.getString(com.example.sdcardautoloadforandroidsetup.R.string.support_discord))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else {
+                val text = body + "Diagnostics: please attach " + f.name + " from the Download folder (tap \"Paste, drop, or click to add files\" below).\n"
+                val url = REPORT_ISSUES + "?title=" + android.net.Uri.encode(title) + "&body=" + android.net.Uri.encode(text)
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            viewModel.addLog("Report: " + (if (onDiscord) "Discord opened; add " + f.name + " from the Download folder to your message" else "GitHub issue opened; attach " + f.name + " from the Download folder") + ". Nothing is sent until you press send")
+        } catch (e: Exception) {
+            viewModel.addLog("Couldn't open " + (if (onDiscord) "Discord" else "GitHub") + " (" + e.localizedMessage + "). " + f.name + " is in the Download folder.", true)
+        }
+    }
+}
+
 // ---------------- shared pieces ----------------
 
 @Composable
 private fun Lede(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(tr(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -295,8 +338,8 @@ internal fun InfoRow(title: String, detail: String, readable: Boolean = false, t
             modifier = if (readable) Modifier.fillMaxWidth().readableRow() else Modifier.fillMaxWidth()
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
+                Text(tr(title), style = MaterialTheme.typography.titleSmall)
+                if (detail.isNotEmpty()) Text(tr(detail), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(10.dp))
@@ -320,10 +363,10 @@ private fun StatusTag(ok: Boolean, okText: String, notText: String) {
 @Composable
 private fun ChoiceRow(label: String, options: List<Pair<String, Boolean>>, onPick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.titleSmall)
+        Text(tr(label), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEachIndexed { i, (text, selected) ->
-                GoldChip(selected = selected, onClick = { onPick(i) }, label = { Text(text) })
+                GoldChip(selected = selected, onClick = { onPick(i) }, label = { Text(tr(text)) })
             }
         }
     }
@@ -341,7 +384,8 @@ private fun appName(pkg: String): String = when (pkg) {
     "com.flycast.emulator" -> "Flycast"
     "org.azahar_emu.azahar" -> "Azahar"
     "io.github.rfandango.azahar" -> "Azahar RF"
-    "io.github.lime3ds.android" -> "Azahar (older)"
+    "io.github.azaharplus.android" -> "AzaharPlus"
+    "io.github.lime3ds.android" -> "Azahar (older) / AzaharPlus (built in)"
     "org.citra.emu" -> "Citra"
     "xyz.aethersx2.android" -> "NetherSX2"
     "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip" -> "NetherSX2 Turnip"
@@ -354,6 +398,8 @@ private fun appName(pkg: String): String = when (pkg) {
     "app.gamenative" -> "GameNative"
     "com.droiddeck.launcher" -> "DroidDeck"
     "dev.eden.eden_emulator" -> "Eden"
+    "dev.igawa6.edenduo" -> "Eden Duo"
+    "dev.lemon.lemon_emulator" -> "Lemon"
     "info.cemu.cemu" -> "Cemu"
     "aenu.aps3e" -> "aPS3e"
     "com.armsx3" -> "ARMSX3"
@@ -420,7 +466,7 @@ internal fun rememberPreflight(state: DashboardUiState, viewModel: MainViewModel
 internal fun PreflightRows(preflight: PreflightState, info: Boolean) {
     val found = preflight.findings
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (found == null) Lede("Checking this handheld…")
+        if (found == null) Lede(stringResource(R.string.ui_checking_this_handheld))
         else {
             val shown = found.filter { info || it.level != Preflight.Level.INFO }
             shown.forEach { f ->
@@ -434,7 +480,7 @@ internal fun PreflightRows(preflight: PreflightState, info: Boolean) {
                 }
                 InfoRow(title, f.text, readable = true) { GoldTag(tag, container = Color.Transparent, content = color) }
             }
-            if (shown.isNotEmpty()) GoldTextButton(onClick = preflight.recheck) { Text("Check again") }
+            if (shown.isNotEmpty()) GoldTextButton(onClick = preflight.recheck) { Text(stringResource(R.string.ui_check_again)) }
         }
     }
 }
@@ -448,9 +494,9 @@ private fun StartHero(state: DashboardUiState, viewModel: MainViewModel) {
         val wide = maxWidth > 520.dp
         val words: @Composable (Modifier) -> Unit = { m ->
             Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("RGF Setup", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
-                Text("Put your card in. Press Start. Come back to a handheld that's ready.", style = MaterialTheme.typography.titleMedium)
-                Lede("Have your games, BIOS and keys on the card first. It takes 20 to 40 minutes and needs Wi-Fi.")
+                Text(stringResource(R.string.ui_rgf_setup), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.ui_put_your_card_in_press_start), style = MaterialTheme.typography.titleMedium)
+                Lede(stringResource(R.string.ui_have_your_games_bios_and_keys))
             }
         }
         if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -473,7 +519,7 @@ private fun BigStart(state: DashboardUiState, viewModel: MainViewModel) {
             .clickable(interactionSource = source, indication = null, enabled = on, role = androidx.compose.ui.semantics.Role.Button) { viewModel.wizardGo(1) },
         contentAlignment = Alignment.Center
     ) {
-        Text("Start", style = MaterialTheme.typography.headlineLarge, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.ui_start), style = MaterialTheme.typography.headlineLarge, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -486,25 +532,25 @@ private fun WelcomePage(state: DashboardUiState, viewModel: MainViewModel) {
             state.deviceName.ifBlank { "This handheld" },
             "${state.deviceChip} · ${DeviceInfo.TIER_NAMES[state.detectedTier.takeIf { it > 0 } ?: state.tier] ?: ""} power",
             readable = true
-        ) { StatusTag(true, "Found", "") }
-        if (state.handheldGuess.isNotBlank()) Text(state.handheldGuess, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ) { StatusTag(true, stringResource(R.string.ui_found), "") }
+        if (state.handheldGuess.isNotBlank()) Text(tr(state.handheldGuess), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         GoldTextButton(onClick = { viewModel.saveDeviceReport() }, enabled = !state.isRunning) {
-            Text("Not right? Save this handheld's details to the card")
+            Text(stringResource(R.string.ui_not_right_save_this_handheld_s))
         }
         val v = state.selectedVolume
         InfoRow(
             v?.label ?: "No SD card found",
-            if (v != null) "${v.formattedFreeSpace} · ${v.path.absolutePath}" else "Put the card in, then press Refresh",
+            if (v != null) "${v.formattedFreeSpace} · ${v.path.absolutePath}" else stringResource(R.string.ui_put_the_card_in_then_press),
             readable = v != null
         ) {
-            if (v != null) StatusTag(state.hasAllFilesAccess, "Ready", "Needs access")
-            else GoldTextButton(onClick = { viewModel.refreshStorageAndPermissions() }) { Text("Refresh") }
+            if (v != null) StatusTag(state.hasAllFilesAccess, stringResource(R.string.ui_ready), stringResource(R.string.ui_needs_access))
+            else GoldTextButton(onClick = { viewModel.refreshStorageAndPermissions() }) { Text(stringResource(R.string.ui_refresh)) }
         }
         if (state.gamesSummary.isNotEmpty()) Text("Games found: " + state.gamesSummary +
             (if (state.gamesSummary.contains("no games yet")) ". An empty games folder is fine: add games there later." else ""),
             style = MaterialTheme.typography.bodySmall)
         if (state.volumes.size > 1) {
-            Text("Use a different card or storage:", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.ui_use_a_different_card_or_storage), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.volumes.forEach { vol ->
                     GoldChip(selected = vol.path.absolutePath == v?.path?.absolutePath, onClick = { viewModel.selectVolume(vol) },
@@ -514,13 +560,13 @@ private fun WelcomePage(state: DashboardUiState, viewModel: MainViewModel) {
         }
         val ctx = LocalContext.current
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoldTextButton(onClick = { shareLog(ctx, viewModel) }, enabled = !state.isRunning) { Text("Export diagnostics") }
+            GoldTextButton(onClick = { shareLog(ctx, viewModel) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_export_diagnostics)) }
         }
         if (state.interrupted && !state.isRunning) {
-            InfoRow("Carry on where you left off?", "Set Up stopped part-way. Yes skips what is already done and keeps your answers; No starts fresh next time.") {
+            InfoRow(stringResource(R.string.ui_carry_on_where_you_left_off), stringResource(R.string.ui_set_up_stopped_part_way_yes)) {
                 Row {
-                    GoldTextButton(onClick = { viewModel.continueRun() }, enabled = state.canRun) { Text("Yes") }
-                    GoldTextButton(onClick = { viewModel.forgetStoppedRun() }) { Text("No") }
+                    GoldTextButton(onClick = { viewModel.continueRun() }, enabled = state.canRun) { Text(stringResource(R.string.ui_yes)) }
+                    GoldTextButton(onClick = { viewModel.forgetStoppedRun() }) { Text(stringResource(R.string.ui_no)) }
                 }
             }
         }
@@ -534,13 +580,13 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
         viewModel.refreshStorageAndPermissions()
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Lede("This is the one fiddly step. Each line turns green once it's done. Come back here after each one.")
-        InfoRow("All files access", "Lets RGF Setup read the SD card and write to shared folders") {
-            if (state.hasAllFilesAccess) StatusTag(true, "Allowed", "")
+        Lede(stringResource(R.string.ui_this_is_the_one_fiddly_step))
+        InfoRow(stringResource(R.string.ui_all_files_access), stringResource(R.string.ui_lets_rgf_setup_read_the_sd)) {
+            if (state.hasAllFilesAccess) StatusTag(true, stringResource(R.string.ui_allowed), "")
             else GoldTextButton(onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) openAllFilesSettings(context)
                 else storagePerms.launch(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE))
-            }) { Text("Allow") }
+            }) { Text(stringResource(R.string.ui_allow)) }
         }
         // Wireless debugging (Android 11+): Golden Card pairs with this handheld itself, so Shizuku isn't needed.
         val adb by AdbWireless.state.collectAsState()
@@ -598,28 +644,27 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
             // GammaOS Core (X55, 3 Dec): it says 5555 but nothing listens there, so a connect attempt sat on "Connecting…" and hid
             // the Magisk steps. Where Magisk is there, the row never waits on that attempt.
             val adbTrying = adb.status == AdbWireless.Status.CONNECTING && !rootThere
-            InfoRow(if (viaAdb || !rootThere) "GammaOS root" else "Root access (Magisk)", when {
-                viaAdb -> "Connected to GammaOS as root: no pairing needed. RGF Setup never changes the apps GammaOS installed"
-                root.isGranted -> "Allowed. RGF Setup never changes the apps GammaOS installed"
-                adbTrying -> "Connecting to GammaOS…"
-                asking || root.isAsking -> "Magisk is asking now: press GRANT in its box (it closes by itself after about 10 seconds)"
-                rootThere && saidNo && magiskApp -> "Magisk said no before and remembers it.\n" +
-                    "1. Press Open Magisk.\n2. On its Superuser list, switch RGF Setup on.\n3. Press Back until RGF Setup is back (twice from Superuser): it checks by itself."
-                rootThere && saidNo -> "Magisk said no before and remembers it. In Magisk's Superuser list, switch RGF Setup on, then press Allow"
-                gamma.openAdb && !gamma.isCore && rootThere -> "Couldn't reach GammaOS's adb. Press Allow, then GRANT in Magisk's box"
-                gamma.openAdb -> "Couldn't reach GammaOS's adb. Press Connect"
-                rootThere -> "RGF Setup needs root to install and set up apps.\n1. Press Allow.\n2. Magisk's box comes up: press GRANT."
-                else -> "No root found: pair Wireless debugging below instead"
+            InfoRow(if (viaAdb || !rootThere) stringResource(R.string.ui_gammaos_root) else stringResource(R.string.ui_root_access_magisk), when {
+                viaAdb -> stringResource(R.string.ui_connected_to_gammaos_as_root_no)
+                root.isGranted -> stringResource(R.string.ui_allowed_rgf_setup_never_changes_the)
+                adbTrying -> stringResource(R.string.ui_connecting_to_gammaos)
+                asking || root.isAsking -> stringResource(R.string.ui_magisk_is_asking_now_press_grant)
+                rootThere && saidNo && magiskApp -> stringResource(R.string.ui_magisk_said_no_before_and_remembers)
+                rootThere && saidNo -> stringResource(R.string.ui_magisk_said_no_before_and_remembers_2)
+                gamma.openAdb && !gamma.isCore && rootThere -> stringResource(R.string.ui_couldn_t_reach_gammaos_s_adb)
+                gamma.openAdb -> stringResource(R.string.ui_couldn_t_reach_gammaos_s_adb_2)
+                rootThere -> stringResource(R.string.ui_rgf_setup_needs_root_to_install)
+                else -> stringResource(R.string.ui_no_root_found_pair_wireless_debugging)
             }) {
                 when {
-                    gammaReady -> StatusTag(true, "Ready", "")
-                    adbTrying || asking -> StatusTag(false, "", "Waiting…")
+                    gammaReady -> StatusTag(true, stringResource(R.string.ui_ready), "")
+                    adbTrying || asking -> StatusTag(false, "", stringResource(R.string.ui_waiting))
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (gamma.openAdb && !gamma.isCore) GoldTextButton(onClick = { AdbWireless.reconnectAsync(force = true) }) { Text("Connect") }
+                        if (gamma.openAdb && !gamma.isCore) GoldTextButton(onClick = { AdbWireless.reconnectAsync(force = true) }) { Text(stringResource(R.string.ui_connect)) }
                         if (rootThere && saidNo && magiskApp) GoldTextButton(onClick = {
                             wentToMagisk = root.openMagiskSuperuser(context)
-                        }) { Text("Open Magisk") }
-                        else if (rootThere) GoldTextButton(onClick = { ask() }) { Text("Allow") }
+                        }) { Text(stringResource(R.string.ui_open_magisk)) }
+                        else if (rootThere) GoldTextButton(onClick = { ask() }) { Text(stringResource(R.string.ui_allow)) }
                     }
                 }
             }
@@ -634,68 +679,73 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
         val rp3Plus = remember { Build.MODEL.lowercase().replace(Regex("[^a-z0-9]"), "").startsWith("retroidpocket3") }
         val pairWarn = if (rp3Plus) " Warning: pairing crashes this handheld (Retroid Pocket 3+)." else ""
         if (viaPServer) {
-            InfoRow("Retroid / AYN root service (Recommended)", "Connected: this Retroid's own firmware lets RGF Setup install apps and write settings. Nothing to pair") {
-                StatusTag(true, "Connected", "")
+            InfoRow(stringResource(R.string.ui_retroid_ayn_root_service_recommended), stringResource(R.string.ui_connected_this_retroid_s_own_firmware)) {
+                StatusTag(true, stringResource(R.string.ui_connected), "")
             }
-            InfoRow("Wireless debugging (fallback)", "Only if the root service stops working. Brings back the pairing steps and Shizuku.$pairWarn") {
-                GoldTextButton(onClick = { ShizukuShell.rootServiceOff = true; rootOff = true }) { Text("Use instead") }
+            InfoRow(stringResource(R.string.ui_wireless_debugging_fallback), stringResource(R.string.ui_only_if_the_root_service_stops, pairWarn)) {
+                GoldTextButton(onClick = { ShizukuShell.rootServiceOff = true; rootOff = true }) { Text(stringResource(R.string.ui_use_instead)) }
             }
         } else if (pserverHere && rootOff) {
-            InfoRow("Retroid / AYN root service (Recommended)", "Switched off: Wireless debugging is the fallback in use.$pairWarn") {
-                GoldTextButton(onClick = { ShizukuShell.rootServiceOff = false; rootOff = false }) { Text("Use it") }
+            InfoRow(stringResource(R.string.ui_retroid_ayn_root_service_recommended), stringResource(R.string.ui_switched_off_wireless_debugging_is_the, pairWarn)) {
+                GoldTextButton(onClick = { ShizukuShell.rootServiceOff = false; rootOff = false }) { Text(stringResource(R.string.ui_use_it)) }
             }
         }
         if (AdbWireless.supported && shizuku != ShizukuState.READY && !gammaReady && !viaPServer && !gammaMagisk) {
-            InfoRow("Wireless debugging", if (unpaired && !notesOn) "Turn on notifications for RGF Setup first: the pairing code goes in through its notification" else when (adb.status) {
-                AdbWireless.Status.CONNECTED -> if (AdbWireless.isConnected) "Connected: installs apps and writes settings without asking each time" else "Wireless debugging has switched off. Turn it on again, or use the root service where this handheld has one"
+            InfoRow(stringResource(R.string.ui_wireless_debugging), if (unpaired && !notesOn) stringResource(R.string.ui_turn_on_notifications_for_rgf_setup) else when (adb.status) {
+                AdbWireless.Status.CONNECTED -> if (AdbWireless.isConnected) stringResource(R.string.ui_connected_installs_apps_and_writes_settings) else stringResource(R.string.ui_wireless_debugging_has_switched_off_turn)
                 AdbWireless.Status.GUIDING, AdbWireless.Status.PAIRING -> adb.message.ifEmpty { "Follow the notification" } +
                     ". Pull down the notification shade to see each step and type the pairing code there."
-                AdbWireless.Status.CONNECTING -> "Connecting…"
-                AdbWireless.Status.NOT_CONNECTED -> "Paired. Turn on Wireless debugging in Developer options (Wi-Fi on), then Connect"
+                AdbWireless.Status.CONNECTING -> stringResource(R.string.ui_connecting)
+                // 76y86 (owner, RG 55G1): say plainly when it is off; the button then opens it instead of a silent retry.
+                AdbWireless.Status.NOT_CONNECTED -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !AdbWireless.wirelessDebuggingOn(context))
+                    stringResource(R.string.ui_paired_but_wireless_debugging_is_off)
+                    else stringResource(R.string.ui_paired_press_connect_wi_fi_on)
                 else -> when (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) AdbWireless.guideStep(context) else 3) {
-                    1 -> "Step 1 of 3: Developer options is off. Press About, then tap Build number 7 times (it may be under Software information), then come back"
-                    2 -> "Step 2 of 3: turn on Wireless debugging (Wi-Fi on), then Allow. Then press Pair here: a notification takes the 6-digit code"
-                    else -> "Step 3 of 3: press Pair, then in Wireless debugging tap Pair device with pairing code and type the code into RGF Setup's notification"
+                    1 -> stringResource(R.string.ui_step_1_of_3_developer_options)
+                    2 -> stringResource(R.string.ui_step_2_of_3_turn_on)
+                    else -> stringResource(R.string.ui_step_3_of_3_press_pair)
                 }
             }) {
                 when (adb.status) {
-                    AdbWireless.Status.CONNECTED -> StatusTag(true, "Connected", "")
-                    AdbWireless.Status.CONNECTING, AdbWireless.Status.PAIRING -> StatusTag(false, "", "Working…")
-                    AdbWireless.Status.NOT_CONNECTED -> GoldTextButton(onClick = { AdbWireless.reconnectAsync(force = true) }) { Text("Connect") }
-                    else -> if (!notesOn) GoldTextButton(onClick = { openNoteSettings() }) { Text("Turn on notifications") }
+                    AdbWireless.Status.CONNECTED -> StatusTag(true, stringResource(R.string.ui_connected), "")
+                    AdbWireless.Status.CONNECTING, AdbWireless.Status.PAIRING -> StatusTag(false, "", stringResource(R.string.ui_working))
+                    AdbWireless.Status.NOT_CONNECTED -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !AdbWireless.wirelessDebuggingOn(context))
+                        GoldTextButton(onClick = { try { context.startActivity(AdbWireless.wirelessDebuggingIntent(context)) } catch (_: Exception) { try { context.startActivity(AdbWireless.settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} } }) { Text(stringResource(R.string.ui_turn_on)) }
+                    else GoldTextButton(onClick = { AdbWireless.reconnectAsync(force = true) }) { Text(stringResource(R.string.ui_connect)) }
+                    else -> if (!notesOn) GoldTextButton(onClick = { openNoteSettings() }) { Text(stringResource(R.string.ui_turn_on_notifications)) }
                     else if (adb.status != AdbWireless.Status.GUIDING && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && AdbWireless.guideStep(context) == 1)
-                        GoldTextButton(onClick = { try { context.startActivity(AdbWireless.settingsIntent(Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {} }) { Text("About") }
+                        GoldTextButton(onClick = { try { context.startActivity(AdbWireless.settingsIntent(Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {} }) { Text(stringResource(R.string.ui_about)) }
                     else if (adb.status != AdbWireless.Status.GUIDING && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && AdbWireless.guideStep(context) == 2)
-                        GoldTextButton(onClick = { try { context.startActivity(AdbWireless.wirelessDebuggingIntent(context)) } catch (_: Exception) { try { context.startActivity(AdbWireless.settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} } }) { Text("Open") }
+                        GoldTextButton(onClick = { try { context.startActivity(AdbWireless.wirelessDebuggingIntent(context)) } catch (_: Exception) { try { context.startActivity(AdbWireless.settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} } }) { Text(stringResource(R.string.ui_open)) }
                     else GoldTextButton(onClick = {
                         val needAsk = Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(
                             context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                         if (needAsk) notifyPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) AdbWireless.startGuide(context)
-                    }) { Text(if (adb.status == AdbWireless.Status.GUIDING) "Show steps" else "Pair") }
+                    }) { Text(if (adb.status == AdbWireless.Status.GUIDING) stringResource(R.string.ui_show_steps) else stringResource(R.string.ui_pair)) }
                 }
             }
         }
         val viaAdb = (adb.status == AdbWireless.Status.CONNECTED && AdbWireless.isConnected) || viaPServer // 74u: not needed with Retroid's root service either
-        if (!viaPServer && !gammaMagisk) InfoRow(if (AdbWireless.supported) "Shizuku (instead of Wireless debugging)" else "Shizuku", when {
-            shizuku == ShizukuState.READY -> "Running: installs apps and writes settings without asking each time"
-            viaAdb -> "Not needed: Wireless debugging is connected"
-            shizuku == ShizukuState.NEEDS_PERMISSION -> "Running, but RGF Setup needs permission"
-            else -> "Not running. Start it in the Shizuku app (needed after every restart)"
+        if (!viaPServer && !gammaMagisk) InfoRow(if (AdbWireless.supported) stringResource(R.string.ui_shizuku_instead_of_wireless_debugging) else stringResource(R.string.ui_shizuku), when {
+            shizuku == ShizukuState.READY -> stringResource(R.string.ui_running_installs_apps_and_writes_settings)
+            viaAdb -> stringResource(R.string.ui_not_needed_wireless_debugging_is_connected)
+            shizuku == ShizukuState.NEEDS_PERMISSION -> stringResource(R.string.ui_running_but_rgf_setup_needs_permission)
+            else -> stringResource(R.string.ui_not_running_start_it_in_the)
         }) {
             when {
-                shizuku == ShizukuState.READY -> StatusTag(true, "Running", "")
+                shizuku == ShizukuState.READY -> StatusTag(true, stringResource(R.string.ui_running), "")
                 viaAdb -> {}
-                shizuku == ShizukuState.NEEDS_PERMISSION -> GoldTextButton(onClick = { viewModel.requestShizukuPermission() }) { Text("Allow") }
-                else -> GoldTextButton(onClick = { openShizuku(context) }) { Text("Open Shizuku") }
+                shizuku == ShizukuState.NEEDS_PERMISSION -> GoldTextButton(onClick = { viewModel.requestShizukuPermission() }) { Text(stringResource(R.string.ui_allow)) }
+                else -> GoldTextButton(onClick = { openShizuku(context) }) { Text(stringResource(R.string.ui_open_shizuku)) }
             }
         }
         if (!viaAdb && shizuku == ShizukuState.NOT_RUNNING && !AdbWireless.supported) {
             val installedShizuku = remember(state.shizukuState) { context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api") != null }
             RowCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("This handheld has Android ${Build.VERSION.RELEASE}: use Shizuku", style = MaterialTheme.typography.titleSmall)
-                    Text("Pairing on the handheld itself needs Android 11. On Android 10, Shizuku is started once from a computer, and again after every restart.",
+                    Text(stringResource(R.string.ui_this_handheld_has_android_x_use, Build.VERSION.RELEASE), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ui_pairing_on_the_handheld_itself_needs),
                         style = MaterialTheme.typography.bodySmall)
                     listOf(
                         if (installedShizuku) "1. Shizuku is installed." else "1. Press Open Shizuku above, download it and install it.",
@@ -703,35 +753,34 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
                         "3. On a computer, install Google's platform-tools (adb) and connect the handheld with a USB cable. Press Allow on the handheld.",
                         "4. In Shizuku, under \"Start by connecting to a computer\", press View command, and run that command on the computer.",
                         "5. Shizuku now says it is running. Come back here, press Check again, then Allow on the Shizuku line."
-                    ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().readableRow()) }
+                    ).forEach { Text(tr(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().readableRow()) }
                 }
             }
         }
-        InfoRow("Tap helper", if (state.tapHelperAuto) "Not needed: Set Up presses the buttons inside each emulator through the connection above"
-            else "Presses the buttons inside each emulator for you. Not needed once Wireless debugging or Shizuku is connected") {
-            if (state.tapHelperOn) StatusTag(true, "On", "")
-            else if (state.tapHelperAuto) StatusTag(true, "Not needed", "")
+        InfoRow(stringResource(R.string.ui_tap_helper), if (state.tapHelperAuto) stringResource(R.string.ui_not_needed_set_up_presses_the)
+            else stringResource(R.string.ui_presses_the_buttons_inside_each_emulator)) {
+            if (state.tapHelperOn) StatusTag(true, stringResource(R.string.ui_on), "")
+            else if (state.tapHelperAuto) StatusTag(true, stringResource(R.string.ui_not_needed), "")
             else GoldTextButton(onClick = {
                 try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
-            }) { Text("Turn on") }
+            }) { Text(stringResource(R.string.ui_turn_on)) }
         }
         if (!state.tapHelperOn && !state.tapHelperAuto && Build.VERSION.SDK_INT >= 33) {
-            InfoRow("Blocked by \"Restricted setting\"?", "Android does this to apps installed from a file. 1: press Turn on above and try it once, so Android shows the message, then close it. " +
-                "2: press App info here, then ⋮ at the top right, then Allow restricted settings, and confirm. 3: press Turn on again. The ⋮ choice only appears after step 1.") {
+            InfoRow(stringResource(R.string.ui_blocked_by_restricted_setting), stringResource(R.string.ui_android_does_this_to_apps_installed)) {
                 GoldTextButton(onClick = {
                     try { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))) } catch (_: Exception) {}
-                }) { Text("App info") }
+                }) { Text(stringResource(R.string.ui_app_info)) }
             }
         }
-        InfoRow("Install apps", when {
-            shizuku == ShizukuState.READY -> "Not needed while Shizuku is running"
-            state.shizukuReady -> "Not needed while Wireless debugging is connected"
-            else -> "Lets RGF Setup install the emulators"
+        InfoRow(stringResource(R.string.ui_install_apps), when {
+            shizuku == ShizukuState.READY -> stringResource(R.string.ui_not_needed_while_shizuku_is_running)
+            state.shizukuReady -> stringResource(R.string.ui_not_needed_while_wireless_debugging_is)
+            else -> stringResource(R.string.ui_lets_rgf_setup_install_the_emulators)
         }) {
-            if (state.hasInstallPackagesAccess || state.shizukuReady) StatusTag(true, "Allowed", "")
-            else GoldTextButton(onClick = { openInstallSettings(context) }) { Text("Allow") }
+            if (state.hasInstallPackagesAccess || state.shizukuReady) StatusTag(true, stringResource(R.string.ui_allowed), "")
+            else GoldTextButton(onClick = { openInstallSettings(context) }) { Text(stringResource(R.string.ui_allow)) }
         }
-        GoldTextButton(onClick = { viewModel.refreshStorageAndPermissions() }) { Text("Check again") }
+        GoldTextButton(onClick = { viewModel.refreshStorageAndPermissions() }) { Text(stringResource(R.string.ui_check_again)) }
     }
 }
 
@@ -739,19 +788,19 @@ private fun AccessPage(state: DashboardUiState, viewModel: MainViewModel) {
 @Composable
 private fun HowPage(state: DashboardUiState, viewModel: MainViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Lede("What do you want to do?")
-        InfoRow("New setup", "Install and set up everything from the card") {
+        Lede(stringResource(R.string.ui_what_do_you_want_to_do))
+        InfoRow(stringResource(R.string.ui_new_setup), stringResource(R.string.ui_install_and_set_up_everything_from)) {
             GoldChip(selected = state.fromScratch, onClick = { viewModel.setFromScratch(true) }, enabled = !state.isRunning,
-                label = { Text(if (state.fromScratch) "Chosen" else "Choose") })
+                label = { Text(if (state.fromScratch) stringResource(R.string.ui_chosen) else stringResource(R.string.ui_choose)) })
         }
-        InfoRow("Restore a saved setup", if (state.savedSetups.isEmpty()) "No saved setups on this card yet. Use Capture on a handheld that's set up."
-            else "Puts back the apps and settings Capture saved on the card") {
+        InfoRow(stringResource(R.string.ui_restore_a_saved_setup), if (state.savedSetups.isEmpty()) stringResource(R.string.ui_no_saved_setups_on_this_card_2)
+            else stringResource(R.string.ui_puts_back_the_apps_and_settings)) {
             GoldChip(selected = !state.fromScratch, onClick = { viewModel.setFromScratch(false) },
                 enabled = !state.isRunning && state.savedSetups.isNotEmpty(),
-                label = { Text(if (!state.fromScratch) "Chosen" else "Choose") })
+                label = { Text(if (!state.fromScratch) stringResource(R.string.ui_chosen) else stringResource(R.string.ui_choose)) })
         }
         if (!state.fromScratch && state.savedSetups.isNotEmpty()) {
-            Text("Saved setups on this card:", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.ui_saved_setups_on_this_card), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.savedSetups.forEach { name ->
                     GoldChip(selected = name == state.restoreProfile, onClick = { viewModel.setRestoreProfile(name) },
@@ -759,8 +808,8 @@ private fun HowPage(state: DashboardUiState, viewModel: MainViewModel) {
                 }
             }
         }
-        InfoRow("Only some apps", "Pick the apps yourself. Nothing else is touched") {
-            GoldTextButton(onClick = { viewModel.setFromScratch(true); viewModel.setPickerOnly(true); viewModel.openPicker() }, enabled = !state.isRunning) { Text("Pick apps") }
+        InfoRow(stringResource(R.string.ui_only_some_apps), stringResource(R.string.ui_pick_the_apps_yourself_nothing_else)) {
+            GoldTextButton(onClick = { viewModel.setFromScratch(true); viewModel.setPickerOnly(true); viewModel.openPicker() }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_pick_apps)) }
         }
     }
 }
@@ -768,17 +817,17 @@ private fun HowPage(state: DashboardUiState, viewModel: MainViewModel) {
 @Composable
 private fun TidyPage(state: DashboardUiState, viewModel: MainViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Lede("Optional. Sorts loose files into the folders the apps expect. Only files lying loose move; nothing already in a folder is touched.")
-        SwitchRow("Sort games into system folders",
-            if (state.tidyRomCount > 0) "${state.tidyRomCount} loose game file(s) found in Roms" else "No loose game files found",
+        Lede(stringResource(R.string.ui_optional_sorts_loose_files_into_the))
+        SwitchRow(stringResource(R.string.ui_sort_games_into_system_folders),
+            if (state.tidyRomCount > 0) stringResource(R.string.ui_x_loose_game_file_s_found, state.tidyRomCount) else stringResource(R.string.ui_no_loose_game_files_found),
             state.tidyRoms, enabled = state.tidyRomCount > 0) { viewModel.setTidy(roms = it) }
-        SwitchRow("Move BIOS files out of Roms into BIOS",
-            if (state.tidyBiosCount > 0) "${state.tidyBiosCount} loose BIOS file(s) found" else "No loose BIOS files found",
+        SwitchRow(stringResource(R.string.ui_move_bios_files_out_of_roms),
+            if (state.tidyBiosCount > 0) stringResource(R.string.ui_x_loose_bios_file_s_found, state.tidyBiosCount) else stringResource(R.string.ui_no_loose_bios_files_found),
             state.tidyBios, enabled = state.tidyBiosCount > 0) { viewModel.setTidy(bios = it) }
-        Lede("RGF Setup keeps a list of every move, so it can be undone.")
+        Lede(stringResource(R.string.ui_rgf_setup_keeps_a_list_of))
         if (state.tidyCanUndo) {
-            InfoRow("Undo the last tidy", "Puts every moved file back where it was") {
-                GoldTextButton(onClick = { viewModel.undoTidy() }, enabled = !state.isRunning) { Text("Undo") }
+            InfoRow(stringResource(R.string.ui_undo_the_last_tidy), stringResource(R.string.ui_puts_every_moved_file_back_where)) {
+                GoldTextButton(onClick = { viewModel.undoTidy() }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_undo)) }
             }
         }
     }
@@ -799,7 +848,7 @@ private fun SystemTile(title: String, pkg: String, detail: String, on: Boolean, 
             AppIcon(pkg, appName(pkg), 30.dp)
             TileName(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         }
-        Text(detail, style = MaterialTheme.typography.bodySmall, color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(detail), style = MaterialTheme.typography.bodySmall, color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f, fill = false))
         GlowLine(on)
     }
@@ -811,8 +860,8 @@ private fun SystemsPage(state: DashboardUiState, viewModel: MainViewModel) {
         val context = LocalContext.current
         val ramGb = remember { DeviceInfo.ramGb(context) }
         Lede("Suggested for this handheld's power (${DeviceInfo.TIER_NAMES[state.detectedTier] ?: "worked out"}) and memory. Change any of them.")
-        ChoiceRow("Power level", (1..4).map { (DeviceInfo.TIER_NAMES[it] ?: "$it") to (it == state.tier) }) { i -> viewModel.setTier(i + 1) }
-        if (state.tierNote.isNotEmpty()) Text(state.tierNote, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        ChoiceRow(stringResource(R.string.ui_power_level), (1..4).map { (DeviceInfo.TIER_NAMES[it] ?: "$it") to (it == state.tier) }) { i -> viewModel.setTier(i + 1) }
+        if (state.tierNote.isNotEmpty()) Text(tr(state.tierNote), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = (maxWidth / 170.dp).toInt().coerceIn(2, 4)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -830,36 +879,36 @@ private fun SystemsPage(state: DashboardUiState, viewModel: MainViewModel) {
                 }
             }
         }
-        SwitchRow("Add missing games folders", if (state.makeFolders) "Makes a folder in Roms for each main system that has none. Yours are left as they are"
-            else "Off: no folders are added. An emulator whose system has no folder may need its folder chosen by hand", state.makeFolders) { viewModel.setMakeFolders(it) }
-        GoldTextButton(onClick = { viewModel.setFromScratch(true); viewModel.setPickerOnly(false); viewModel.openPicker(forPlan = true) }) { Text("Choose apps one by one") }
+        SwitchRow(stringResource(R.string.ui_add_missing_games_folders), if (state.makeFolders) stringResource(R.string.ui_makes_a_folder_in_roms_for_2)
+            else stringResource(R.string.ui_off_no_folders_are_added_an), state.makeFolders) { viewModel.setMakeFolders(it) }
+        GoldTextButton(onClick = { viewModel.setFromScratch(true); viewModel.setPickerOnly(false); viewModel.openPicker(forPlan = true) }) { Text(stringResource(R.string.ui_choose_apps_one_by_one)) }
     }
 }
 
 @Composable
 private fun LookPage(state: DashboardUiState, viewModel: MainViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Lede("Screen shape and resolution cover RetroArch and the emulators that allow it. Shaders and fast forward are RetroArch only.")
-        SwitchRow("Change how games look", if (state.lookApply) "Set Up applies the choices below" else "Off: every app keeps its own look",
+        Lede(stringResource(R.string.ui_screen_shape_and_resolution_cover_retroarch))
+        SwitchRow(stringResource(R.string.ui_change_how_games_look), if (state.lookApply) stringResource(R.string.ui_set_up_applies_the_choices_below) else stringResource(R.string.ui_off_every_app_keeps_its_own),
             state.lookApply) { viewModel.setLook(apply = it) }
         if (state.lookApply) {
         val shapes = RetroArchSetup.Shape.entries
-        ChoiceRow("Screen shape", shapes.map { it.label to (it == state.lookShape) }) { viewModel.setLook(shape = shapes[it]) }
+        ChoiceRow(stringResource(R.string.ui_screen_shape), shapes.map { it.label to (it == state.lookShape) }) { viewModel.setLook(shape = shapes[it]) }
         val sets = RetroArchSetup.ShaderSet.entries
-        ChoiceRow("Shaders (CRT on TV consoles, LCD on handhelds)", sets.map { set ->
+        ChoiceRow(stringResource(R.string.ui_shaders_crt_on_tv_consoles_lcd), sets.map { set ->
             (set.label + if (set.minTier > state.tier) " · best on ${DeviceInfo.TIER_NAMES[set.minTier]} power" else "") to (set == state.lookShaderSet)
         }) { viewModel.setLook(shaderSet = sets[it]) }
-        SwitchRow("Resolution to suit this chip", "Sharper pictures where the chip and screen have room. Values you changed yourself are kept, and Eden is left alone.",
+        SwitchRow(stringResource(R.string.ui_resolution_to_suit_this_chip), stringResource(R.string.ui_sharper_pictures_where_the_chip_and),
             state.lookResolution) { viewModel.setLook(resolution = it) }
-        ChoiceRow("Fast forward", listOf("Select + R2" to state.lookFastForward, "Off" to !state.lookFastForward)) {
+        ChoiceRow(stringResource(R.string.ui_fast_forward), listOf("Select + R2" to state.lookFastForward, "Off" to !state.lookFastForward)) {
             viewModel.setLook(fastForward = it == 0)
         }
         }
-        if (state.gpuDrivers.isNotEmpty()) ChoiceRow("Graphics driver (Eden, Azahar, Dolphin and others that take one)",
+        if (state.gpuDrivers.isNotEmpty()) ChoiceRow(stringResource(R.string.ui_graphics_driver_eden_azahar_dolphin_and),
             state.gpuDrivers.mapIndexed { i, d -> (d.label + if (i == 0) " · recommended" else "") to (d == state.gpuDriver) }) { viewModel.setGpuDriver(state.gpuDrivers[it]) }
-        SwitchRow("Download game covers", "DuckStation and NetherSX2 fetch box art for your games (from GitHub, by game number)",
+        SwitchRow(stringResource(R.string.ui_download_game_covers), stringResource(R.string.ui_duckstation_and_nethersx2_fetch_box_art),
             state.gameCovers) { viewModel.setGameCovers(it) }
-        SwitchRow("Hands-off cover", "A black screen over the apps while RGF Setup sets them up. Hold its corner tab to hide it. Only shown when the Accessibility tap helper is on.",
+        SwitchRow(stringResource(R.string.ui_hands_off_cover), stringResource(R.string.ui_a_black_screen_over_the_apps),
             state.coverOn) { viewModel.setLook(cover = it) }
     }
 }
@@ -879,36 +928,36 @@ private fun AccountsPage(state: DashboardUiState, viewModel: MainViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("RetroAchievements", style = MaterialTheme.typography.titleSmall)
                 if (state.raUser != null) {
-                    Text("Signed in as ${state.raUser}. Set Up signs every emulator that supports it in for you.",
+                    Text(stringResource(R.string.ui_signed_in_as_x_set_up, state.raUser.orEmpty()),
                         style = MaterialTheme.typography.bodySmall)
-                    GoldTextButton(onClick = { viewModel.raSignOut() }) { Text("Sign out") }
+                    GoldTextButton(onClick = { viewModel.raSignOut() }) { Text(stringResource(R.string.ui_sign_out)) }
                 } else {
-                    Text("Sign in once here and Set Up signs your emulators in. Your password stays in RGF Setup's secure store.",
+                    Text(stringResource(R.string.ui_sign_in_once_here_and_set),
                         style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(value = raUser, onValueChange = { raUser = it }, label = { Text("Username") },
+                    OutlinedTextField(value = raUser, onValueChange = { raUser = it }, label = { Text(stringResource(R.string.ui_username)) },
                         singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = raPass, onValueChange = { raPass = it }, label = { Text("Password") },
+                    OutlinedTextField(value = raPass, onValueChange = { raPass = it }, label = { Text(stringResource(R.string.ui_password)) },
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
                     GoldButton(onClick = { viewModel.raSignIn(raUser, raPass) },
-                        enabled = !state.raBusy) { Text("Sign in") }
+                        enabled = !state.raBusy) { Text(stringResource(R.string.ui_sign_in)) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldChip(selected = !state.raHardcore, onClick = { viewModel.raSetHardcore(false) }, label = { Text("Softcore") })
-                    GoldChip(selected = state.raHardcore, onClick = { viewModel.raSetHardcore(true) }, label = { Text("Hardcore") })
+                    GoldChip(selected = !state.raHardcore, onClick = { viewModel.raSetHardcore(false) }, label = { Text(stringResource(R.string.ui_softcore)) })
+                    GoldChip(selected = state.raHardcore, onClick = { viewModel.raSetHardcore(true) }, label = { Text(stringResource(R.string.ui_hardcore)) })
                 }
-                if (state.raMessage.isNotEmpty()) Text(state.raMessage, style = MaterialTheme.typography.bodySmall)
+                if (state.raMessage.isNotEmpty()) Text(tr(state.raMessage), style = MaterialTheme.typography.bodySmall)
             }
         }
-        InfoRow("Scraped media folder", state.mediaFolder.ifEmpty { "ES-DE's downloaded_media on the card" }) {
-            GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !state.isRunning) { Text("Change") }
+        InfoRow(stringResource(R.string.ui_scraped_media_folder), state.mediaFolder.ifEmpty { "ES-DE's downloaded_media on the card" }) {
+            GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
         }
         val found = state.firmware.size
-        InfoRow("Keys and firmware", if (found > 0) "$found found on the card" else "None found on the card", readable = true) {
-            StatusTag(found > 0, "Found", "None")
+        InfoRow(stringResource(R.string.ui_keys_and_firmware), if (found > 0) stringResource(R.string.ui_x_found_on_the_card, found) else stringResource(R.string.ui_none_found_on_the_card), readable = true) {
+            StatusTag(found > 0, stringResource(R.string.ui_found), stringResource(R.string.ui_none))
         }
-        InfoRow("Steam (GameNative)", "You sign in yourself after setup", readable = true) { GoldTag("Later") }
+        InfoRow(stringResource(R.string.ui_steam_gamenative), stringResource(R.string.ui_you_sign_in_yourself_after_setup), readable = true) { GoldTag(stringResource(R.string.ui_later)) }
     }
 }
 
@@ -918,7 +967,7 @@ private fun FrontEndPage(state: DashboardUiState, viewModel: MainViewModel) {
     // Build 72b item 7: Android's own record, not the card's APK list (RP6: installed ES-DE with no APK on the card asked for a file).
     val esdeInstalled = state.apps.any { it.packageName == ESDE_ID && it.isInstalled } || viewModel.esdeInstalled()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Lede("Which game launcher? You can tick more than one.")
+        Lede(stringResource(R.string.ui_which_game_launcher_you_can_tick))
         DeviceInfo.FRONT_ENDS.forEach { (pkg, name) ->
             val detail = when (pkg) {
                 ESDE_ID -> if (esdeInstalled) "Installed · uses the card's game lists and artwork" else "Paid app: choose your own ES-DE APK"
@@ -926,6 +975,9 @@ private fun FrontEndPage(state: DashboardUiState, viewModel: MainViewModel) {
                 "rip.moth.cocoonshell" -> "Finds your emulators itself; uses both screens on two-screen handhelds"
                 "com.iisulauncher" -> "Finds your consoles and emulators itself"
                 "fyi.slot.konkr" -> "Games as cartridges on a shelf, Game Boy to Neo Geo, with its own built-in emulators"
+                "com.zneko.launcher" -> "Tiles like a handheld console's menu; finds your systems itself"
+                "com.ruby.wavelauncher" -> "A cross-shaped menu like the PlayStation 3's; finds your systems itself"
+                "jr.brian.home" -> "Made for two-screen handhelds; also works on one"
                 "com.radikal.gamelauncher" -> "Paid (Play Store). RGF Setup adds a platform for each system with games, with its emulator and folder"
                 else -> "Set up with the shared artwork folder"
             }
@@ -939,14 +991,14 @@ private fun FrontEndPage(state: DashboardUiState, viewModel: MainViewModel) {
             if (pkg == ESDE_ID && !esdeInstalled && pkg in state.frontEndsOn && !viewModel.esdeReady()) {
                 GoldTextButton(onClick = {
                     esdePicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
-                }) { Text("Choose your ES-DE APK") }
+                }) { Text(stringResource(R.string.ui_choose_your_es_de_apk)) }
             }
-            if (pkg == ESDE_ID && pkg in state.frontEndsOn) SwitchRow("Let ES-DE create a folder for every system",
-                if (state.esdeFolders) "ES-DE adds empty folders for all the systems it knows, beside the ones you have" else "Off: ES-DE's \"Create system directories\" is skipped",
+            if (pkg == ESDE_ID && pkg in state.frontEndsOn) SwitchRow(stringResource(R.string.ui_let_es_de_create_a_folder),
+                if (state.esdeFolders) stringResource(R.string.ui_es_de_adds_empty_folders_for) else stringResource(R.string.ui_off_es_de_s_create_system),
                 state.esdeFolders) { viewModel.setEsdeFolders(it) }
-            if (pkg == ESDE_ID && pkg in state.frontEndsOn) SwitchRow("ES-DE theme: Art Book Next",
-                if (state.esdeTheme) "Downloaded from its maker's page during Set Up (about 424 MB, needs 500 MB free). A theme you chose yourself is kept"
-                else "Off: ES-DE keeps its own theme",
+            if (pkg == ESDE_ID && pkg in state.frontEndsOn) SwitchRow(stringResource(R.string.ui_es_de_theme_art_book_next),
+                if (state.esdeTheme) stringResource(R.string.ui_downloaded_from_its_maker_s_page)
+                else stringResource(R.string.ui_off_es_de_keeps_its_own),
                 state.esdeTheme) { viewModel.setEsdeTheme(it) }
         }
     }
@@ -968,10 +1020,10 @@ private fun YourFolders(state: DashboardUiState, viewModel: MainViewModel) {
     }
     LaunchedEffect(state.selectedVolume?.path) { viewModel.refreshYourFolders() }
     if (state.yourFolders.isEmpty()) return
-    Text("Your folders", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.ui_your_folders), style = MaterialTheme.typography.titleSmall)
     for (row in state.yourFolders) {
-        InfoRow(row.title + if (row.confirmed) " (yours)" else "", row.detail, readable = true) {
-            GoldTextButton(onClick = { pending = row.kind; picker.launch(null) }, enabled = !state.isRunning) { Text("Change") }
+        InfoRow(row.title + if (row.confirmed) stringResource(R.string.ui_yours) else "", row.detail, readable = true) {
+            GoldTextButton(onClick = { pending = row.kind; picker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
         }
     }
 }
@@ -984,97 +1036,98 @@ private fun YourFolders(state: DashboardUiState, viewModel: MainViewModel) {
 private fun PlayDialogs(state: DashboardUiState, viewModel: MainViewModel) {
     if (state.askPlay) AlertDialog(
         onDismissRequest = {},
-        title = { Text("How will you play?") },
+        title = { Text(stringResource(R.string.ui_how_will_you_play)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("RGF Setup didn't find controls built into this device, so it may be a phone or tablet. Pick how you will play: this sets the touch buttons and controller mapping in every emulator.")
+            // 76y85: scrolls, so all five buttons can be reached on a short landscape screen (RG 55G1, 1920x1080).
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Text(stringResource(R.string.ui_rgf_setup_didn_t_find_controls))
                 // 76w3/76w5 (owner 7 Dec): real gold buttons with words, all the same.
-                GoldButton(onClick = { viewModel.answerPlay("touch") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Touch screen only", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                GoldButton(onClick = { viewModel.answerPlay("pad", dpadOnly = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Controller with analogue sticks", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                GoldButton(onClick = { viewModel.answerPlay("pad", dpadOnly = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Controller with a D-pad only", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("touch") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_touch_screen_only), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("pad", dpadOnly = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_controller_with_analogue_sticks), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("pad", dpadOnly = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_controller_with_a_d_pad_only), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 // 76w4 (owner 7 Dec): a handheld can be D-pad only too, so its own controls come in both kinds.
-                GoldButton(onClick = { viewModel.answerPlay("handheld", dpadOnly = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("This handheld's controls, with sticks", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                GoldButton(onClick = { viewModel.answerPlay("handheld", dpadOnly = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("This handheld's controls, D-pad only", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("handheld", dpadOnly = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_this_handheld_s_controls_with_sticks), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                GoldButton(onClick = { viewModel.answerPlay("handheld", dpadOnly = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_this_handheld_s_controls_d_pad), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
             }
         },
         confirmButton = {}
     )
     else if (state.padMissing) AlertDialog(
         onDismissRequest = {},
-        title = { Text("Connect your controller") },
-        text = { Text("No controller is connected yet. Connect it by Bluetooth or USB, then press Check again. Touch buttons stay on as well, so you can still use the screen.") },
-        confirmButton = { GoldButton(onClick = { viewModel.recheckPad() }) { Text("Check again", fontWeight = FontWeight.Bold) } },
-        dismissButton = { GoldOutlinedButton(onClick = { viewModel.answerPlay("touch") }) { Text("Use the touch screen") } }
+        title = { Text(stringResource(R.string.ui_connect_your_controller)) },
+        text = { Text(stringResource(R.string.ui_no_controller_is_connected_yet_connect)) },
+        confirmButton = { GoldButton(onClick = { viewModel.recheckPad() }) { Text(stringResource(R.string.ui_check_again), fontWeight = FontWeight.Bold) } },
+        dismissButton = { GoldOutlinedButton(onClick = { viewModel.answerPlay("touch") }) { Text(stringResource(R.string.ui_use_the_touch_screen)) } }
     )
 }
 
 @Composable
 private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, preflight: PreflightState?) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (state.handheldGuess.isNotBlank()) Text(state.handheldGuess, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) // 76i
+        if (state.handheldGuess.isNotBlank()) Text(tr(state.handheldGuess), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) // 76i
         if (preflight != null) PreflightRows(preflight, info = true)
         // Build 71 (RUN70 M6): asked once on a handheld that isn't in the controls table; the Run card's switch changes it later.
         if (state.askSticks && !state.askPlay) RowCard {
-            ChoiceRow("Does your handheld have analogue sticks?", listOf("Yes" to false, "No" to false)) { i -> viewModel.answerSticks(i == 0) }
-        } else InfoRow("Controls", if (state.dpadOnly) "D-pad only: the D-pad also works as the left stick" else "Analogue sticks", readable = true)
+            ChoiceRow(stringResource(R.string.ui_does_your_handheld_have_analogue_sticks), listOf("Yes" to false, "No" to false)) { i -> viewModel.answerSticks(i == 0) }
+        } else InfoRow(stringResource(R.string.ui_controls), if (state.dpadOnly) stringResource(R.string.ui_d_pad_only_the_d_pad) else stringResource(R.string.ui_analogue_sticks), readable = true)
         // 75m (owner, 3 Dec): which button is A. Xbox is the default on the Odin 2 / 3 Portal, Nintendo on every other handheld.
         RowCard {
-            ChoiceRow("Button layout", com.example.sdcardautoloadforandroidsetup.data.ButtonLayout.entries.map { it.label to (it.id == state.buttonLayout) }) { i -> viewModel.setButtonLayout(com.example.sdcardautoloadforandroidsetup.data.ButtonLayout.entries[i].id) }
+            ChoiceRow(stringResource(R.string.ui_button_layout), com.example.sdcardautoloadforandroidsetup.data.ButtonLayout.entries.map { it.label to (it.id == state.buttonLayout) }) { i -> viewModel.setButtonLayout(com.example.sdcardautoloadforandroidsetup.data.ButtonLayout.entries[i].id) }
         }
         YourFolders(state, viewModel)
         if (state.fromScratch) {
-            InfoRow("New setup", "${state.systemsOn.size} system group(s) · ${state.frontEndsOn.size} front end(s)", readable = true) {
-                GoldTextButton(onClick = { viewModel.wizardGo(4) }) { Text("Change") }
+            InfoRow(stringResource(R.string.ui_new_setup), stringResource(R.string.ui_x_system_group_s_x_front, state.systemsOn.size, state.frontEndsOn.size), readable = true) {
+                GoldTextButton(onClick = { viewModel.wizardGo(4) }) { Text(stringResource(R.string.ui_change)) }
             }
             PlanRows(state, viewModel)
-            if (state.romInside.isNotEmpty()) InfoRow("Games", "From internal storage: ${state.romInside.joinToString()}. Everything else: the SD card", readable = true) {
-                GoldTextButton(onClick = { viewModel.wizardGo(4) }) { Text("Change") }
+            if (state.romInside.isNotEmpty()) InfoRow(stringResource(R.string.ui_games), stringResource(R.string.ui_from_internal_storage_x_everything_else, state.romInside.joinToString()), readable = true) {
+                GoldTextButton(onClick = { viewModel.wizardGo(4) }) { Text(stringResource(R.string.ui_change)) }
             }
         } else {
-            InfoRow("Restore", state.restoreProfile.replace('_', ' ').ifBlank { "Choose a saved setup" }, readable = true) {
-                GoldTextButton(onClick = { viewModel.wizardGo(2) }) { Text("Change") }
+            InfoRow(stringResource(R.string.ui_restore), state.restoreProfile.replace('_', ' ').ifBlank { "Choose a saved setup" }, readable = true) {
+                GoldTextButton(onClick = { viewModel.wizardGo(2) }) { Text(stringResource(R.string.ui_change)) }
             }
         }
         val tidy = listOfNotNull(if (state.tidyRoms) "games" else null, if (state.tidyBios) "BIOS" else null)
-        if (!SKIP_TIDY) InfoRow("Tidy the card", if (tidy.isEmpty()) "Off" else "Sort loose " + tidy.joinToString(" and "), readable = true)
-        InfoRow("Look and feel",
-            if (!state.lookApply) "Left as it is" else listOf(
+        if (!SKIP_TIDY) InfoRow(stringResource(R.string.ui_tidy_the_card), if (tidy.isEmpty()) stringResource(R.string.ui_off) else "Sort loose " + tidy.joinToString(" and "), readable = true)
+        InfoRow(stringResource(R.string.ui_look_and_feel),
+            if (!state.lookApply) stringResource(R.string.ui_left_as_it_is) else listOf(
                 if (state.lookShape == RetroArchSetup.Shape.INHERIT) "Screen shape left as it is" else state.lookShape.label,
                 state.lookShaderSet.label,
                 if (state.lookFastForward) "Select + R2 fast forward" else "No fast forward",
                 if (state.lookResolution) "Resolution to suit this chip" else "Resolution left as it is"
             ).joinToString(" · "), readable = true)
-        if (state.gpuDrivers.isNotEmpty()) InfoRow("Graphics driver", state.gpuDriver.label, readable = true)
+        if (state.gpuDrivers.isNotEmpty()) InfoRow(stringResource(R.string.ui_graphics_driver), state.gpuDriver.label, readable = true)
         // test 74q: only on a Retroid Pocket 5 or Flip 2, and only for a new setup; off unless the user switches it on.
-        if (state.speakerEqOffered && state.fromScratch) SwitchRow("Better speaker sound (JamesDSP)",
+        if (state.speakerEqOffered && state.fromScratch) SwitchRow(stringResource(R.string.ui_better_speaker_sound_jamesdsp),
             (if (state.speakerEq) "On: " else "Off. ") + com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.WARNING, state.speakerEq) { viewModel.setSpeakerEq(it) }
-        SwitchRow("Skip Google's scan for these installs", if (state.skipScan) "On: Google Play Protect doesn't scan the apps RGF Setup installs during a run, so none waits for your tap. Turned back on straight after the installs, or within 2 hours at the latest"
-            else "Off: an app Google flags (e.g. RA Offline Proxy) waits for you to tap More details, then Install anyway", state.skipScan) { viewModel.setSkipScan(it) }
+        SwitchRow(stringResource(R.string.ui_skip_google_s_scan_for_these), if (state.skipScan) stringResource(R.string.ui_on_google_play_protect_doesn_t)
+            else stringResource(R.string.ui_off_an_app_google_flags_e), state.skipScan) { viewModel.setSkipScan(it) }
         InfoRow("RetroAchievements", state.raUser?.let { "$it · ${if (state.raHardcore) "Hardcore" else "Softcore"}" } ?: "Not signed in", readable = true)
         if (!state.tapHelperOn && !state.tapHelperAuto) {
-            InfoRow("Tap helper is off", "Apps still install, but the steps inside the emulators (game folders, controls, sign-ins) will be skipped") {
-                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text("Access") }
+            InfoRow(stringResource(R.string.ui_tap_helper_is_off), stringResource(R.string.ui_apps_still_install_but_the_steps)) {
+                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_access)) }
             }
         }
         // 1.0.1 language support: Android 13+ switches each app to English for the run by itself; older Androids can't.
         if (!com.example.sdcardautoloadforandroidsetup.data.AppLocale.perAppSupported && com.example.sdcardautoloadforandroidsetup.data.AppLocale.handheldNotEnglish())
-            InfoRow("Language", com.example.sdcardautoloadforandroidsetup.data.AppLocale.OLD_ANDROID_NOTE, readable = true)
+            InfoRow(stringResource(R.string.ui_language), com.example.sdcardautoloadforandroidsetup.data.AppLocale.OLD_ANDROID_NOTE, readable = true)
         // Plan F5: apps a cut-off run left in English.
         val stillEnglish = remember(state.isRunning) { com.example.sdcardautoloadforandroidsetup.data.AppLocale.leftOver() }
         if (stillEnglish.isNotEmpty())
-            InfoRow("Language", "${stillEnglish.size} app(s) are still in English from the last run. " + com.example.sdcardautoloadforandroidsetup.data.AppLocale.RETRY_NOTE, readable = true)
+            InfoRow(stringResource(R.string.ui_language), "${stillEnglish.size} app(s) are still in English from the last run. " + com.example.sdcardautoloadforandroidsetup.data.AppLocale.RETRY_NOTE, readable = true)
         if (!state.canRun) {
-            InfoRow("Not ready yet", "Finish the Access page first (all files access, and Wireless debugging, Shizuku or the Retroid / AYN root service connected)") {
-                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text("Access") }
+            InfoRow(stringResource(R.string.ui_not_ready_yet), stringResource(R.string.ui_finish_the_access_page_first_all)) {
+                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_access)) }
             }
         }
-        Lede(if (state.coverOn) "Leave the handheld plugged in and don't touch it until it says Done. A black cover hides the apps while they're set up."
-            else "Leave the handheld plugged in and don't touch it until it says Done.")
+        Lede(if (state.coverOn) stringResource(R.string.ui_leave_the_handheld_plugged_in_and)
+            else stringResource(R.string.ui_leave_the_handheld_plugged_in_and_2))
         GoldButton(
             onClick = { viewModel.wizardStart(if (state.fromScratch) "new" else "restore") },
             enabled = state.canRun && preflight?.canStart == true && (state.fromScratch || state.restoreProfile.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) { Text("START SETUP", style = MaterialTheme.typography.titleMedium) }
+        ) { Text(stringResource(R.string.ui_start_setup_2), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -1090,17 +1143,17 @@ private fun PlanRows(state: DashboardUiState, viewModel: MainViewModel) {
     val names = plan
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoRow(
-            if (names.isNullOrEmpty()) "This run installs and sets up:" else "This run installs and sets up (${names.size}, with Obtainium, which keeps them updated, and the apps already installed here):",
+            if (names.isNullOrEmpty()) stringResource(R.string.ui_this_run_installs_and_sets_up) else stringResource(R.string.ui_this_run_installs_and_sets_up_2, names.size),
             when {
-                names == null -> "Reading the app list…"
-                names.isEmpty() -> "No apps could be listed. Press Change to see the app list."
+                names == null -> stringResource(R.string.ui_reading_the_app_list)
+                names.isEmpty() -> stringResource(R.string.ui_no_apps_could_be_listed_press)
                 else -> names.joinToString() + ". Apps you already had are left alone unless you say so. You are asked first about apps you already had. Change opens the list to tick or untick apps."
             }, readable = true
-        ) { GoldTextButton(onClick = { viewModel.setPickerOnly(false); viewModel.openPicker(forPlan = true) }) { Text("Change") } }
+        ) { GoldTextButton(onClick = { viewModel.setPickerOnly(false); viewModel.openPicker(forPlan = true) }) { Text(stringResource(R.string.ui_change)) } }
         skipped.forEach { r ->
-            InfoRow("${r.app}: left out", r.note, readable = true) {
-                if (r.pkg == ESDE_ID) GoldTextButton(onClick = { viewModel.wizardGo(7) }) { Text("Choose APK") }
-                else GoldTag("Check", container = Color.Transparent, content = GoldenTheme.status.warn)
+            InfoRow(stringResource(R.string.ui_x_left_out, r.app), r.note, readable = true) {
+                if (r.pkg == ESDE_ID) GoldTextButton(onClick = { viewModel.wizardGo(7) }) { Text(stringResource(R.string.ui_choose_apk)) }
+                else GoldTag(stringResource(R.string.ui_check), container = Color.Transparent, content = GoldenTheme.status.warn)
             }
         }
     }
@@ -1171,12 +1224,12 @@ internal class DoneGroups(state: DashboardUiState) {
 @Composable
 private fun StopRow(state: DashboardUiState, viewModel: MainViewModel) {
     var sure by remember { mutableStateOf(false) }
-    if (state.stopping) InfoRow("Stopping", "It stops after the current step. You can continue it later.", readable = true)
-    else if (!sure) GoldOutlinedButton(onClick = { sure = true }) { Text("Stop") }
-    else InfoRow("Stop now?", "It stops after the current step. You can continue it later.") {
+    if (state.stopping) InfoRow(stringResource(R.string.ui_stopping), stringResource(R.string.ui_it_stops_after_the_current_step), readable = true)
+    else if (!sure) GoldOutlinedButton(onClick = { sure = true }) { Text(stringResource(R.string.ui_stop)) }
+    else InfoRow(stringResource(R.string.ui_stop_now), stringResource(R.string.ui_it_stops_after_the_current_step)) {
         Row {
-            GoldTextButton(onClick = { sure = false }) { Text("Keep going") }
-            GoldTextButton(onClick = { sure = false; viewModel.stopRun() }) { Text("Stop") }
+            GoldTextButton(onClick = { sure = false }) { Text(stringResource(R.string.ui_keep_going)) }
+            GoldTextButton(onClick = { sure = false; viewModel.stopRun() }) { Text(stringResource(R.string.ui_stop)) }
         }
     }
 }
@@ -1198,7 +1251,7 @@ private fun RunApps(state: DashboardUiState) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 AppIcon(pkg, name, 22.dp)
-                Text(name + if (bad) " · check" else if (ready) " ✓" else "", style = MaterialTheme.typography.labelMedium)
+                Text(name + if (bad) stringResource(R.string.ui_check_2) else if (ready) " ✓" else "", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -1211,19 +1264,19 @@ private fun RunPage(state: DashboardUiState, viewModel: MainViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (state.isRunning) {
             val saving = state.runningLabel.startsWith("Saving") || state.runningLabel.startsWith("Captur")
-            Text(state.runningLabel.ifBlank { "Setting up" }, style = MaterialTheme.typography.titleLarge)
-            Lede(if (saving) "Saving this setup to the card." else "Hands off. RGF Setup is getting your handheld ready.")
+            Text(tr(state.runningLabel.ifBlank { "Setting up" }), style = MaterialTheme.typography.titleLarge)
+            Lede(if (saving) stringResource(R.string.ui_saving_this_setup_to_the_card) else stringResource(R.string.ui_hands_off_rgf_setup_is_getting))
             GlowBar(if (state.steps.isEmpty()) 0f else done.toFloat() / state.steps.size)
-            Text("$done of ${state.steps.size} steps finished", style = MaterialTheme.typography.bodySmall,
+            Text(stringResource(R.string.ui_x_of_x_steps_finished, done, state.steps.size), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!saving) RunApps(state)
             // Build 72o (review H6): the exact taps, and buttons straight to Developer options / Wireless debugging. The run waits.
             if (state.wdOff) {
-                InfoRow("Wireless debugging turned off", com.example.sdcardautoloadforandroidsetup.data.Build72cRules.WD_OFF_STEPS, readable = true) {
-                    GoldTextButton(onClick = { try { context.startActivity(com.example.sdcardautoloadforandroidsetup.data.AdbWireless.settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }) { Text("Open Developer options") }
+                InfoRow(stringResource(R.string.ui_wireless_debugging_turned_off), com.example.sdcardautoloadforandroidsetup.data.Build72cRules.WD_OFF_STEPS, readable = true) {
+                    GoldTextButton(onClick = { try { context.startActivity(com.example.sdcardautoloadforandroidsetup.data.AdbWireless.settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }) { Text(stringResource(R.string.ui_open_developer_options)) }
                 }
-                InfoRow("Or go straight there", "Opens the Wireless debugging page, where the switch is at the top.", readable = true) {
-                    GoldTextButton(onClick = { try { context.startActivity(com.example.sdcardautoloadforandroidsetup.data.AdbWireless.wirelessDebuggingIntent(context)) } catch (_: Exception) {} }) { Text("Open Wireless debugging") }
+                InfoRow(stringResource(R.string.ui_or_go_straight_there), stringResource(R.string.ui_opens_the_wireless_debugging_page_where), readable = true) {
+                    GoldTextButton(onClick = { try { context.startActivity(com.example.sdcardautoloadforandroidsetup.data.AdbWireless.wirelessDebuggingIntent(context)) } catch (_: Exception) {} }) { Text(stringResource(R.string.ui_open_wireless_debugging)) }
                 }
             }
             StopRow(state, viewModel)
@@ -1232,12 +1285,12 @@ private fun RunPage(state: DashboardUiState, viewModel: MainViewModel) {
                     StepStatus.COMPLETED -> "✓"; StepStatus.FAILED -> "✗"; StepStatus.IN_PROGRESS -> "▸"
                     StepStatus.SKIPPED -> "–"; StepStatus.PENDING -> "·"
                 }
-                Text("$mark  ${s.title}", style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
+                Text("$mark  ${tr(s.title)}", style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
                     modifier = Modifier.fillMaxWidth().readableRow())
             }
             val latest = if (saving) emptyList() else state.results.filter { it.status != RunStatus.LEFT_ALONE }.takeLast(5).reversed()
             if (latest.isNotEmpty()) {
-                Text("Latest", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_latest), style = MaterialTheme.typography.titleSmall)
                 latest.forEach { r ->
                     val mark = when (r.status) {
                         RunStatus.DONE, RunStatus.CHECKED, RunStatus.NOT_CHECKED -> "✓"
@@ -1249,8 +1302,8 @@ private fun RunPage(state: DashboardUiState, viewModel: MainViewModel) {
                 }
             }
         } else {
-            Lede("Nothing is running.")
-            GoldOutlinedButton(onClick = { viewModel.wizardGo(0) }) { Text("Back to the start") }
+            Lede(stringResource(R.string.ui_nothing_is_running))
+            GoldOutlinedButton(onClick = { viewModel.wizardGo(0) }) { Text(stringResource(R.string.ui_back_to_the_start)) }
         }
     }
 }
@@ -1273,35 +1326,35 @@ fun RaConfirmDialog(state: DashboardUiState, viewModel: MainViewModel) {
                     modifier = Modifier.semantics { heading() }) }
                 if (state.raUser != null) {
                     item { Text("Signed in as ${state.raUser} · ${if (state.raHardcore) "Hardcore" else "Softcore"}. Is this right?", style = MaterialTheme.typography.bodyMedium) }
-                    item { GoldButton(onClick = { viewModel.raAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Yes, start setup") } }
+                    item { GoldButton(onClick = { viewModel.raAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_yes_start_setup)) } }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GoldTextButton(onClick = { viewModel.raSignOut() }) { Text("Use a different login") }
+                            GoldTextButton(onClick = { viewModel.raSignOut() }) { Text(stringResource(R.string.ui_use_a_different_login)) }
                             GoldTextButton(onClick = { viewModel.raSetHardcore(!state.raHardcore) }) {
-                                Text(if (state.raHardcore) "Change to Softcore" else "Change to Hardcore")
+                                Text(if (state.raHardcore) stringResource(R.string.ui_change_to_softcore) else stringResource(R.string.ui_change_to_hardcore))
                             }
-                            GoldTextButton(onClick = { viewModel.raAnswer(false) }) { Text("Cancel") }
+                            GoldTextButton(onClick = { viewModel.raAnswer(false) }) { Text(stringResource(R.string.ui_cancel)) }
                         }
                     }
                 } else {
-                    item { Text("You're not signed in. Sign in now and Set Up signs every emulator that supports it in for you.", style = MaterialTheme.typography.bodyMedium) }
-                    item { OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text("Username") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                    item { Text(stringResource(R.string.ui_you_re_not_signed_in_sign), style = MaterialTheme.typography.bodyMedium) }
+                    item { OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(stringResource(R.string.ui_username)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
                     item {
-                        OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("Password") }, singleLine = true,
+                        OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(stringResource(R.string.ui_password)) }, singleLine = true,
                             modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
                     }
-                    if (state.raMessage.isNotEmpty()) item { Text(state.raMessage, style = MaterialTheme.typography.bodySmall) }
+                    if (state.raMessage.isNotEmpty()) item { Text(tr(state.raMessage), style = MaterialTheme.typography.bodySmall) }
                     item {
                         GoldButton(onClick = { viewModel.raSignIn(user, pass) },
                             enabled = !state.raBusy, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (state.raBusy) "Signing in…" else "Sign in")
+                            Text(if (state.raBusy) stringResource(R.string.ui_signing_in) else stringResource(R.string.ui_sign_in))
                         }
                     }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GoldTextButton(onClick = { viewModel.raAnswer(true) }, enabled = !state.raBusy) { Text("Set up without RetroAchievements") }
-                            GoldTextButton(onClick = { viewModel.raAnswer(false) }) { Text("Cancel") }
+                            GoldTextButton(onClick = { viewModel.raAnswer(true) }, enabled = !state.raBusy) { Text(stringResource(R.string.ui_set_up_without_retroachievements)) }
+                            GoldTextButton(onClick = { viewModel.raAnswer(false) }) { Text(stringResource(R.string.ui_cancel)) }
                         }
                     }
                 }
@@ -1320,16 +1373,15 @@ fun OwnApkDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Use APKs you already have?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_use_apks_you_already_have), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
                 item {
-                    Text("${state.ownApkAsk} APK file(s) were found in Download or on the card. RGF Setup can use one instead of downloading it, " +
-                        "but only if it has the same name and size as the newest version and is the right app. Older versions are still downloaded. Your files are never changed or deleted.",
+                    Text(stringResource(R.string.ui_x_apk_file_s_were_found, state.ownApkAsk),
                         style = MaterialTheme.typography.bodyMedium)
                 }
-                item { GoldButton(onClick = { viewModel.ownApkAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text("No, download everything") } }
-                item { GoldOutlinedButton(onClick = { viewModel.ownApkAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Yes, use matching files") } }
-                item { GoldTextButton(onClick = { viewModel.ownApkAnswer(null) }) { Text("Cancel") } }
+                item { GoldButton(onClick = { viewModel.ownApkAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_no_download_everything)) } }
+                item { GoldOutlinedButton(onClick = { viewModel.ownApkAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_yes_use_matching_files)) } }
+                item { GoldTextButton(onClick = { viewModel.ownApkAnswer(null) }) { Text(stringResource(R.string.ui_cancel)) } }
             }
         }
     }
@@ -1345,19 +1397,18 @@ fun PlayUpdatesDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Update your Play Store apps first?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_update_your_play_store_apps_first), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
                 item {
-                    Text("These are older than the versions RGF Setup was tested with. Update now opens each one in the Play Store: tap Update " +
-                        "there, then come back here and tap it again for the next one.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.ui_these_are_older_than_the_versions), style = MaterialTheme.typography.bodyMedium)
                 }
                 state.playAsk.forEach { a ->
-                    item { Text("${a.name}: yours is ${a.installed}, tested with ${a.tested}", style = MaterialTheme.typography.bodyMedium) }
+                    item { Text(stringResource(R.string.ui_x_yours_is_x_tested_with, a.name, a.installed, a.tested), style = MaterialTheme.typography.bodyMedium) }
                 }
                 item { GoldButton(onClick = { viewModel.playUpdateNext() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (state.playAsk.size > 1) "Update now (${state.playAsk.size} apps)" else "Update now") } }
-                item { GoldOutlinedButton(onClick = { viewModel.playAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Start without updating") } }
-                item { GoldTextButton(onClick = { viewModel.playAnswer(false) }) { Text("Back") } }
+                    Text(if (state.playAsk.size > 1) stringResource(R.string.ui_update_now_x_apps, state.playAsk.size) else stringResource(R.string.ui_update_now)) } }
+                item { GoldOutlinedButton(onClick = { viewModel.playAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_start_without_updating)) } }
+                item { GoldTextButton(onClick = { viewModel.playAnswer(false) }) { Text(stringResource(R.string.ui_back)) } }
             }
         }
     }
@@ -1379,31 +1430,30 @@ fun KeysDialog(state: DashboardUiState, viewModel: MainViewModel) {
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             Column {
             LazyColumn(modifier = Modifier.weight(1f, fill = false), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Keys and firmware", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_keys_and_firmware), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
                 item {
-                    Text("These are the files Set Up will use. Tap another one to change it. Your keys should be as new as your firmware. " +
-                        "An emulator that already has firmware keeps it.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.ui_these_are_the_files_set_up), style = MaterialTheme.typography.bodyMedium)
                 }
-                if (state.keysMessage.isNotEmpty()) item { Text(state.keysMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                if (state.keysMessage.isNotEmpty()) item { Text(tr(state.keysMessage), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                 state.keysAsk.forEach { row ->
                     item(key = row.key) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("${row.label} · ${row.apps}", style = MaterialTheme.typography.titleSmall)
-                            if (row.options.isEmpty()) Text("Not found on the card", style = MaterialTheme.typography.bodySmall)
+                            if (row.options.isEmpty()) Text(stringResource(R.string.ui_not_found_on_the_card), style = MaterialTheme.typography.bodySmall)
                             row.options.forEach { path ->
                                 val f = java.io.File(path)
                                 GoldChip(selected = path == row.path, onClick = { viewModel.keysPick(row.key, path) },
                                     label = { Text("${f.parentFile?.name.orEmpty()}/${f.name}") })
                             }
-                            GoldTextButton(onClick = { pending = row.key; picker.launch(arrayOf("*/*")) }) { Text("Choose another file") }
+                            GoldTextButton(onClick = { pending = row.key; picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_choose_another_file)) }
                         }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                GoldButton(onClick = { viewModel.keysAnswer(true) }, modifier = Modifier.weight(1f)) { Text("Use these and start") }
-                GoldTextButton(onClick = { viewModel.keysAnswer(false) }) { Text("Cancel") }
+                GoldButton(onClick = { viewModel.keysAnswer(true) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_use_these_and_start)) }
+                GoldTextButton(onClick = { viewModel.keysAnswer(false) }) { Text(stringResource(R.string.ui_cancel)) }
             }
             }
         }
@@ -1420,19 +1470,17 @@ fun CannoliDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Let Cannoli use your Roms folder?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_let_cannoli_use_your_roms_folder), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
                 item {
-                    Text("Cannoli moves some games into a subfolder beside where they were: multi-disc games, and games made of a loose .cue with .bin files. " +
-                        "It doesn't delete games. It can do this again later when you add games like these.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.ui_cannoli_moves_some_games_into_a), style = MaterialTheme.typography.bodyMedium)
                 }
                 item {
-                    Text("If you have already set up emulators or other front ends, rescan their Roms folders afterwards. Until then those games may not start from them, " +
-                        "and may lose their artwork or favourites there.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ui_if_you_have_already_set_up), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 }
-                item { GoldButton(onClick = { viewModel.cannoliAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text("Set up Cannoli without my games") } }
-                item { GoldOutlinedButton(onClick = { viewModel.cannoliAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Allow, I'll rescan") } }
-                item { GoldTextButton(onClick = { viewModel.cannoliAnswer(null) }, enabled = !state.isRunning) { Text("Cancel") } }
+                item { GoldButton(onClick = { viewModel.cannoliAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_set_up_cannoli_without_my_games)) } }
+                item { GoldOutlinedButton(onClick = { viewModel.cannoliAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_allow_i_ll_rescan)) } }
+                item { GoldTextButton(onClick = { viewModel.cannoliAnswer(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_cancel)) } }
             }
         }
     }
@@ -1449,10 +1497,10 @@ fun RomPlacesDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Game folders on internal storage and the SD card", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_game_folders_on_internal_storage_and), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
-                item { Text("Which one should each system use? Front ends that take several folders get both.", style = MaterialTheme.typography.bodyMedium) }
-                item { ChoiceRow("All of them", listOf("Internal storage" to state.romPlaces.values.all { it }, "SD card" to state.romPlaces.values.none { it })) { i ->
+                item { Text(stringResource(R.string.ui_which_one_should_each_system_use), style = MaterialTheme.typography.bodyMedium) }
+                item { ChoiceRow(stringResource(R.string.ui_all_of_them), listOf("Internal storage" to state.romPlaces.values.all { it }, "SD card" to state.romPlaces.values.none { it })) { i ->
                     viewModel.setAllRomPlaces(i == 0) } }
                 state.romAsk.forEach { a ->
                     item {
@@ -1460,8 +1508,8 @@ fun RomPlacesDialog(state: DashboardUiState, viewModel: MainViewModel) {
                         ChoiceRow(a.label, listOf("Internal (${a.internal})" to inside, "SD card (${a.card})" to !inside)) { i -> viewModel.setRomPlace(a.system, i == 0) }
                     }
                 }
-                item { GoldButton(onClick = { viewModel.romAskDone(true) }, modifier = Modifier.fillMaxWidth()) { Text("Use these") } }
-                item { GoldTextButton(onClick = { viewModel.romAskDone(false) }) { Text("Back") } }
+                item { GoldButton(onClick = { viewModel.romAskDone(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_use_these)) } }
+                item { GoldTextButton(onClick = { viewModel.romAskDone(false) }) { Text(stringResource(R.string.ui_back)) } }
             }
         }
     }
@@ -1476,22 +1524,21 @@ fun OwnedAppsDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("You already have some of these apps", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_you_already_have_some_of_these), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
-                item { Text("RGF Setup didn't install these, so they are left as they are. Tick one to set it up too, if this run covers it: " +
-                    "that can change its settings, controls and folders.", style = MaterialTheme.typography.bodyMedium) }
+                item { Text(stringResource(R.string.ui_rgf_setup_didn_t_install_these), style = MaterialTheme.typography.bodyMedium) }
                 state.ownedAsk.forEach { a ->
                     item {
                         val on = a.packageName in state.ownedTicked
-                        SwitchRow(a.name, if (on) "Will be set up" else "Left as it is", on) { viewModel.toggleOwned(a.packageName) }
+                        SwitchRow(a.name, if (on) stringResource(R.string.ui_will_be_set_up) else stringResource(R.string.ui_left_as_it_is), on) { viewModel.toggleOwned(a.packageName) }
                     }
                 }
                 item {
                     GoldButton(onClick = { viewModel.ownedAnswer(true) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (state.ownedTicked.isEmpty()) "Leave them as they are" else "Set up the ${state.ownedTicked.size} ticked, leave the rest")
+                        Text(if (state.ownedTicked.isEmpty()) stringResource(R.string.ui_leave_them_as_they_are) else stringResource(R.string.ui_set_up_the_x_ticked_leave, state.ownedTicked.size))
                     }
                 }
-                item { GoldTextButton(onClick = { viewModel.ownedAnswer(false) }) { Text("Cancel") } }
+                item { GoldTextButton(onClick = { viewModel.ownedAnswer(false) }) { Text(stringResource(R.string.ui_cancel)) } }
             }
         }
     }
@@ -1515,23 +1562,23 @@ fun FolderAskDialog(ask: MainViewModel.FolderAsk, state: DashboardUiState, viewM
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Your folders", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_your_folders), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
-                item { Text(ask.gamesLine, style = MaterialTheme.typography.bodyMedium) }
+                item { Text(tr(ask.gamesLine), style = MaterialTheme.typography.bodyMedium) }
                 item {
-                    GoldTextButton(onClick = { pending = "games"; picker.launch(null) }, enabled = !state.isRunning) { Text("Change") }
+                    GoldTextButton(onClick = { pending = "games"; picker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
                 }
                 ask.makeAt?.let { at ->
-                    item { GoldTextButton(onClick = { viewModel.folderAskAnswer("make") }) { Text("Make $at") } }
+                    item { GoldTextButton(onClick = { viewModel.folderAskAnswer("make") }) { Text(stringResource(R.string.ui_make_x, at)) } }
                 }
                 ask.biosLine?.let { b ->
                     item { Text(b, style = MaterialTheme.typography.bodyMedium) }
-                    item { GoldTextButton(onClick = { pending = "bios"; picker.launch(null) }, enabled = !state.isRunning) { Text("Change BIOS folder") } }
+                    item { GoldTextButton(onClick = { pending = "bios"; picker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change_bios_folder)) } }
                 }
                 item {
-                    GoldButton(onClick = { viewModel.folderAskAnswer("use") }, enabled = ask.games.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Use this") }
+                    GoldButton(onClick = { viewModel.folderAskAnswer("use") }, enabled = ask.games.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_use_this)) }
                 }
-                item { GoldTextButton(onClick = { viewModel.folderAskAnswer("cancel") }) { Text("Cancel") } }
+                item { GoldTextButton(onClick = { viewModel.folderAskAnswer("cancel") }) { Text(stringResource(R.string.ui_cancel)) } }
             }
         }
     }
@@ -1542,7 +1589,7 @@ fun FolderAskDialog(ask: MainViewModel.FolderAsk, state: DashboardUiState, viewM
 fun LookingAtGamesDialog() {
     androidx.compose.ui.window.Dialog(onDismissRequest = {}, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false)) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-            Text("Looking at your games…", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(24.dp))
+            Text(stringResource(R.string.ui_looking_at_your_games), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(24.dp))
         }
     }
 }
@@ -1557,34 +1604,34 @@ fun TermsDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(if (state.termsApps.isEmpty()) "Before Start" else "Accept these apps' first-run terms for you?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(if (state.termsApps.isEmpty()) stringResource(R.string.ui_before_start) else stringResource(R.string.ui_accept_these_apps_first_run_terms), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() }) }
                 if (state.termsPaid.isNotEmpty()) {
-                    item { Text("Update to default settings?", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                    item { Text(stringResource(R.string.ui_use_rgf_s_recommended_settings), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
                     item {
                         Text("Retro Game Corps' settings for " + state.termsPaid.joinToString { viewModel.paidName(it) } +
                             ". Saves, RetroAchievements and the licence are never touched.", style = MaterialTheme.typography.bodyMedium)
                     }
                     item {
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (state.termsPaidYes == true) GoldButton(onClick = { viewModel.paidPreAnswer(true) }) { Text("Yes, update them") }
-                            else GoldOutlinedButton(onClick = { viewModel.paidPreAnswer(true) }) { Text("Yes, update them") }
-                            if (state.termsPaidYes == false) GoldButton(onClick = { viewModel.paidPreAnswer(false) }) { Text("No, keep theirs") }
-                            else GoldOutlinedButton(onClick = { viewModel.paidPreAnswer(false) }) { Text("No, keep theirs") }
+                            if (state.termsPaidYes == true) GoldButton(onClick = { viewModel.paidPreAnswer(true) }) { Text(stringResource(R.string.ui_yes_update_them)) }
+                            else GoldOutlinedButton(onClick = { viewModel.paidPreAnswer(true) }) { Text(stringResource(R.string.ui_yes_update_them)) }
+                            if (state.termsPaidYes == false) GoldButton(onClick = { viewModel.paidPreAnswer(false) }) { Text(stringResource(R.string.ui_no_keep_theirs)) }
+                            else GoldOutlinedButton(onClick = { viewModel.paidPreAnswer(false) }) { Text(stringResource(R.string.ui_no_keep_theirs)) }
                         }
                     }
                 }
                 if (state.termsApps.isNotEmpty()) {
-                    item { Text("First-run terms", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                    item { Text(stringResource(R.string.ui_first_run_terms), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
                     item {
                         Text(state.termsApps.joinToString() + " " + (if (state.termsApps.size == 1) "opens" else "open") +
                             " on a terms page the first time. RGF Setup can press its Start or Accept button for you. The Info tab says more.",
                             style = MaterialTheme.typography.bodyMedium)
                     }
-                    item { GoldButton(onClick = { viewModel.termsAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text("Yes, accept them for me") } }
-                    item { GoldOutlinedButton(onClick = { viewModel.termsAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text("No, I'll do it in each app") } }
+                    item { GoldButton(onClick = { viewModel.termsAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_yes_accept_them_for_me)) } }
+                    item { GoldOutlinedButton(onClick = { viewModel.termsAnswer(false) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_no_i_ll_do_it_in)) } }
                 }
-                item { GoldTextButton(onClick = { viewModel.termsAnswer(null) }) { Text("Cancel") } }
+                item { GoldTextButton(onClick = { viewModel.termsAnswer(null) }) { Text(stringResource(R.string.ui_cancel)) } }
             }
         }
     }

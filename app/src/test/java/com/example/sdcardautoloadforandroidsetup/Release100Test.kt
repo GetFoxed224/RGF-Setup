@@ -30,7 +30,7 @@ class Release100Test {
         assertFalse(r.blindDataRan("/storage/emulated/0/PSP/SYSTEM\n"))
     }
 
-    /** Owner, 1 Dec: no email address anywhere in the app. */
+    /** Owner, 1 Dec: no email address anywhere in the app. 23 Dec: still none; reports go to GitHub or Discord. */
     @Test fun noEmailInApp() {
         val all = File("src/main").walkTopDown().filter { it.isFile && it.extension in setOf("kt", "xml", "json", "md", "txt") }
             .map { it.readText() }.joinToString("\n")
@@ -42,7 +42,9 @@ class Release100Test {
     @Test fun noBuildConfigVersionInSource() {
         val src = File("src/main/java").walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.joinToString("\n")
         assertFalse(src.contains("BuildConfig.VERSION_NAME"))
-        assertTrue(File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/TabsScreen.kt").readText().contains("RGF Setup version \${viewModel.appVersion}"))
+        assertTrue(File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/TabsScreen.kt").readText().contains("stringResource(R.string.ui_rgf_setup_version_x, viewModel.appVersion)"))
+        // 22 Dec 2026 (translations): the English words are in strings.xml.
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">RGF Setup version %1\$s<"))
     }
 }
 
@@ -67,8 +69,10 @@ class Release100HistoryTest {
         val vm = File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/MainViewModel.kt").readText()
         assertTrue(vm.contains("if (!live) addToHistory(o)"))
         val log = File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/ResultsScreen.kt").readText()
-        assertTrue(log.contains("Text(\"Past runs\"") && log.contains("PastRuns(past,"))
+        assertTrue(log.contains("Text(stringResource(R.string.ui_past_runs)") && log.contains("PastRuns(past,")) // 22 Dec: words in strings.xml
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">Past runs<"))
         val apps = File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/TabsScreen.kt").readText()
-        assertTrue(apps.contains("Text(\"Get it under way\")") && apps.contains("viewModel.installApps(go)"))
+        assertTrue(apps.contains("Text(stringResource(R.string.ui_get_it_under_way))") && apps.contains("viewModel.installApps(go)")) // 22 Dec: words in strings.xml
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">Get it under way<"))
     }
 }

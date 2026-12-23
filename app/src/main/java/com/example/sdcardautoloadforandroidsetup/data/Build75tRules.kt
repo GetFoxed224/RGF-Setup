@@ -8,7 +8,7 @@ object Build75tRules {
         "com.rfandango.haku_x" to listOf("x1box/xe" + "mu.toml"), // split: user-facing code never spells the engine's name (Build72bTest item1)
         // 76k (Duo 76g: the card is now F929-FA97, these still named 191C-1A43): Eden's game folders (content:// tree URIs, percent-encoded)
         // and Vita3K's data folder ("pref-path: /storage/ID/Vita3K/"). Azahar and Citra keep theirs in Android's own grant list (not a file).
-        "dev.eden.eden_emulator" to listOf("config/config.ini"),
+        "dev.eden.eden_emulator" to listOf("config/config.ini"), "dev.igawa6.edenduo" to listOf("config/config.ini"), "dev.lemon.lemon_emulator" to listOf("config/config.ini"),
         "org.vita3k.emulator" to listOf("config.yml")
     )
     const val MAX_BYTES = 4L * 1024 * 1024

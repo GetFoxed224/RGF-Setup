@@ -12,7 +12,7 @@ object DriverRules {
     const val SYSTEM = "System GPU driver"
 
     /** GammaOS fork: the driver an app ships with (Azahar RF: "Turnip for Azahar v15", from its assets/gpu_driver/meta.json). */
-    val BUNDLED = Regex("(?i)turnip for azahar|bundled|built.?in|comes with")
+    val BUNDLED = Regex("(?i)turnip.*azahar|bundled|built.?in|comes with")
 
     /** (index of the radio row in [rows], card name) for every card. */
     fun cards(rows: List<Row>): List<Pair<Int, String>> = rows.mapIndexedNotNull { i, r ->

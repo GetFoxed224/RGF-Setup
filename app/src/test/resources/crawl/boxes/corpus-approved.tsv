@@ -1,0 +1,14 @@
+# Boxes a person has read and approved (app, kind, title, button pressed). Read 17 Dec 2026: each button only closes the box or says No.
+app.gamenative	UPDATE	Update Available	Later
+com.github.stenzek.duckstation	NOTICE	BIOS 'SCPH-5501, 5503, 7003 (v3.0 11-18-96 A)' imported.	OK
+com.k2.consolelauncher	UPDATE	Update available	Later
+com.neogamelab.neostation	UPDATE	Systems Update Available	LATER
+info.cemu.cemu	NOTICE	Online status	OK
+io.navivani.swiff	DONATE	Thank you for using Swiff!	Close
+org.azahar_emu.azahar	NOTICE	Non Adreno GPU detected	Close
+org.azahar_emu.azahar	NOTICE	Setting disabled	Close
+org.vita3k.emulator	NOTICE	Check for Updates	OK
+org.vita3k.emulator	UPDATE	Update Available	Cancel
+dev.igawa6.edenduo	NOTICE	Encryption keys are missing	Close
+dev.lemon.lemon_emulator	NOTICE	Encryption keys are missing	Close
+dev.lemon.lemon_emulator	NOTICE	Your keys are older than your firmware	Close

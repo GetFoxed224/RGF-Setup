@@ -220,10 +220,10 @@ object PostChecks {
             "com.izzy2lost.x1box" -> x1box(pkg, cardRoot, access)
             "emu.x360mobile.com" -> games(pkg, cardRoot, "xbox360", seen = false)
             "aenu.aps3e" -> aps3e(pkg, cardRoot)
-            "dev.eden.eden_emulator" -> eden(pkg, cardRoot)
+            "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator" -> eden(pkg, cardRoot)
             "me.magnum.melonds", "me.magnum.melonds.nightly" -> melon(pkg, cardRoot, seen = true)
             "me.magnum.melondualds" -> melon(pkg, cardRoot, seen = false)
-            "com.neogamelab.neostation", "com.retrohrai.launcher", "fyi.slot.konkr" -> romsRootOf(pkg, cardRoot)
+            "com.neogamelab.neostation", "com.retrohrai.launcher", "fyi.slot.konkr", "com.zneko.launcher" -> romsRootOf(pkg, cardRoot)
             "com.pokedaisy.app" -> games(pkg, cardRoot, "gba", seen = true) // 76y23: gb, gbc and gba folders are added; gba is checked
             "com.joeysretro.joey64" -> games(pkg, cardRoot, "n64", seen = true) // 76y23 (Thor): its n64 folder grant
             "dev.nxnative.android.peanuts" -> ok("games folder added (it keeps it with all-files access, not a folder grant; Thor 76y24: its library listed the games)") // 76y24
@@ -236,7 +236,7 @@ object PostChecks {
             "org.dolphinemu.dolphinemu" -> dolphin(pkg, cardRoot, access)
             "com.flycast.emulator" -> flycast(pkg, cardRoot, access)
             "org.ppsspp.ppsspp" -> ppsspp(pkg, cardRoot, access)
-            "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android" -> azahar(pkg, cardRoot) // Azahar RF (1.0.1) uses the same card Azahar folder
+            "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "io.github.azaharplus.android" -> azahar(pkg, cardRoot) // Azahar RF (1.0.1) uses the same card Azahar folder
             "com.armsx2" -> armsx(pkg, cardRoot, "ARMSX2", "PCSX2-Android.ini", "ps2")
             "com.nanodata.armsx" -> armsx(pkg, cardRoot, "ARMSX1", "armsx2-settings.json", "psx")
             "com.armsx3" -> armsx3(cardRoot, access)

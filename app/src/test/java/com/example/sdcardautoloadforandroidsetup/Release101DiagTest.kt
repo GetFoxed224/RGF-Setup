@@ -232,7 +232,9 @@ class Release101DiagTest {
     @Test fun oneExportButton_noNewPermission_noEmail() {
         val ui = listOf("ui/WizardScreen.kt", "ui/ResultsScreen.kt", "ui/Support.kt").joinToString("\n") { src(it) }
         assertFalse(ui.contains("Text(\"Export log\")"))
-        assertEquals(3, Regex("Text\\(\"Export diagnostics\"\\)").findAll(ui).count())
+        // 22 Dec 2026 (translations): the button text is in strings.xml.
+        assertEquals(3, Regex("Text\\(stringResource\\(R\\.string\\.ui_export_diagnostics\\)\\)").findAll(ui).count())
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains("<string name=\"ui_export_diagnostics\">Export diagnostics</string>"))
         assertTrue(ui.contains("viewModel.exportDiagnosticsThen { f -> shareLogFile(context, viewModel, f) }"))
         val email = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\\.[A-Za-z]{2,}")
         for (f in listOf("ui/WizardScreen.kt", "ui/ResultsScreen.kt", "ui/Support.kt", "data/Redact.kt", "data/Diagnostics.kt"))

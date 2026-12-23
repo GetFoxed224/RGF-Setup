@@ -37,6 +37,7 @@ object HandheldList {
         Triple("Anbernic RG-477V", "anbernicrg477v", "rg477v"),
         Triple("AYN Odin 3", "aynodin3", "odin3"),
         Triple("Anbernic RG DS", "anbernicrgds", "rgds"),
+        Triple("Anbernic RG DDS", "anbernicrgdds", "rgdds"),
         Triple("AYANEO Pocket Air Mini", "ayaneopocketairmini", "pocketairmini"),
         Triple("KONKR Pocket Fit", "konkrpocketfit", "pocketfit"),
         Triple("KONKR Pocket Fit Elite", "konkrpocketfitelite", "pocketfitelite"),

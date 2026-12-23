@@ -131,8 +131,8 @@ class Test74oTest {
     }
 
     @Test fun e2_edenSaysSoPlainlyNotInRed() {
-        val eden = src("data/TapScripts.kt").substringAfter("if (TapHelper.sees(\"No files were found\", EDEN_PKG)) {").substringBefore("else if (deepScan)")
-        assertTrue(eden.contains("if (n == 0 && files.isNotEmpty()) note(Build72cRules.edenAddOnsOnly(where, files.map { it.first.name to it.second }), problem = false)"))
-        assertTrue(eden.contains("else note(\"Eden: its main screen still says")) // the red line stays for a real game Eden doesn't list
+        val eden = src("data/TapScripts.kt").substringAfter("if (TapHelper.sees(\"No files were found\", pkg)) {").substringBefore("else if (deepScan)")
+        assertTrue(eden.contains("if (n == 0 && files.isNotEmpty()) note(Build72cRules.edenAddOnsOnly(where, files.map { it.first.name to it.second }).replaceFirst(\"Eden\", app), problem = false)"))
+        assertTrue(eden.contains("else note(\"\$app: its main screen still says")) // the red line stays for a real game Eden doesn't list
     }
 }

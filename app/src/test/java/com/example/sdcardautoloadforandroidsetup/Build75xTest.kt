@@ -99,7 +99,7 @@ class Build75xTest {
     @Test fun azaharTurnipInstallIsOptionalAndTheOutcomeIsANoteNotAnError() {
         val t = src.resolve("data/TapScripts.kt").readText()
         // GammaOS fork: AZAHAR_RF_TURNIP (GammaOS only) sits between them; it is left out of the text checked here.
-        val all = t.substring(t.indexOf("val AZAHAR_TURNIP = Script"), t.indexOf("val DOLPHIN_TURNIP = Script"))
+        val all = t.substring(t.indexOf("val AZAHAR_TURNIP = "), t.indexOf("val DOLPHIN_TURNIP = Script"))
         val rf = all.indexOf("val AZAHAR_RF_TURNIP")
         val fn = if (rf < 0) all else all.substring(0, rf) + all.substring(all.indexOf("\n    }\n", rf) + 7)
         assertTrue(fn.contains("Step.Try(listOf(") && fn.indexOf("Step.Try(listOf(") < fn.indexOf("Step.IfNotShown"))
@@ -144,6 +144,13 @@ class Build75xTest {
 
     @Test fun citraFolderIsAddedOnceOnlyAndACrashGivesTheClearDataNote() {
         assertTrue(Build75xRules.citraFolderAlreadyAdded(emptyList(), "n3ds", true))
+        // 76y66: the screen decides (RG DDS: cleared data, old marker on the card).
+        val empty = listOf("Citra", "Add Folder to Library", "Settings", "More options", "Pull to refresh\nLong press game to edit cheat\nFile Support: .CCI, .CXI, .3DS, .3DSX")
+        org.junit.Assert.assertEquals(false, Build75xRules.citraListHasGames(empty))
+        org.junit.Assert.assertEquals(true, Build75xRules.citraListHasGames(listOf("Citra", "Add Folder to Library", "Settings", "Art Academy")))
+        org.junit.Assert.assertNull(Build75xRules.citraListHasGames(listOf("Show roots")))
+        assertTrue(Build75xRules.has3dsGame(listOf("Art Academy (USA).cci")))
+        org.junit.Assert.assertFalse(Build75xRules.has3dsGame(listOf("systeminfo.txt", "readme.zip")))
         assertTrue(Build75xRules.citraFolderAlreadyAdded(listOf("All", "N3DS"), "n3ds", false))
         org.junit.Assert.assertFalse(Build75xRules.citraFolderAlreadyAdded(listOf("All", "nds"), "n3ds", false))
         assertEquals("citra-n3ds-added-retroidpocket6-b6b921865.txt", Build75xRules.citraAddedMarker("Retroid Pocket 6", "b6b921865"))

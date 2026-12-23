@@ -53,6 +53,29 @@ object RgHome {
         return null
     }
     /** Moves the focus with [code] until [done]; false after [max] presses or when it stops moving. */
+    /** To the button [id], wherever it is on this screen (76y50, [Reach]): each key is checked, a way that doesn't move the focus is not tried again from there. */
+    private fun reach(id: String, max: Int): Boolean {
+        fun there() = focusId().endsWith(":id/$id")
+        fun box(r: android.graphics.Rect) = Reach.Box(r.left, r.top, r.right, r.bottom)
+        fun where() = TapHelper.focusedNode(P)?.let { (b, i) -> "$b $i " + TapHelper.focusedText("Name", P) }
+        val tried = mutableSetOf<Int>()
+        repeat(max) {
+            if (RunControl.stopRequested) return false
+            if (there()) return true
+            val target = byId(items(), id).firstOrNull()?.bounds
+            val focus = TapHelper.focusedNode(P)?.first
+            // Not on the screen yet (a long list still to scroll): Down, as before.
+            val code = if (target == null || focus == null) 20.takeIf { it !in tried } else Reach.next(box(focus), box(target), tried)
+            if (code == null) { android.util.Log.w("GoldenCardTap", "RG Home: no way from ${where()} to $id at $target"); return false }
+            val before = where()
+            key(code, 150)
+            var now = where(); val end = System.currentTimeMillis() + 1_500
+            while (now == before && System.currentTimeMillis() < end) { Thread.sleep(150); now = where() }
+            if (now == before) tried += code else tried.clear()
+        }
+        return there()
+    }
+
     private fun moveUntil(code: Int, max: Int, done: () -> Boolean): Boolean {
         // A scrolling list keeps the focused row in one place, so its name is part of "where the focus is".
         fun where() = TapHelper.focusedNode(P)?.let { (b, id) -> "$b $id " + TapHelper.focusedText("Name", P) }
@@ -144,12 +167,14 @@ object RgHome {
             if (!moveUntil(19, 8, ::onSlot) && !moveUntil(20, 8, ::onSlot)) return "couldn't reach games folder slot ${free + 1}"
             key(96, 1_200)
             pickFolder(dir)?.let { r -> return r }
-            val now = byId(items(), "pathText").sortedBy { it.bounds.top }
-            if (now.getOrNull(free)?.let { samePath(it.text, path) } != true) return "the folder didn't show in slot ${free + 1}"
+            // 76y53 (RG DDS: WII, slot 2): the box is redrawn after the folder list closes; looked for up to 5 s, in any slot.
+            var now = emptyList<String>(); val end = System.currentTimeMillis() + 5_000
+            while (now.none { samePath(it, path) } && System.currentTimeMillis() < end) { now = byId(items(), "pathText").map { it.text }; Thread.sleep(300) }
+            if (now.none { samePath(it, path) }) { android.util.Log.w("GoldenCardTap", "RG Home: wanted $path, slots show $now"); return "the folder didn't show in slot ${free + 1}" }
             changed = true
         }
         if (!changed) return null
-        if (!moveUntil(20, 10) { focusId().endsWith(":id/btnFooterA") }) return "couldn't reach Confirm"
+        if (!reach("btnFooterA", 12)) return "couldn't reach Confirm"
         key(96, 1_000)
         val res = waitText("scanResultText", 90_000) { it.contains("Done", true) || it.contains("Imported", true) }
         note("$name: ${dirs.joinToString { it.path }}" + (res?.let { " (${it.replace('\n', ' ')})" } ?: ""))
@@ -189,7 +214,7 @@ object RgHome {
             here = "$here/$seg"
             if (waitText("currentPathText", 3_000) { samePath(it, here) } == null) return "it didn't open $here"
         }
-        if (!moveUntil(20, 600) { focusId().endsWith(":id/btnConfirm") }) return "couldn't reach its Select button"
+        if (!reach("btnConfirm", 600)) return "couldn't reach its Select button"
         key(96, 1_500)
         return if (waitText("dialogTitle", 3_000) == null) "its Add Game box didn't come back" else null
     }

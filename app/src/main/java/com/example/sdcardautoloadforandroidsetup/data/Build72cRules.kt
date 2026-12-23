@@ -171,7 +171,7 @@ object Build72cRules {
             ") > Use this folder > Allow. Without it Pegasus can't start games from those folders"
 
     /** 72q (Thor 72o, proven): apps whose start puts their real page on another screen; moved to the main screen. */
-    val MOVE_TO_MAIN_SCREEN = setOf("com.k2.consolelauncher")
+    val MOVE_TO_MAIN_SCREEN = setOf("com.k2.consolelauncher", "jr.brian.home")
 
     /**
      * `am stack list`: the RootTask ids holding [pkg] on a screen other than the main one ("RootTask id=548 ... displayId=4",
@@ -341,8 +341,12 @@ object Build72cRules {
      * change between versions. Each step finds its button by its text before tapping, so a changed screen stops it instead
      * of a wrong tap, and destructive buttons are never pressed. Blind scripts (key presses without reading the screen)
      * still wait for a tested version, because they can't notice a changed screen.
+     * 76y99g (owner, 23 Dec: not even trying a new version "breaks confidence"): blind scripts are tried too (PPSSPP, slot.:
+     * fresh installs only, and each keeps its own proof, PSP/SYSTEM or the folder grant). A step that doesn't work says
+     * "new version, do by hand"; a version that changed everything is caught in our update cycles.
      */
-    fun tryUntested(blind: Boolean): Boolean = !blind
+    @Suppress("UNUSED_PARAMETER")
+    fun tryUntested(blind: Boolean): Boolean = true
 
     /** 1.0.1 (Odin 3 Portal, ARMSX2 3.0): ARMSX2 3.0 and later sign in on their own RetroAchievements page, not by file. */
     fun armsx2SignsInInApp(version: String): Boolean = (versionNumbers(version)?.firstOrNull() ?: 0) >= 3
@@ -369,7 +373,10 @@ object Build72cRules {
                 "$app $v is older than RGF Setup has tested: update $app to its newest version, then run Set Up again"
             versionKind(version, proven) == "older" ->
                 "$app $v is older than RGF Setup has tested and comes with this system, so do the rest of its steps by hand"
-            else -> "RGF Setup hasn't tested $app $v yet, so do the rest of its steps by hand"
+            // 76y50 (owner, 17 Dec): the version is in the log; it is rarely the cause, so Results doesn't blame it.
+            // 76y99g (owner, 23 Dec): a newer version whose steps didn't work says so plainly.
+            versionKind(version, proven) == "newer" -> "new version of $app ($v), do by hand: finish setting up $app by hand"
+            else -> "finish setting up $app by hand"
         }
     }
 
@@ -1089,7 +1096,7 @@ object Build72cRules {
 
     /** 72r (RP6-72q 6): the emulators that need the most memory; background apps are closed before each. */
     val HEAVY_APPS = setOf("com.github.stenzek.duckstation", "xyz.aethersx2.android", "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip", "com.armsx2", "com.armsx3", "com.nanodata.armsx",
-        "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "aenu.aps3e", "net.rpcsx", "dev.eden.eden_emulator", "info.cemu.cemu", "org.vita3k.emulator")
+        "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "aenu.aps3e", "net.rpcsx", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator", "info.cemu.cemu", "org.vita3k.emulator")
 
     /** The apps to close before a heavy one: opened this run, not it, never a parked or compiling one. */
     fun toFreeBefore(opened: Collection<String>, next: String, keep: Set<String>): List<String> = opened.filter { it != next && it !in keep }.distinct()

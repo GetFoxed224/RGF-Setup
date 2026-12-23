@@ -42,19 +42,26 @@ object OwnApps {
     /** The icon keys of the Extras page (the app's own icon, or the project's logo when it has none). */
     val EXTRAS_ICONS = listOf("recompa", "games.portallauncher.app", "org.emunix.unipatcher")
 
+    const val POLAR = "dev.polar.android"
+
     /**
      * 75n (owner, 4 Dec): experimental PlayStation emulators from GitHub releases. Listed in the app list but never ticked by default
      * (they are not on the golden list). [system] is the ES-DE games folder, [repo] the project, [apk] what the release's APK is
      * called, [about] the text shown under the name. Credit: Bachata S4 by JICA98 (GPL-2.0-or-later, built on shadPS4);
      * CapyPS5 by Ghael-V (GPL-2.0-only, built on KytyPS5).
      */
-    data class Experimental(val pkg: String, val name: String, val repo: String, val author: String, val system: String, val systemName: String, val about: String)
+    data class Experimental(val pkg: String, val name: String, val repo: String, val author: String, val system: String, val systemName: String, val about: String,
+        val adrenoOnly: Boolean = false)
 
     val EXPERIMENTAL = listOf(
         Experimental("com.bachatas4.android.github", "Bachata S4", "JICA98/Bachata-S4", "JICA98", "ps4", "PS4",
             "PlayStation 4 emulator (experimental, ARM64, needs a strong Vulkan GPU). By JICA98, built on shadPS4"),
         Experimental("org.capyps5.emulator", "CapyPS5", "Ghael-V/CapyPS5", "Ghael-V", "ps5", "PS5",
-            "PlayStation 5 emulator (beta, ARM64, Adreno 8 Elite tested). By Ghael-V, built on KytyPS5")
+            "PlayStation 5 emulator (beta, ARM64, Adreno 8 Elite tested). By Ghael-V, built on KytyPS5"),
+        // 76y70 (owner, 17 Dec): Polar, not in the RJNY pack. Android 13+, Snapdragon only, 12 GB RAM (its own guide). Not crawled yet.
+        Experimental(POLAR, "Polar", "hidayat077/Polar", "hidayat077", "switch", "Switch",
+            "Plays a set list of Switch and Switch 2 games (experimental, needs Android 13, a Snapdragon chip and 12 GB of memory). By hidayat077, built on Banana Native and nxnative",
+            adrenoOnly = true)
     )
 
     /** The list rows for [EXPERIMENTAL] as raw Obtainium-style JSON (GitHub source, the APK picked by CPU architecture). */

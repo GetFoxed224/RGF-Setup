@@ -1,5 +1,5 @@
 {
-  "version": 47,
+  "version": 59,
   "notes": "Golden card instructions. Paths are relative to internal storage (/storage/emulated/0). Any path under Android/data needs Shizuku. Paths marked VERIFY are researched defaults: confirm them on your handheld. Missing paths are skipped safely during Capture.",
   "romFolders": [
     "psx",
@@ -276,7 +276,9 @@
       "grantAllFiles": true,
       "provenVersions": [
         "v1.20.4",
-        "v2.0"
+        "v2.0",
+        "v2.0.1",
+        "v2.0.2"
       ]
     },
     {
@@ -323,7 +325,8 @@
       "provenVersions": [
         "2127.0.1-vanilla",
         "2126.2-vanilla",
-        "2127.1-vanilla"
+        "2127.1-vanilla",
+        "2127.1.1-vanilla"
       ]
     },
     {
@@ -354,13 +357,43 @@
       ],
       "provenVersions": [
         "249b6c58e-vanilla",
-        "9399f2793-vanilla"
+        "9399f2793-vanilla",
+        "333d9c782-vanilla"
       ],
       "notes": "1.0.1 (owner, 1 Dec): Azahar's own setup (card Azahar folder, Roms/n3ds, controls, two screens); its GPU driver is the Turnip it ships with (Turnip for Azahar v15), so RGF's Turnip step is left out. Ported from the GammaOS fork."
     },
     {
+      "id": "azaharplus",
+      "name": "AzaharPlus",
+      "package": "io.github.azaharplus.android",
+      "configs": [
+        "azahar-emu/config",
+        "Android/data/io.github.azaharplus.android/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [
+        "Only if the tap helper was off: open AzaharPlus, and on its Data Folders page choose the SD card's Azahar folder as the User Folder and Roms/n3ds as Applications."
+      ],
+      "byHandLines": [
+        {
+          "when": "done:guide settings",
+          "text": "If a 3DS game flickers: AzaharPlus > Settings > Graphics > switch off Disable Right Eye Render (RGF Setup switched it on for speed)."
+        },
+        {
+          "when": "ownControls",
+          "text": "Touch buttons: start a game > menu > Overlay Options > untick Show Controller Overlay."
+        },
+        {
+          "when": "controls",
+          "text": "AzaharPlus: if its games don't show, open AzaharPlus, the \"...\" menu at the top right (where the GPU driver tile is) > Select applications folder > your SD card's Roms/n3ds (or 3ds) folder > Use this folder > Allow."
+        }
+      ],
+      "provenVersions": [],
+      "notes": "Owner, 22 Dec 2026: AzaharPlus (github.com/AzaharPlus/AzaharPlus), coexist build (its own id, beside Azahar). Same setup as Azahar (card Azahar folder, Roms/n3ds, controls, two screens) and Azahar's Turnip step with the newest Mr Purple Turnip. Not test-run yet."
+    },
+    {
       "id": "azaharlime",
-      "name": "Azahar (older)",
+      "name": "Azahar (older) / AzaharPlus (built in)",
       "package": "io.github.lime3ds.android",
       "configs": [
         "azahar-emu/config",
@@ -456,7 +489,8 @@
       "provenVersions": [
         "0.3.6",
         "release-20260925",
-        "0.7.0"
+        "0.7.0",
+        "0.7.1"
       ]
     },
     {
@@ -541,7 +575,9 @@
         "2.9.7",
         "2.9.5",
         "3.0",
-        "3.0.3"
+        "3.0.3",
+        "3.0.4",
+        "3.0.5"
       ]
     },
     {
@@ -672,7 +708,11 @@
         "1.7.2",
         "1.7.3",
         "1.7.4",
-        "1.8.1"
+        "1.8.1",
+        "1.9.5",
+        "1.9.6",
+        "1.9.7",
+        "1.9.8"
       ]
     },
     {
@@ -701,7 +741,9 @@
       "provenVersions": [
         "1.3.2",
         "1.3.3",
-        "1.3.4"
+        "1.3.4",
+        "1.3.5",
+        "1.3.6"
       ],
       "byHandLines": [
         {
@@ -807,7 +849,8 @@
         "Open Obtainium, the settings cog, Import/Export, then Obtainium import, and pick the Emulation Pack file in Download (obtainium-emulation-pack-v….json, from github.com/RJNY/Obtainium-Emulation-Pack/releases). It then keeps every emulator updated."
       ],
       "provenVersions": [
-        "1.7.5"
+        "1.7.5",
+        "1.7.6"
       ]
     },
     {
@@ -881,7 +924,8 @@
       ],
       "provenVersions": [
         "0.8.0.rc4",
-        "0.8.0"
+        "0.8.0",
+        "0.8.1"
       ]
     },
     {
@@ -901,7 +945,8 @@
       ],
       "provenVersions": [
         "1.8",
-        "1.9.1"
+        "1.9.1",
+        "1.9.5"
       ]
     },
     {
@@ -915,7 +960,8 @@
         }
       ],
       "provenVersions": [
-        "1.0.6"
+        "1.0.6",
+        "1.0.7"
       ]
     },
     {
@@ -940,7 +986,8 @@
       ],
       "provenVersions": [
         "1.1.1",
-        "1.2.0"
+        "1.2.0",
+        "2.0.1"
       ]
     },
     {
@@ -986,7 +1033,8 @@
       ],
       "provenVersions": [
         "3.11",
-        "3.12"
+        "3.12",
+        "3.13"
       ],
       "artLinkAuto": true
     },
@@ -1159,7 +1207,8 @@
         }
       ],
       "provenVersions": [
-        "3.3.1"
+        "3.3.1",
+        "3.4.0"
       ]
     },
     {
@@ -1320,7 +1369,8 @@
       ],
       "provenVersions": [
         "1.4.1F",
-        "1.4.1"
+        "1.4.1",
+        "1.5.0F"
       ]
     },
     {
@@ -1355,6 +1405,20 @@
       ],
       "provenVersions": [
         "0.2.0"
+      ]
+    },
+    {
+      "id": "polar",
+      "name": "Polar",
+      "package": "dev.polar.android",
+      "installOnly": true,
+      "grantAllFiles": true,
+      "notes": "76y70 (owner, 17 Dec 2026): experimental Switch / Switch 2 player by hidayat077 (github.com/hidayat077/Polar, built on Banana Native and nxnative). Not in the RJNY pack. Never ticked by default. Not crawled yet. Its guide: Android 13+, Adreno, 12 GB RAM, no keys or firmware.",
+      "byHandLines": [
+        {
+          "when": "always",
+          "text": "Open Polar, tap Add game, pick your game, then tap Prepare. Preparing can take about an hour per game, so keep the handheld charging. It only plays the games on its own list."
+        }
       ]
     },
     {
@@ -1459,7 +1523,10 @@
         }
       ],
       "provenVersions": [
-        "0.2.15"
+        "0.2.15",
+        "0.2.16",
+        "0.2.18",
+        "0.2.18.1"
       ]
     },
     {
@@ -1474,7 +1541,8 @@
         }
       ],
       "provenVersions": [
-        "1.7.0"
+        "1.7.0",
+        "1.7.1"
       ]
     },
     {
@@ -1490,7 +1558,101 @@
         }
       ],
       "provenVersions": [
-        "0.2.0"
+        "0.2.0",
+        "0.2.2.1"
+      ]
+    },
+    {
+      "id": "edenduo",
+      "name": "Eden Duo",
+      "package": "dev.igawa6.edenduo",
+      "configs": [
+        "Android/data/dev.igawa6.edenduo/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [],
+      "byHandLines": [
+        {
+          "when": "unproven:deepscan",
+          "text": "If Eden Duo shows no games: remove the folder, add it again and tick Deep scan."
+        },
+        {
+          "when": "setup",
+          "text": "Open Eden Duo. Press Folder, pick your switch folder, tick Deep scan and press OK. Then Settings, Controls, Player 1, Auto-map a controller."
+        }
+      ],
+      "provenVersions": [
+        "1.4.1",
+        "1.4.2"
+      ]
+    },
+    {
+      "id": "lemon",
+      "name": "Lemon",
+      "package": "dev.lemon.lemon_emulator",
+      "configs": [
+        "Android/data/dev.lemon.lemon_emulator/files/config"
+      ],
+      "grantAllFiles": true,
+      "manual": [],
+      "byHandLines": [
+        {
+          "when": "unproven:deepscan",
+          "text": "If Lemon shows no games: remove the folder, add it again and tick Deep scan."
+        },
+        {
+          "when": "setup",
+          "text": "Open Lemon. Press Add Games, pick your switch folder, tick Deep scan and press OK. Then Settings, Controls, Player 1, Auto-map a controller."
+        }
+      ],
+      "provenVersions": [
+        "v1.7.1",
+        "v2.1.0"
+      ]
+    },
+    {
+      "id": "zneko",
+      "name": "ZNeko Launcher",
+      "package": "com.zneko.launcher",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open ZNeko Launcher. Assets path: make and pick a folder named ZNeko. ROM paths: Add parent folder, pick your games folder, Confirm. Then Finish Setup."
+        }
+      ],
+      "provenVersions": [
+        "0.7.3",
+        "0.7.4"
+      ]
+    },
+    {
+      "id": "wave",
+      "name": "Wave Launcher",
+      "package": "com.ruby.wavelauncher",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Wave Launcher. Continue, Continue, Use Default Path, Add ROM Directory, open your games folder, press Use, then Continue."
+        }
+      ],
+      "provenVersions": [
+        "1.1.0"
+      ]
+    },
+    {
+      "id": "jarngreipr",
+      "name": "Jarngreipr",
+      "package": "jr.brian.home",
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Jarngreipr. Press Try Jarn, then Add game folder (or Use your ES-DE ROMs folder), pick your games folder, then Next, Next, Start playing."
+        }
+      ],
+      "provenVersions": [
+        "4.5.1"
       ]
     }
   ]

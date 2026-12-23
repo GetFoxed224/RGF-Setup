@@ -55,10 +55,14 @@ object Controllers {
         "rgrotate" to true,               // Anbernic RG Rotate
         "retroidpocketclassic" to true,   // Retroid Pocket Classic
         "rg557" to false,
+        "rgdds" to false,                 // Anbernic RG DDS: Build.MODEL "RG DDS", analogue sticks (read 17 Dec 2026)
+        "rg55g1" to false,                // Anbernic RG 55G1: Build.MODEL "RG 55G1", maker "QUALCOMM", two sticks (getevent, 21 Dec 2026)
         "rg405v" to false,               // Anbernic RG405V: Build.MODEL "RG405V", analogue sticks (read 4 Dec 2026, owner device)
         "retroidpocketflip2" to false,
         "retroidpocket6" to false,
         "retroidpocketduo" to false,      // Retroid Pocket Duo: Build.MODEL "Retroid Pocket Duo" (read 2 Dec 2026)
+        "retroidpocketduolite" to false,  // Retroid Pocket Duo Lite 4+64 / 6+128, and "Duo Lite+" (Hall sticks; 76y72, GitHub issue 1)
+        "retroidpocketduoliteplus" to false, // Retroid Pocket Duo Lite Plus, if it spells it out
         "retroidpocket3plus" to false,
         // Owner, 2 Dec 2026: the RP3 gets the RP3+'s settings and the RP4 the RP4 Pro's (base models not owned, not tested;
         // Build.MODEL strings assumed from the + and Pro naming).
