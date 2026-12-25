@@ -30,6 +30,18 @@
 
 Install: download the APK on your handheld, open it, and allow "Install unknown apps" when Android asks. That's normal for apps outside the Play Store.
 
+## Google Play Protect blocks the install?
+Some devices block RGF Setup because it's installed from outside the Play Store. The likely reason is that it can use Android's Accessibility feature to press the setup buttons for you.
+
+1. Only download RGF Setup from [this GitHub page](https://github.com/GetFoxed224/RGF-Setup/releases/latest) or [our Patreon](https://patreon.com/RetroGodFox).
+2. Try the install again first. Sometimes it goes through the second time.
+3. Still blocked? Open **Settings**, search for **Play Protect**, tap the gear icon and turn off **Scan apps with Play Protect**.
+4. Install RGF Setup, then **turn Play Protect back on**. It protects the rest of your device.
+
+We did this on a moto g57 with RGF Setup 1.0.4. With Play Protect back on, its scan said "No harmful apps found".
+
+![Play Protect on a moto g57 after installing RGF Setup 1.0.4: No harmful apps found](docs/screenshots/06-play-protect.png)
+
 ## What it does
 - Pick as many apps as you like on the Apps page, press **Get it under way**, and it handles them all in one go.
 - If you already have an emulator set up the way you like it, RGF Setup asks before it touches it.
