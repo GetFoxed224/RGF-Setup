@@ -38,7 +38,7 @@ Some devices block RGF Setup because it's installed from outside the Play Store.
 3. Still blocked? Open **Settings**, search for **Play Protect**, tap the gear icon and turn off **Scan apps with Play Protect**.
 4. Install RGF Setup, then **turn Play Protect back on**. It protects the rest of your device.
 
-We did this on a moto g57 with RGF Setup 1.0.4. With Play Protect back on, its scan said "No harmful apps found".
+We did this on a moto g57 with RGF Setup 1.0.4. With Play Protect back on, its scan said "No harmful apps found". RGF Setup is the first icon under "Recently scanned apps".
 
 ![Play Protect on a moto g57 after installing RGF Setup 1.0.4: No harmful apps found](docs/screenshots/06-play-protect.png)
 
