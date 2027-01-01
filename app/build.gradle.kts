@@ -48,9 +48,10 @@ android {
         // com.example.sdcardautoloadforandroidsetup: only the applicationId is what Android and the shell see.
         applicationId = "com.retrogodfox.rgfsetup"
         minSdk = 28 // 76u: Retroid Pocket 2+ (Android 9). Android 10+ calls are guarded.
-        targetSdk = 37
+        // 31 Dec 2026: 36, not 37. On Android 17 an app built for 37 gets a "Choose a device to connect" box instead of the Wireless debugging port (pairing stuck).
+        targetSdk = 36
         versionCode = 96
-        versionName = "test 76y99zj"
+        versionName = "test 76y99zzzq"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // handhelds are ARM: no x86 libraries (owner, 27 Nov)
@@ -136,7 +137,7 @@ tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkReleaseKey) 
 // Build 72 (release candidate base, owner 28 Nov): the release build is "1.0.0", versionCode 100 (above every test build).
 // Debug/tester builds keep versionName "test NN" from defaultConfig. Release = TEST_HOOKS false, not debuggable, signed
 // only with the private key above (checkReleaseKey stops it otherwise). Build it with: gradlew app:assembleRelease
-val releaseVersionName = "1.0.4"
+val releaseVersionName = "1.0.5"
 // Owner, 12 Dec (1.0.3): the versionCode follows the name, so the two never drift apart again. "a.b.c" or "a.b.c.d" ->
 // a*10000 + b*1000 + c*10 + d: 1.0.3 = 10030, a hotfix 1.0.3.1 = 10031, 1.0.4 = 10040, 1.1.0 = 11000. Every one is above the
 // old codes (1.0.0 = 100, 1.0.1 = 102, 1.0.2 = 103), so each release still installs over the one before.

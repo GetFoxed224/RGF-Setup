@@ -72,6 +72,15 @@ class BoxRulesTest {
         assertEquals("Not now", v(box("NEW: EXPAND\nSee more of the world around you. EXPAND draws the map past the game's edges, so the whole screen is the game: no black bars, nothing stretched.", listOf("Not now", "Turn on"))).press?.text)
     }
 
+    /** 30 Dec, SYNTHETIC from the words saved on the RG 47G1 (Azahar RF): a title naming a version, a risky word in the change list. */
+    @Test fun aVersionThatIsAvailable_isToldLater() {
+        val text = "Azahar RF 097eb754f is available\nChanges since 333d9c782\nsave data is kept"
+        v(box(text, listOf("Later", "Download and install"))).let { assertEquals(Kind.UPDATE, it.kind); assertEquals("Later", it.press?.text) }
+        assertNull(v(box(text, listOf("Download and install"))).press)
+        assertNull(v(box(text, listOf("Later", "Delete"))).press)
+        assertNull(v(box("Free space is available\nsave data will be moved", listOf("Later", "Download"))).press)
+    }
+
     /** 76y64, SYNTHETIC from the words saved on the RG DDS (Joey64 0.2.17, 17 Dec): a long change list full of risky words, and a plain Later. */
     @Test fun updateOffer_isToldLater_whateverItsChangeListSays() {
         val list = node("What's new in 0.2.17\n\nRestoring a backup finishes writing in-game saves first. Deleting a settings file on one device now removes its copy. 30% faster loading. Sign in to RetroAchievements. Download the apk below.", "android.widget.TextView")
@@ -82,6 +91,23 @@ class BoxRulesTest {
         assertNull(v(box("Update available", listOf("Update", "Restart"), listOf(list))).press)
         assertNull(v(box("Update available", listOf("Delete my saves", "Later"), listOf(list))).press)
         assertNull(v(box("Your saves will be deleted", listOf("OK", "Later"))).press)
+    }
+
+    /** 28 Dec, the words and places of ARMSX2 3.1's box on the Flip 2 (read by RGF's own helper): told Not now; the page behind and the card are press areas. */
+    @Test fun armsx2DriverOffer_isToldNotNow() {
+        fun n(text: String, click: Boolean, l: Int, t: Int, r: Int, b: Int, parent: Int) = Raw(text, "", if (text.isEmpty()) "android.view.View" else "android.widget.TextView", click, false, false, true, l, t, r, b, parent)
+        fun win(title: String, vararg buttons: String): Win {
+            val raw = mutableListOf(n("", true, 0, 0, 1920, 1080, -1), n("", true, 389, 127, 1532, 954, 0), n(title, false, 488, 226, 839, 268, 1),
+                n("ARMSX2 builds its own graphics driver for your GPU. It is the driver the emulator is tuned for.", false, 488, 286, 1433, 375, 1), n("In use now: System driver", false, 488, 398, 864, 437, 1),
+                n("Custom Turnip driver for ARMSX2 (Adreno 6xx/7xx/8xx) axfl3-012", false, 520, 492, 1401, 574, 1), n("You can skip this. The same driver is in Settings, under GPU driver.", false, 488, 672, 1330, 706, 1))
+            buttons.forEachIndexed { i, b -> val x = 814 + i * 227; raw += n("", true, x, 748, x + 204, 856, 1); raw += n(b, false, x + 41, 782, x + 163, 821, raw.lastIndex) }
+            return Win("com.armsx2", 1, 1, 0, 0, 1920, 1080, BoxRules.elements(raw))
+        }
+        fun ask(w: Win) = BoxRules.classify(listOf(w), "com.armsx2", 1920, 1080)
+        ask(win("ARMSX2's GPU driver", "Not now", "Download and install")).let { assertEquals(it.reason, "Not now", it.press?.text); assertEquals(Kind.DRIVER, it.kind) }
+        assertNull(ask(win("ARMSX2's GPU driver", "Download and install")).press)
+        assertNull(ask(win("ARMSX2's GPU driver", "Not now", "Reset")).press)
+        assertNull(ask(win("Pick a folder", "Not now", "Download and install")).press)
     }
 
     /** 76y64 (NetherSX2, RG DDS): a page whose numbers move is waited for; a long text that names a number is none. */

@@ -27,7 +27,10 @@ object AppSystems {
         "me.magnum.melonds" to "DS",
         "me.magnum.melondualds" to "DS (two screens)",
         "info.cemu.cemu" to "Wii U",
+        DualScreenApps.WATERMELONU to "Wii U, with the GamePad on the second screen",
         "org.dolphinemu.dolphinemu" to "GameCube & Wii",
+        PackExtras.DOLPHIN_CS to "GameCube & Wii", PackExtras.DOLPHIN_MMJR2 to "GameCube & Wii",
+        PackExtras.ARMSX2_NIGHTLY to "PlayStation 2", PackExtras.EDEN_NIGHTLY to "Switch", PackExtras.SEEDLESS to "DS (two screens)",
         "dev.eden.eden_emulator" to "Switch",
         "dev.igawa6.edenduo" to "Switch (two screens)",
         "dev.lemon.lemon_emulator" to "Switch",
@@ -38,10 +41,11 @@ object AppSystems {
         "com.izzy2lost.x1box" to "Xbox",
         "emu.x360mobile.com" to "Xbox 360",
         "xendroid.compose" to "Xbox 360",
+        "app.bones360.emu" to "Xbox 360",
         "com.xgdtool.android" to "Converts Xbox / Xbox 360 games (tool)",
         "com.retroarch.aarch64" to "Retro systems: NES to PS1, arcade",
         "app.gamenative" to "PC games (Steam)",
-        "com.droiddeck.launcher" to "PC games",
+        "com.droiddeck.launcher" to "PC games", "app.gameplay" to "PC games",
         "org.es_de.frontend" to "Game launcher",
         "com.neogamelab.neostation" to "Game launcher",
         "com.magneticchen.daijishou" to "Game launcher",
@@ -73,6 +77,7 @@ object AppSystems {
         "rip.moth.cocoonshell" to "Game launcher",
         "com.iisulauncher" to "Game launcher",
         "fyi.slot.konkr" to "Game launcher (cartridges)",
+        PantasRules.PACKAGE to "Game launcher",
         "com.radikal.gamelauncher" to "Game launcher",
         "com.chrisproduction.digibitplay" to "Game launcher",
         "com.retroidpocket.gamelauncher" to "Game launcher",
@@ -107,6 +112,6 @@ object AppSystems {
     /** What [pkg] plays ("" = not known). */
     fun plays(pkg: String): String = PLAYS[pkg] ?: DualScreenApps.PLAYS[pkg].orEmpty()
 
-    /** The name shown for an app: "Cemu (DS)" reads like Nintendo DS to a beginner (it's the dual-screen build of the Wii U emulator). */
+    /** The name shown for an app: "Cemu (DS)" reads like Nintendo DS to a beginner (older lists still say it; that build is now WatermelonU). */
     fun shownName(pkg: String, name: String): String = if (pkg == "info.cemu.cemu") "Cemu" else name
 }

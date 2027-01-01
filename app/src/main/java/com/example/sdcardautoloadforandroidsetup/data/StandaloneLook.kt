@@ -85,7 +85,7 @@ object StandaloneLook {
         }
 
         // Dolphin (GameCube and Wii).
-        edit("org.dolphinemu.dolphinemu", "Dolphin", access.resolve("Android/data/org.dolphinemu.dolphinemu/files/Config/GFX.ini")) { text ->
+        for ((p, n) in PackExtras.DOLPHINS) edit(p, n, access.resolve("Android/data/$p/files/Config/GFX.ini")) { text ->
             val cur = getKey(text, "Settings", "AspectRatio")
             when {
                 stretch -> setKey(text, "Settings", "AspectRatio", "3")
@@ -145,15 +145,15 @@ object StandaloneLook {
 
     /** PPSSPP and PPSSPP Gold: every PSP/SYSTEM/ppsspp.ini on the card, with its app (same search as the RetroAchievements step). */
     internal fun ppssppInis(sdRoot: File, installed: (String) -> Boolean): List<Pair<String, File>> {
-        val pspDirs = (listOf(File(sdRoot, "PSP")) + (sdRoot.listFiles().orEmpty().filter { it.isDirectory } +
+        val pspDirs = (listOf(AppHome.dir(sdRoot, "PSP")) + (sdRoot.listFiles().orEmpty().filter { it.isDirectory } +
             listOfNotNull(RomFolders.romsRoot(sdRoot.absolutePath)).flatMap { it.listFiles().orEmpty().filter { d -> d.isDirectory } })
             .map { File(it, "PSP") }).distinctBy { it.absolutePath.lowercase() }
             .filter { File(it, "SYSTEM/ppsspp.ini").isFile }
-        val mainPath = File(sdRoot, "PSP").absolutePath
+        val mainPath = AppHome.dir(sdRoot, "PSP").absolutePath
         val hasMain = pspDirs.any { it.absolutePath.equals(mainPath, ignoreCase = true) }
         // A second PSP folder is another handheld's unless PPSSPP Gold is here or it's the only one.
         return pspDirs.filter { !hasMain || it.absolutePath.equals(mainPath, ignoreCase = true) || installed(PPSSPP_GOLD) }.map { psp ->
-            val main = psp.absolutePath.equals(File(sdRoot, "PSP").absolutePath, ignoreCase = true)
+            val main = psp.absolutePath.equals(AppHome.dir(sdRoot, "PSP").absolutePath, ignoreCase = true)
             val pkg = if (main || !installed(PPSSPP_GOLD)) PPSSPP else PPSSPP_GOLD
             pkg to File(psp, "SYSTEM/ppsspp.ini")
         }
@@ -161,7 +161,7 @@ object StandaloneLook {
 
     /** Azahar's config.ini: Golden Card makes the card's Azahar folder its user folder, so that one first; null if neither exists. */
     internal fun azaharConfig(sdRoot: File, access: StorageAccess): File? =
-        listOf(File(sdRoot, "Azahar/config/config.ini"), access.resolve("Android/data/$AZAHAR/files/config/config.ini"))
+        listOf(File(AppHome.dir(sdRoot, "Azahar"), "config/config.ini"), access.resolve("Android/data/$AZAHAR/files/config/config.ini"))
             .firstOrNull { try { access.exists(it) } catch (_: Exception) { false } }
 
     /** The value of [key] in [section] ("key = value" lines), or null if it isn't there. */

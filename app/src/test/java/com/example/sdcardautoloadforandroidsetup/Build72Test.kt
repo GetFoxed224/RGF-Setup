@@ -282,9 +282,10 @@ class Build72Test {
         val eden = src.substringAfter("internal fun edenConfig(").substringBefore("private const val EDEN_PKG")
         assertFalse(eden.contains("dev.eden.nx2") || eden.contains("dev.eden.rgf"))
         assertNotNull(Regex("am force-stop \\\$pkg").find(eden))
-        // 76y56: the package is handed in; only Eden, Eden Duo and Lemon ever are.
+        // 76y56: the package is handed in; only Eden, Eden Duo, Lemon and Eden Nightly ever are.
         val given = Regex("= eden(?:Family|Turnip)\\(([A-Za-z_.]+),").findAll(src).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("EDEN_PKG", "DualScreenApps.EDEN_DUO", "LEMON_PKG"), given)
+        assertEquals(setOf("EDEN_PKG", "DualScreenApps.EDEN_DUO", "LEMON_PKG", "PackExtras.EDEN_NIGHTLY"), given)
+        assertEquals("dev.eden.eden_emulator.nightly", com.example.sdcardautoloadforandroidsetup.data.PackExtras.EDEN_NIGHTLY) // the public nightly, not one of the owner's
     }
 
     // ---------------- Gate replays for the other apps changed in build 72 ----------------

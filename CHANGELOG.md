@@ -1,5 +1,99 @@
 # Changelog
 
+## 1.0.5 (1 Jan 2027)
+
+File: `RGFSetup-1.0.5.apk` (versionName 1.0.5, signed RetroGodFox). Installs over 1.0.4; nothing to uninstall. Its checksums are on the release page.
+
+### TL;DR
+- **Two more handhelds:** Anbernic RG 47G1 and Retroid Pocket Flip.
+- **Changed your SD card?** Emulators set up with an old card now get the new card's games folder too. The old folders are kept.
+- **Finds your games wherever they are:** RGF Setup now looks through your SD card and internal storage for games by the files in them, before anything is set up, and again while your apps download. A folder no longer has to be named after the console.
+- **The right games folder:** before the run RGF Setup asks "Are these the right folders?" and shows each one in plain words, such as SD card › ROMs › Xbox 360, with a button to choose another. It also tells you when you pick a folder that isn't a games folder.
+- **PS2 on two screens:** ARMSX2 3.1 can show health, ammo and maps on the second screen of handhelds like the AYN Thor and Retroid Pocket Duo. RGF Setup turns it on when it sets up ARMSX2 for the first time.
+- **Five more emulators set up for you:** SeedlessDS, DolphinCS, Dolphin MMJR2, ARMSX2 Nightly and Eden Nightly. Tick the ones you want.
+- **360 Bones (Xbox 360):** a brand-new emulator, set up for you when you tick it. It is experimental and its source code isn't public.
+- **Frame generation:** own Lossless Scaling on Steam? Pick your Lossless.dll once at the start and RGF Setup gives it to the emulators that can use it, starting with 360 Bones.
+- **Pantas front end:** RGF Setup adds the RetroArch cores Pantas uses and gives it your BIOS and save folders, for phones, tablets and handhelds.
+- **Newest app versions supported:** ARMSX2 3.1, ARMSX3 1.10.5, PokeDaisy 1.7.3, Joey64 0.3.1 and more (list below).
+- **DuckStation, Cemu and WatermelonU:** their downloads changed this month. RGF Setup follows.
+- **Everything translated:** the app list, artwork page, results and pairing steps now show in all 9 languages too.
+- **UI and UX improvements** to the setup screens.
+- **Bug fixes:** setups that stopped part-way, apps left waiting on their games folder page, Amiga in RetroArch, and Switch keys and firmware (details under Fixed).
+
+**Coming next**
+- More handhelds re-checked with the new app versions
+- Better translations with help from native speakers
+
+Play on!
+
+### New
+- **ES-DE uses the emulator you ticked** for PS1, PS2 and Xbox (DuckStation or ARMSX1, NetherSX2 or ARMSX2, hakuX or X1 Box). Another emulator you picked in ES-DE yourself is kept.
+- **ARMSX1 on the Snapdragon G1 Gen 2** (RG 47G1) is set to OpenGL. Its Vulkan mode closed games on this chip.
+- **Retroid buttons:** Dolphin and Cemu now follow the letters printed on the buttons when Controller style is set to Retro.
+- **ARMSX2 second screen:** tested in play on the AYN Thor and Retroid Pocket Duo. Already using ARMSX2? Turn it on in its pause menu, under Features. The special panels are made by ARMSX2 for certain games and disc regions; other games get buttons for save states and fast-forward.
+- **SeedlessDS** (DS), **DolphinCS** and **Dolphin MMJR2** (GameCube and Wii), **ARMSX2 Nightly** (PS2) and **Eden Nightly** (Switch) are now set up for you. They are never ticked by themselves. The nightlies are test builds: they sit beside the normal versions and can have bugs.
+- **360 Bones** (Xbox 360): RGF Setup installs it from [its GitHub page](https://github.com/aedurappa/360Bones) and picks your Xbox 360 games folder. It is never ticked by itself. It needs Android 11 or newer and a Snapdragon chip is recommended. Good to know: its maker hasn't published the source code. We looked through the app and found no sign of anything harmful, but that is not a guarantee.
+- **Lossless.dll:** put your own copy (from Lossless Scaling on Steam) in Download or your bios folder, or choose it at the start of the setup. RGF Setup puts it in 360 Bones, Eden Nightly, Eden Duo, Lemon and Cemu Plus, and in Eden once your version supports it. ARMSX2 and ARMSX3 keep it inside the app, so RGF Setup tells you where to pick it. Frame generation stays off until you turn it on. RGF Setup never supplies or downloads the file. Version 3.2.2 works; see the note on 3.3 below.
+- **Pantas:** install it free from Google Play, then run RGF Setup. Pantas starts its games through RetroArch, and games stayed on a black screen when a core it wanted was missing. RGF Setup now adds those cores. Known limit: in our test Pantas couldn't start games from an SD card; games on internal storage worked. Arcade games started from Pantas also need a game file that suits the core it picks; if one stays black, start it from RetroArch with FBNeo.
+- **Install only:** Gameplay (PC games), driver tools and handheld tools like Driver Driver can be installed from the app list. You set them up yourself.
+- **WatermelonU:** the two-screen Wii U emulator is now an app of its own. It is set up like Cemu.
+- **DuckStation** left the app list RGF Setup uses, and its old download link is gone. If you tick it and don't have it, RGF Setup opens its free Google Play page.
+- **Handhelds with 4 GB of memory:** apps that are finished with are closed before the next one opens.
+- **Built-in RetroArch:** on a brand-new Anbernic handheld, RetroArch is opened once first so that its settings can be made.
+- **Files and folders:** PlayStation firmware is found in a BIOS folder inside a second Roms folder, folders with a space at the end of their name work, and the SD card is found in more file pickers.
+- **UI and UX improvements to the setup screens:** clearer buttons, wording and folder names, questions that come up on the tab you are on, and an end screen that shows only the apps you picked.
+- **Lossless.dll checked up front:** pick a version the emulators can't use yet (3.3) and RGF Setup says so straight away.
+- **Quicker on big cards:** RGF Setup skips through long folder lists when it chooses a games folder for an emulator. On a card with about 250 console folders, choosing the Xbox 360 folder went from 78 to 43 seconds on the Retroid Pocket Duo.
+- **DroidDeck** moved its downloads to [GitLab](https://gitlab.com/droiddeck/DroidDeck) while its GitHub page is unavailable. RGF Setup now downloads it from there.
+- **Icons** for the newest apps in the list.
+
+### Version support added
+- ARMSX2 3.1, ARMSX3 1.10.5, ARMSX1 0.7.2
+- Dolphin 2612
+- Joey64 0.3.1, PokeDaisy 1.7.3, Peanuts Native 0.2.3
+- Azahar RF 097eb754f
+- Cemu 0.5 (its new project), WatermelonU 0.0.1
+- GBA DS 1.9.6, GBA Duo 1.0.8, Retro DS 2.0.2
+- Bachata S4 0.2.8 and CapyPS5 0.4.1 (installed only)
+- SeedlessDS 1.0.4, DolphinCS 2612-21, Dolphin MMJR2 U24.07.02-2407
+- ARMSX2 Nightly 31 December, Eden Nightly 6411ced
+- Vita3K build 4836, ZNeko Launcher 0.7.10, 360 Bones 1.2
+
+### Fixed
+- **Setups that stopped part-way:** fixed a bug where certain apps would stop during setup and were left unfinished, due to update pop-ups (Eden Nightly), new driver questions (ARMSX2 3.1) and new welcome pages (PokeDaisy, Peanuts Native, Retro DS). If an app still stops, RGF Setup opens it again and retries.
+- **Games folder pages:** fixed a bug where some apps, such as Joey64, were left waiting on their "choose a folder" page.
+- **Amiga in RetroArch:** fixed a bug where Amiga was not set up properly. Your own Kickstart files are now found by their content and put where RetroArch looks, and RGF Setup tells you when they are missing. It never downloads them.
+- **Android 17:** pairing with Wireless debugging got stuck on a "Choose a device to connect" box. It now goes through.
+- **Eden Nightly:** its update offer could pop up over the setup and stop it. RGF Setup now closes it.
+- **Games folder:** an emulator installed on its own could take a "ps2" folder inside its own data folder instead of your games folder (ARMSX2).
+- **New SD card:** ARMSX2, Dolphin, hakuX and others kept only the folder of the card they were first set up with.
+- **Amiga games that stuck or crashed:** RGF Setup now sets RetroArch's Amiga core to a more accurate mode. Street Rod, Street Rod 2 and Worms: The Director's Cut now start.
+- **WatermelonDS:** its games folder can now be moved to another storage.
+- **Retroid Launcher:** if you have never opened it, it is now a "To do", not an error.
+- **ARMSX2 3.1:** its new "GPU driver" question stopped the setup. RGF Setup answers "Not now"; your driver stays as it is.
+- **Vita3K updates:** RGF Setup said "up to date" when a newer build was out. It now installs the newest build.
+- **PokeDaisy 1.7.2, Peanuts Native 0.2.3 and Retro DS 2.0.2:** their new welcome pages, and the questions they ask after an update, are handled.
+- **Console Launcher:** RetroArch games didn't start from it. It now gets RetroArch's folder.
+- **Cemu's download** pointed at the old project.
+- **Play!** is only listed where it is already installed, because its download is unreliable.
+- **Eden, Eden Nightly, Eden Duo and Lemon:** setup could say it failed when the games folder was already in, if the emulator could not list any of the games.
+- **Games in a folder with another name:** Switch games in a folder that wasn't called "switch" were never found, so Eden had nothing to list. RGF Setup now gives the emulator the folder the games are really in.
+- **Switch keys:** newer keys deep inside your own keys or firmware folder were missed, so older ones were suggested. The newest are now found.
+- **Switch keys and firmware:** fixed a bug where the right firmware was not chosen to match your keys when you had several versions of both. Older firmware already in an emulator is now updated, and newer keys are no longer replaced by older ones. If your keys are too old for your firmware, RGF Setup now tells you.
+- **Apps page:** ticks could be lost in the first half minute after opening RGF Setup. They are now kept.
+- **Internal storage or SD card?** RGF Setup no longer offers internal storage for Switch when only the card has Switch games.
+
+### Known issues
+- **Lossless.dll 3.3 (December 2026):** 360 Bones, Eden Nightly, Eden Duo, Lemon and Cemu Plus can't use this newest version yet, so use an older one for now, such as 3.2.2. RGF Setup checks the file, leaves those apps as they are and tells you. If 360 Bones says frame generation could not be started, choose the older file there again: Settings > Picture > Lossless.dll.
+- **Games in folders with other names:** the emulators get them, but ES-DE and RetroArch's own lists still look in your Roms folder's console folders (such as Roms/switch). Zip, chd, bin and cue games are only found in folders named after their console.
+- **Switch keys and firmware:** they are checked when you set up a Switch emulator, not in the background. RGF Setup never supplies or downloads them: add your own.
+- **Moving games from internal storage to a card:** Azahar, Joey64, PokeDaisy, GBA Duo, hakuX and aPS3e can keep the old folder. Pick the new one in the app.
+- **Vita3K:** turn off its on-screen controls by hand (Settings > Controls). RGF Setup lists it under "To do by hand".
+- **Dolphin MMJR2:** its touch buttons stay on screen, and you sign in to RetroAchievements in the app yourself.
+- **Wii U front ends** start games with Cemu, not WatermelonU.
+- **Amiga:** 11 WHDLoad (.lha) games all start on one handheld (Retroid Pocket Flip 2). CD image games (CD32, CDTV) are not tested. If you already used RetroArch's Amiga core and changed its options, RGF Setup leaves them alone: if a game sticks or crashes, set Core Options > System > CPU Compatibility to Cycle-exact (Full).
+- **Translations are new:** if a word looks wrong in your language, please tell us.
+
 ## 1.0.4 (23 Dec 2026)
 
 File: `RGFSetup-1.0.4.apk` (versionName 1.0.4, signed RetroGodFox). Installs over 1.0.3; nothing to uninstall. Its checksums are on the release page.

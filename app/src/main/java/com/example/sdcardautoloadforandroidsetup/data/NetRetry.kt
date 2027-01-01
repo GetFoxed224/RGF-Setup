@@ -5,7 +5,8 @@ package com.example.sdcardautoloadforandroidsetup.data
  * couldn't be looked up, a timeout). Pure, so it is unit-tested on the PC.
  */
 object NetRetry {
-    private val WORDS = Regex("(?i)unable to resolve host|timed? ?out|timeout|failed to connect|connection (reset|refused|abort)|network is unreachable|no address associated")
+    private val WORDS = Regex("(?i)unable to resolve host|timed? ?out|timeout|failed to connect|connection (reset|refused|abort)|network is unreachable|no address associated|" +
+        "\\bHTTP (408|5\\d\\d)\\b") // 30 Dec: a server that had a bad moment (Dolphin's, HTTP 500, both handhelds) is asked again
 
     fun isNetwork(e: Throwable?): Boolean {
         var t = e

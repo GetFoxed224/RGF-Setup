@@ -105,6 +105,11 @@ class MainActivity : ComponentActivity() {
      * ("setup" = Set up from scratch with the remembered ticks, "capture" = Capture).
      */
     private fun handleTestIntent(intent: android.content.Intent?) {
+        // 30 Dec: opened by the run's own watcher after Android closed RGF Setup (release builds too).
+        if (intent?.getBooleanExtra(com.example.sdcardautoloadforandroidsetup.data.RecoveryRules.RESUME_EXTRA, false) == true) {
+            intent.removeExtra(com.example.sdcardautoloadforandroidsetup.data.RecoveryRules.RESUME_EXTRA)
+            viewModel.resumeAfterKill()
+        }
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val action = intent?.getStringExtra("goldencard_test") ?: return
         intent.removeExtra("goldencard_test")

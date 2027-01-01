@@ -15,6 +15,9 @@ object Build75sRules {
     /** Eden (and Citron): keys and firmware are the owner's own, never supplied, so a missing one is a WARN and a To do, not an ERROR. */
     const val KEYS_WARN = "WARN %s: no prod.keys found (set it in Keys and firmware)"
     const val FIRMWARE_WARN = "WARN %s: no Switch firmware found (set it in Keys and firmware)"
+    /** 29 Dec: the firmware in an emulator (or the user's newest) needs newer keys than any found. */
+    const val KEYS_OLD_TODO = "Your prod.keys are older than your firmware. Add newer prod.keys from your own console, then run Set Up again"
+
     const val KEYS_TODO = "Add your own prod.keys and firmware (RGF Setup never supplies them): put them anywhere on the card or in Download, then run Set Up again"
 
     fun keysTodoNeeded(found: Map<String, java.io.File>): Boolean = found["prod.keys"] == null || found["switch_firmware"] == null

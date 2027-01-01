@@ -22,11 +22,14 @@ object DualScreenApps {
     const val GBA_DUO = "com.khumam.gbaduo"
     const val RETRO_DS = "io.github.iosue_iulianus.retrods"
     const val CEMU_PLUS = "info.cemu.cemuplus"
-    val PACKAGES = listOf(GBA_DS, GBA_DUO, RETRO_DS, CEMU_PLUS)
+    /** 29 Dec: SeedlessDS too (in the pack's next release; listed by RGF until then and after). */
+    val PACKAGES = listOf(GBA_DS, GBA_DUO, RETRO_DS, CEMU_PLUS, PackExtras.SEEDLESS)
     /** 76y24 (owner, 11 Dec): the apps shown under "Dual-screen apps": these four plus PokeDaisy (it comes from the RJNY pack, so it is not in [PACKAGES], which RGF adds to the list itself). */
     /** 76y47 (owner, 17 Dec): Eden Duo (Switch on two screens, from the pack) is listed with them too. */
     const val EDEN_DUO = "dev.igawa6.edenduo"
-    val SECTION_PACKAGES = PACKAGES + "com.pokedaisy.app" + EDEN_DUO
+    /** 76y99zu (28 Dec): Cemu's dual-screen fork, formerly "Cemu (DS)" under Cemu's own package; now its own app, from the pack. */
+    const val WATERMELONU = "info.cemu.cemu.watermelonu"
+    val SECTION_PACKAGES = PACKAGES + "com.pokedaisy.app" + EDEN_DUO + WATERMELONU
 
     /** GBA DS's and Retro DS's own folders on internal storage, and their settings files. */
     const val GBA_DS_DIR = "GBA DS"
@@ -34,6 +37,7 @@ object DualScreenApps {
     const val GBA_DS_PREFS = "GBA DS/states/prefs.cfg"
     const val RETRO_DS_DIR = "RetroDS"
     const val RETRO_DS_CFG = "RetroDS/retrods.cfg"
+    const val RETRO_DS_PREFS = "RetroDS/states/prefs.cfg"
 
     /** Handhelds with two built-in screens (the same names [com.example.sdcardautoloadforandroidsetup.ui.MainViewModel] uses). */
     private val TWO_SCREEN_MODELS = Regex("""(?i)\b(Thor|RG ?DS|Pocket DS|Pocket Duo)\b""")
@@ -49,11 +53,12 @@ object DualScreenApps {
         GBA_DS to "Game Boy Advance with a map on the second screen",
         GBA_DUO to "Game Boy Advance, Game Boy Color and Game Boy with a helper screen",
         RETRO_DS to "SNES and PS1 with maps and menus on the second screen",
-        CEMU_PLUS to "Wii U, with the GamePad on the second screen"
+        CEMU_PLUS to "Wii U, with the GamePad on the second screen",
+        PackExtras.SEEDLESS to "DS (two screens)"
     )
 
     /** Where each one's games are (the systems' folders made for it, and what it is given). */
-    val SYSTEMS = mapOf(GBA_DS to listOf("gba"), GBA_DUO to listOf("gba"), RETRO_DS to listOf("snes", "psx"), CEMU_PLUS to listOf("wiiu"))
+    val SYSTEMS = mapOf(GBA_DS to listOf("gba"), GBA_DUO to listOf("gba"), RETRO_DS to listOf("snes", "psx"), CEMU_PLUS to listOf("wiiu"), PackExtras.SEEDLESS to listOf("nds"))
 
     // ---- "key = value" files (GBA DS and Retro DS read the same format) ----
 
@@ -92,6 +97,11 @@ object DualScreenApps {
         if (getKey(existing, "language_asked") != null) Change(null, "its language was already chosen")
         else Change(setKey(existing, "language_asked", "1"), "language page skipped (Automatic: the handheld's language)")
 
+    /** Retro DS 2.0's states/prefs.cfg: setup_done = 1, so its first start opens on the game list, not on its 10-page setup (Settings > System > Setup runs it again). */
+    fun retroDsPrefs(existing: String?): Change =
+        if (getKey(existing, "setup_done") == "1") Change(null, "its own setup was already done")
+        else Change(setKey(existing, "setup_done", "1"), "its own setup pages skipped")
+
     /** Retro DS's retrods.cfg: rom_dir (SNES) and rom_dir_psx (PS1), each only when not set to a folder that is there. */
     fun retroDsCfg(existing: String?, snes: String?, psx: String?, exists: (String) -> Boolean): Change {
         var text: String? = existing
@@ -119,6 +129,7 @@ object DualScreenApps {
         entry(GBA_DS, "kyannon/gba-ds", "kyannon", "GBA DS", "Two screens: Game Boy Advance with the game's map on the second screen"),
         entry(GBA_DUO, "khumam/gba-duo", "khumam", "GBA Duo", "Two screens: GBA, GBC and GB with a helper screen (stats, maps) on the second screen"),
         entry(RETRO_DS, "iosue-iulianus/retro-ds", "iosue-iulianus", "Retro DS", "Two screens: SNES and PS1 with live maps and menus on the second screen (not a DS emulator)"),
-        entry(CEMU_PLUS, "danielcamilo1/cemu-plus", "danielcamilo1", "Cemu Plus", "Two screens: Wii U (Cemu fork) with the GamePad on the second screen; installs beside Cemu")
+        entry(CEMU_PLUS, "danielcamilo1/cemu-plus", "danielcamilo1", "Cemu Plus", "Two screens: Wii U (Cemu fork) with the GamePad on the second screen; installs beside Cemu"),
+        entry(PackExtras.SEEDLESS, "SapphireRhodonite/SeedlessDS", "SapphireRhodonite", "SeedlessDS", "Two screens: Nintendo DS, made for speed; works on one screen too")
     ).joinToString(",") + "]}"
 }

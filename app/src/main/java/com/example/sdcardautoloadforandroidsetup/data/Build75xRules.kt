@@ -24,6 +24,31 @@ object Build75xRules {
     /** One search for a folder row in a picker list stops after this long (a list of 69 rows takes well under a minute). */
     const val ROW_SEARCH_MS = 150_000L
 
+    /** 1 Jan 2027 (Duo, 251 folders: "Xbox360" took 78 s): pages passed in one go while the list is still before [name]'s first letter. */
+    const val SKIP_PAGES = 4
+    private fun firstLetters(rows: List<String>): List<Char>? = rows.map { it.trim().lowercase().firstOrNull() ?: return null }
+        .takeIf { c -> c.isNotEmpty() && c.all { it in 'a'..'z' || it in '0'..'9' } && c == c.sorted() }
+
+    /** How many pages to move on: [SKIP_PAGES] only when this page is in A-Z order and ends before [name]'s first letter; else 1, as ever. */
+    fun pagesOn(rows: List<String>, name: String): Int {
+        val want = name.trim().lowercase().firstOrNull() ?: return 1
+        val c = firstLetters(rows) ?: return 1
+        return if (rows.size >= 2 && c.last() < want) SKIP_PAGES else 1
+    }
+
+    /** After a skip: this page starts at [name]'s letter or later, so its row may have been passed. */
+    fun skippedPast(rows: List<String>, name: String): Boolean {
+        val want = name.trim().lowercase().firstOrNull() ?: return true
+        return (rows.firstOrNull()?.trim()?.lowercase()?.firstOrNull() ?: return true) >= want
+    }
+
+    /** 30 Dec: a RetroArch with its files folder but no settings file has never been opened (the maker's own copy on a new handheld). */
+    fun retroArchNeverOpened(pkg: String, filesFolder: Boolean, cfg: Boolean): Boolean = pkg.startsWith("com.retroarch") && filesFolder && !cfg
+
+    /** 30 Dec: paging a file picker's list this long without finding the file (at least 2 tries, for a slow list) = use its Search. */
+    const val FILE_SCROLL_MS = 75_000L // 30 s was too short for a 1 TB card (RG 47G1), whose Search is slow too
+    fun searchNow(tries: Int, ms: Long): Boolean = tries >= 2 && ms >= FILE_SCROLL_MS
+
     /** True once a step has run for [limitMs] without finishing. */
     fun stalled(startedMs: Long, nowMs: Long, limitMs: Long = PICKER_STALL_MS): Boolean = nowMs - startedMs >= limitMs
 

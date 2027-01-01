@@ -15,6 +15,8 @@ object HandheldList {
         Triple("Retroid Pocket Duo Lite", "retroidpocketduolite", "pocketduolite"),
         Triple("TRIMUI Brick Hammer Pro U", "trimuibrickhammerprou", "brickhammerprou"),
         Triple("Anbernic RG-55G1", "anbernicrg55g1", "rg55g1"),
+        Triple("Anbernic RG 47G1", "anbernicrg47g1", "rg47g1"),
+        Triple("Retroid Pocket Flip", "retroidpocket35flip", "pocket35flip"),
         Triple("KONKR Pocket Advance", "konkrpocketadvance", "pocketadvance"),
         Triple("Mangmi Air Y", "mangmiairy", "airy"),
         Triple("Mangmi Air Y Pro", "mangmiairypro", "airypro"),

@@ -34,6 +34,7 @@ object GuideDefaults {
             .groupBy({ it.first }, { it.second })
     const val DOLPHIN = "org.dolphinemu.dolphinemu"
     const val CEMU = "info.cemu.cemu"
+    val CEMU_FAMILY = listOf(CEMU to "Cemu", DualScreenApps.WATERMELONU to "WatermelonU")
 
     /** The result part of M1 to M3 (one row per app), and Cemu's driver part (the one its by-hand line looks at). */
     const val PART = "guide settings"
@@ -292,16 +293,15 @@ object GuideDefaults {
      * M4: the chosen Turnip zip ([zip], in Download) unpacked into Cemu's driver list and chosen in settings.xml, when Cemu is
      * still on the System driver. Cemu's own "+" does the same with a folder named by a random id.
      */
-    fun cemuTurnip(host: Host, zip: File) {
-        val pkg = CEMU
+    fun cemuTurnip(host: Host, pkg: String, appName: String, zip: File) {
         if (!host.installed(pkg)) return
         val settings = host.access.resolve("Android/data/$pkg/files/settings.xml")
-        if (!host.access.exists(settings)) { host.result(pkg, TURNIP, RunStatus.NOT_CHECKED, "open Cemu once first"); return }
+        if (!host.access.exists(settings)) { host.result(pkg, TURNIP, RunStatus.NOT_CHECKED, "open $appName once first"); return }
         val folder = cemuDriverFolder(zip.name)
         val dir = host.access.resolve("Android/data/$pkg/files/customDrivers/$folder")
         val chosen = cemuChosenDriver(read(host, settings))
         if (chosen.isNotEmpty() && chosen != dir.absolutePath) {
-            host.log("Cemu: it already has a GPU driver chosen (${chosen.substringAfterLast('/')}), left as it is", false)
+            host.log("$appName: it already has a GPU driver chosen (${chosen.substringAfterLast('/')}), left as it is", false)
             host.result(pkg, TURNIP, RunStatus.CHECKED, "its own driver choice kept")
             return
         }
@@ -331,13 +331,13 @@ object GuideDefaults {
         }
         val back = cemuChosenDriver(read(host, settings))
         if (back == dir.absolutePath) {
-            host.log("Cemu: GPU driver $name chosen: settings.xml custom_driver_path = customDrivers/$folder (read back; meta.json and the driver file are there)", false)
-            host.result(pkg, TURNIP, RunStatus.DONE, "Cemu: GPU driver $name chosen in settings.xml (read back)")
+            host.log("$appName: GPU driver $name chosen: settings.xml custom_driver_path = customDrivers/$folder (read back; meta.json and the driver file are there)", false)
+            host.result(pkg, TURNIP, RunStatus.DONE, "$appName: GPU driver $name chosen in settings.xml (read back)")
         } else if (back.isNotEmpty()) {
-            host.log("Cemu: it already has a GPU driver chosen (${back.substringAfterLast('/')}), left as it is", false)
+            host.log("$appName: it already has a GPU driver chosen (${back.substringAfterLast('/')}), left as it is", false)
             host.result(pkg, TURNIP, RunStatus.CHECKED, "its own driver choice kept")
         } else {
-            host.log("Cemu: its GPU driver choice didn't read back from settings.xml", true)
+            host.log("$appName: its GPU driver choice didn't read back from settings.xml", true)
             host.result(pkg, TURNIP, RunStatus.FAILED, "settings.xml didn't read back")
         }
     }

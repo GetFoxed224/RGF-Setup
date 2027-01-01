@@ -46,6 +46,11 @@ object RetroidLauncherDb {
     /** What [apply] did, for the log. */
     data class Outcome(val error: String? = null, val set: List<String> = emptyList(), val noPlatforms: Boolean = false)
 
+    const val NOT_OPENED = "open it once, then run Set Up again"
+
+    /** False only when root can tell that its database isn't there (Retroid Launcher was never opened on this handheld). */
+    fun opened(): Boolean = !PServer.exec("[ -f $DB ] && echo THERE || echo NONE").text.contains("NONE")
+
     /** Writes each platform's games folder (from [cardRoot]) into Retroid Launcher's database, as root. */
     fun apply(cardRoot: String): Outcome {
         if (!PServer.available()) return Outcome("Retroid's root service isn't there")

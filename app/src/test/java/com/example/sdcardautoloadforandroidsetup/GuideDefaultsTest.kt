@@ -214,7 +214,7 @@ class GuideDefaultsTest {
         val fn = vm.substringAfter("private fun guideDefaults(sdRoot: File) {").substringBefore("\n    }\n")
         assertTrue(fn.contains("if (builtInPad() != null) {") && fn.contains("for (pkg in listOf(guide.PPSSPP, guide.PPSSPP_GOLD))"))
         assertTrue(fn.contains("_uiState.value.tier"))
-        assertTrue(fn.contains("if (turnipZip.isNotBlank()) attempt(\"Cemu\""))
+        assertTrue(fn.contains("for ((pkg, name) in guide.CEMU_FAMILY) if (turnipZip.isNotBlank()) attempt(name, pkg, guide.TURNIP)"))
     }
 
     @Test fun goldGetsHotkeysInItsOwnFolder() {

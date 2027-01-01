@@ -64,6 +64,8 @@ object Controllers {
         "retroidpocketduolite" to false,  // Retroid Pocket Duo Lite 4+64 / 6+128, and "Duo Lite+" (Hall sticks; 76y72, GitHub issue 1)
         "retroidpocketduoliteplus" to false, // Retroid Pocket Duo Lite Plus, if it spells it out
         "retroidpocket3plus" to false,
+        "retroidpocket35flip" to false,   // Retroid Pocket Flip (the first one): Build.MODEL "Retroid Pocket 3.5 Flip", two sticks (getevent, 30 Dec 2026)
+        "rg47g1" to false,                // Anbernic RG 47G1: two sticks (maker's specs); Build.MODEL read 30 Dec
         // Owner, 2 Dec 2026: the RP3 gets the RP3+'s settings and the RP4 the RP4 Pro's (base models not owned, not tested;
         // Build.MODEL strings assumed from the + and Pro naming).
         "retroidpocket3" to false,

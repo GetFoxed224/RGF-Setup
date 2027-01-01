@@ -63,7 +63,8 @@ object PegasusMeta {
         "n64" to ("Mupen64Plus-Next" to "mupen64plus_next_gles3"), "nds" to ("melonDS" to "melonds"), "dreamcast" to ("Flycast" to "flycast"),
         "atari2600" to ("Stella" to "stella"), "atari5200" to ("a5200" to "a5200"), "atari7800" to ("ProSystem" to "prosystem"),
         "ngp" to ("Beetle NeoPop" to "mednafen_ngp"), "ngpc" to ("Beetle NeoPop" to "mednafen_ngp"),
-        "wonderswan" to ("Beetle Cygne" to "mednafen_wswan"), "wonderswancolor" to ("Beetle Cygne" to "mednafen_wswan")
+        "wonderswan" to ("Beetle Cygne" to "mednafen_wswan"), "wonderswancolor" to ("Beetle Cygne" to "mednafen_wswan"),
+        "amiga" to ("PUAE" to "puae")
     )
 
     /** Game extensions per system (gen.js ALLOW; PSX without bin: cue+bin would list twice). */
@@ -75,7 +76,8 @@ object PegasusMeta {
         "saturn" to "chd cue iso m3u zip 7z", "snes" to "sfc smc fig swc bs zip 7z", "virtualboy" to "vb vboy zip 7z", "wii" to "rvz iso wbfs wia gcz ciso",
         "wiiu" to "wua wud wux rpx", "genesis" to "md gen bin smd zip 7z", "segacd" to "chd cue iso m3u", "pcengine" to "pce zip 7z", "mastersystem" to "sms zip 7z",
         "gamegear" to "gg zip 7z", "ngp" to "ngp zip 7z", "ngpc" to "ngc zip 7z", "wonderswan" to "ws zip 7z", "wonderswancolor" to "wsc zip 7z",
-        "sega32x" to "32x zip 7z", "atari2600" to "a26 bin zip 7z", "atari5200" to "a52 bin zip 7z", "atari7800" to "a78 bin zip 7z"
+        "sega32x" to "32x zip 7z", "atari2600" to "a26 bin zip 7z", "atari5200" to "a52 bin zip 7z", "atari7800" to "a78 bin zip 7z",
+        "amiga" to "adf adz dms fdi ipf hdf hdz lha m3u cue ccd chd iso mds nrg rp9 uae zip 7z"
     )
 
     val NAMES: Map<String, String> = mapOf("n3ds" to "Nintendo 3DS", "lynx" to "Atari Lynx", "atomiswave" to "Atomiswave", "cps1" to "Capcom Play System",
@@ -85,7 +87,7 @@ object PegasusMeta {
         "saturn" to "Sega Saturn", "snes" to "Super Nintendo", "virtualboy" to "Virtual Boy", "wii" to "Nintendo Wii", "wiiu" to "Nintendo Wii U",
         "genesis" to "Sega Genesis", "segacd" to "Sega CD", "pcengine" to "TurboGrafx-16", "mastersystem" to "Sega Master System", "gamegear" to "Game Gear",
         "neogeo" to "Neo Geo", "ngp" to "Neo Geo Pocket", "ngpc" to "Neo Geo Pocket Color", "wonderswan" to "WonderSwan", "wonderswancolor" to "WonderSwan Color",
-        "sega32x" to "Sega 32X", "atari2600" to "Atari 2600", "atari5200" to "Atari 5200", "atari7800" to "Atari 7800")
+        "sega32x" to "Sega 32X", "atari2600" to "Atari 2600", "atari5200" to "Atari 5200", "atari7800" to "Atari 7800", "amiga" to "Commodore Amiga")
 
     /** ES-DE's short names (Pegasus themes use them for logos). */
     private val SHORT = mapOf("n3ds" to "3ds", "lynx" to "atarilynx", "pico8" to "pico-8", "arcade" to "fbneo")

@@ -118,9 +118,10 @@ object Build72cRules {
      * [exactOnly] false and no exact row, the one row equal ignoring case, only when exactly one is (never a guess between two).
      */
     fun folderRowIndex(rows: List<String>, name: String, exactOnly: Boolean): Int? {
-        rows.indexOfFirst { it.trim() == name }.takeIf { it >= 0 }?.let { return it }
+        val want = name.trim() // 30 Dec (RG 47G1's card): a folder really called "Xbox " (a space at its end)
+        rows.indexOfFirst { it.trim() == want }.takeIf { it >= 0 }?.let { return it }
         if (exactOnly) return null
-        val ci = rows.withIndex().filter { it.value.trim().equals(name, true) }
+        val ci = rows.withIndex().filter { it.value.trim().equals(want, true) }
         return ci.singleOrNull()?.index
     }
 
@@ -321,6 +322,9 @@ object Build72cRules {
         }
     }
 
+    /** A version that is a commit name (Azahar RF: 097eb754f-vanilla). */
+    private val COMMIT = Regex("^(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\\d)[0-9a-f]{7,12}(-|$)")
+
     /**
      * 1.0.1 (owner, 1 Dec, Odin 3 Portal run 3: ARMSX2 3.0, Azahar 2127.1 and ARMSX3 1.7.4 were left alone only for being
      * newer): "older", "newer" or "untested" for a version that isn't proven, by the same comparison as [versionLine].
@@ -329,7 +333,8 @@ object Build72cRules {
         val mine = versionNumbers(version)
         val known = proven.mapNotNull { versionNumbers(it) }
         return when {
-            mine == null || known.isEmpty() -> "untested"
+            // 28 Dec: a build named by its commit (Azahar RF 097eb754f) has no order; it was called "older" for its first digits.
+            mine == null || known.isEmpty() || COMMIT.containsMatchIn(version) -> "untested"
             known.all { compareVersionNumbers(mine, it) < 0 } -> "older"
             known.all { compareVersionNumbers(mine, it) > 0 } -> "newer"
             else -> "untested"
@@ -839,7 +844,7 @@ object Build72cRules {
 
     /** F3: the Artwork page's "Pictures go to" line: the chosen folder, else where the last download went, else the default. */
     fun artFolderShown(chosen: String, lastDest: String): String =
-        chosen.ifBlank { lastDest }.ifBlank { "ES-DE's downloaded_media on the card (default)" }
+        chosen.ifBlank { lastDest }.ifBlank { "ES-DE's artwork folder on the card (default)" }
 
     /** NeoStation after Connect: its pictures appear only after its own scan (owner + coordinator, 72e F5). */
     const val NEOSTATION_READING = "NeoStation is reading the pictures; they appear in a minute or two"
@@ -867,7 +872,7 @@ object Build72cRules {
     private val APP_WORDS = mapOf(
         "org.mupen64plusae.v3.fzurita.pro" to "Mupen64Plus FZ Pro", "org.devmiyax.yabasanshioro2.pro" to "YabaSanshiro 2 Pro",
         "io.recompiled.redream" to "Redream", "org.ppsspp.ppssppgold" to "PPSSPP Gold", "org.dolphinemu.handheld" to "Dolphin for Handheld",
-        "com.radikal.gamelauncher" to "Beacon Game Launcher")
+        "com.radikal.gamelauncher" to "Beacon Game Launcher", "com.armsx2" to "ARMSX2", "com.armsx3" to "ARMSX3", "com.nanodata.armsx" to "ARMSX1")
 
     /** The app's name in a log line (never the package's last word, "pro"). */
     fun appWord(pkg: String): String = APP_WORDS[pkg] ?: pkg.substringAfterLast('.')
@@ -1096,7 +1101,8 @@ object Build72cRules {
 
     /** 72r (RP6-72q 6): the emulators that need the most memory; background apps are closed before each. */
     val HEAVY_APPS = setOf("com.github.stenzek.duckstation", "xyz.aethersx2.android", "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip", "com.armsx2", "com.armsx3", "com.nanodata.armsx",
-        "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "aenu.aps3e", "net.rpcsx", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator", "info.cemu.cemu", "org.vita3k.emulator")
+        PackExtras.DOLPHIN_CS, PackExtras.DOLPHIN_MMJR2, PackExtras.ARMSX2_NIGHTLY, PackExtras.EDEN_NIGHTLY,
+        "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "aenu.aps3e", "net.rpcsx", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator", "info.cemu.cemu", DualScreenApps.WATERMELONU, "org.vita3k.emulator")
 
     /** The apps to close before a heavy one: opened this run, not it, never a parked or compiling one. */
     fun toFreeBefore(opened: Collection<String>, next: String, keep: Set<String>): List<String> = opened.filter { it != next && it !in keep }.distinct()

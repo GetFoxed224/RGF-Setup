@@ -111,7 +111,11 @@ object PostChecks {
         val want = place(folder)
         // Fix 12: the folder RGF Setup chose first; a same-named folder elsewhere (another storage) only as "it uses <that>".
         val hit = mine.firstOrNull { it.covers(want) }
-        val elsewhere = if (hit != null) null else mine.firstOrNull { RomFolders.matches(it.path.substringAfterLast('/'), system) }
+        val same = if (hit != null) emptyList() else mine.filter { RomFolders.matches(it.path.substringAfterLast('/'), system) }
+        val elsewhere = same.firstOrNull { OldCard.inserted(it.volume) } ?: same.firstOrNull()
+        // 26 Dec (RG 55G1, ARMSX2 after a card change): a folder on a card that isn't inserted gives the app no games at all.
+        if (elsewhere != null && !OldCard.inserted(elsewhere.volume)) return "it uses $elsewhere, ${OldCard.WORDS}; this card's is ${want.path}".let {
+            if (seen || pkg in OldCard.READDS) notSet(it) else unknown(it) }
         if (elsewhere != null) return unknown("it uses $elsewhere, not ${want.path} on the storage chosen for it")
         // An empty games folder that is set counts as done (owner item 7c): add games there later.
         if (hit != null) return if (GamesFolder.state(exists = true, reachable = true, set = true, games = RomFolders.gameCount(folder)) == GamesFolder.State.EMPTY)
@@ -121,6 +125,16 @@ object PostChecks {
             others.isNotEmpty() -> unknown("it uses other folders (${others.joinToString()})")
             seen -> notSet("no access to the games folder ${want.path}")
             else -> unknown("no saved access to ${want.path} (this app may keep its folder another way)")
+        }
+    }
+
+    /** 360 Bones keeps its games folder as a path (all-files access): [seen] is what its own Settings page showed. */
+    internal fun bones(cardRoot: File, seen: String?): Check {
+        val want = RomFolders.find(cardRoot.absolutePath, "xbox360") ?: return unknown("the card has no xbox360 games folder")
+        return when {
+            seen == null -> unknown("its games folder wasn't seen (it keeps it inside the app)")
+            seen.trimEnd('/').equals(want.absolutePath.trimEnd('/'), ignoreCase = true) -> if (RomFolders.gameCount(want) == 0) ok(GamesFolder.emptyLine(GamesFolder.label("xbox360", want.name), want.absolutePath)) else ok("games folder: $seen")
+            else -> unknown("it uses $seen, not ${want.absolutePath}")
         }
     }
 
@@ -139,6 +153,24 @@ object PostChecks {
         return mine.any { it.covers(want) } || mine.any { it.volume.equals(want.volume, true) &&
             it.path.substringBeforeLast('/', "").equals(want.path.substringBeforeLast('/', ""), true) && RomFolders.matches(it.path.substringAfterLast('/'), system) }
     }
+
+    /** 26 Dec: [pkg]'s games folders for these [systems] are all on cards that aren't inserted, and it holds none on this storage. */
+    fun oldCardOnly(pkg: String, cardRoot: String, systems: List<String>): Boolean = try {
+        systems.none { RomFolders.find(cardRoot, it) != null && holdsGamesFolder(pkg, cardRoot, it) != false } &&
+            OldCard.allGone(allGrants()?.get(pkg).orEmpty().filter { g -> systems.any { RomFolders.matches(g.path.substringAfterLast('/'), it) } }.map { it.toString() })
+    } catch (_: Exception) { false }
+
+    /** Whether [pkg] may open [folder] by a folder permission; null = couldn't be read. */
+    fun mayOpen(pkg: String, folder: File): Boolean? { invalidate(); val all = allGrants() ?: return null; return all[pkg].orEmpty().any { it.covers(place(folder)) } }
+
+    /** 31 Dec: [pkg] holds a games folder that moved with [GamesLift] and nothing yet that covers its new place. */
+    fun movedAway(pkg: String, cardRoot: String): Boolean = try {
+        GamesLift.moved(File(cardRoot))?.let { m ->
+            invalidate()
+            val mine = allGrants()?.get(pkg).orEmpty()
+            mine.any { g -> val now = OldCard.pathOf(g.toString())?.let { GamesLift.nowAt(it, m) }; now != null && mine.none { it.covers(place(File(now))) } }
+        } == true
+    } catch (_: Exception) { false }
 
     /** 72q: the folders [pkg] holds by a tree grant now, as "storage id:path" ("75D7-DC5F:Roms/roms/ps2"), or null when unreadable. */
     fun treeGrantsOf(pkg: String): List<String>? {
@@ -218,12 +250,13 @@ object PostChecks {
             "xyz.aethersx2.android", "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip", "com.virtualapplications.play" -> games(pkg, cardRoot, "ps2", seen = true)
             "com.rfandango.haku_x" -> games(pkg, cardRoot, "xbox", seen = true)
             "com.izzy2lost.x1box" -> x1box(pkg, cardRoot, access)
+            TapScripts.BONES -> bones(cardRoot, TapScripts.bonesFolder)
             "emu.x360mobile.com" -> games(pkg, cardRoot, "xbox360", seen = false)
             "aenu.aps3e" -> aps3e(pkg, cardRoot)
-            "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator" -> eden(pkg, cardRoot)
+            "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator", PackExtras.EDEN_NIGHTLY -> eden(pkg, cardRoot)
             "me.magnum.melonds", "me.magnum.melonds.nightly" -> melon(pkg, cardRoot, seen = true)
             "me.magnum.melondualds" -> melon(pkg, cardRoot, seen = false)
-            "com.neogamelab.neostation", "com.retrohrai.launcher", "fyi.slot.konkr", "com.zneko.launcher" -> romsRootOf(pkg, cardRoot)
+            "com.neogamelab.neostation", "com.retrohrai.launcher", "fyi.slot.konkr", "com.zneko.launcher", PantasRules.PACKAGE -> romsRootOf(pkg, cardRoot)
             "com.pokedaisy.app" -> games(pkg, cardRoot, "gba", seen = true) // 76y23: gb, gbc and gba folders are added; gba is checked
             "com.joeysretro.joey64" -> games(pkg, cardRoot, "n64", seen = true) // 76y23 (Thor): its n64 folder grant
             "dev.nxnative.android.peanuts" -> ok("games folder added (it keeps it with all-files access, not a folder grant; Thor 76y24: its library listed the games)") // 76y24
@@ -233,7 +266,9 @@ object PostChecks {
             "rip.moth.cocoonshell" -> cocoon(cardRoot)
             "com.radikal.gamelauncher" -> beacon()
             "com.magneticchen.daijishou" -> daijisho(pkg, cardRoot, asked)
-            "org.dolphinemu.dolphinemu" -> dolphin(pkg, cardRoot, access)
+            PackExtras.SEEDLESS -> games(pkg, cardRoot, "nds", seen = true)
+            PackExtras.ARMSX2_NIGHTLY -> armsx(pkg, cardRoot, "ARMSX2 Nightly", "PCSX2-Android.ini", "ps2")
+            "org.dolphinemu.dolphinemu", PackExtras.DOLPHIN_CS -> dolphin(pkg, cardRoot, access)
             "com.flycast.emulator" -> flycast(pkg, cardRoot, access)
             "org.ppsspp.ppsspp" -> ppsspp(pkg, cardRoot, access)
             "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "io.github.azaharplus.android" -> azahar(pkg, cardRoot) // Azahar RF (1.0.1) uses the same card Azahar folder
@@ -244,7 +279,7 @@ object PostChecks {
             "org.es_de.frontend" -> esde(cardRoot, access)
             "dev.cannoli.scorza" -> cannoli(cardRoot)
             "org.citra.emu" -> citraMmj(access)
-            "info.cemu.cemu" -> cemu(pkg, access)
+            "info.cemu.cemu", DualScreenApps.WATERMELONU -> cemu(pkg, access)
             // 76y: the two-screen apps (DualScreenApps). GBA Duo and Cemu Plus hold their folder by Android's picker grant;
             // GBA DS and Retro DS keep it in their own settings file.
             DualScreenApps.GBA_DUO -> games(pkg, cardRoot, "gba", seen = true)
@@ -291,7 +326,7 @@ object PostChecks {
 
     /** Cocoon FE writes its last library scan to its data folder (the card's Cocoon folder): "Games found: 4694". */
     private fun cocoon(cardRoot: File): Check {
-        val log = File(cardRoot, "Cocoon/scan_debug.log")
+        val log = File(AppHome.dir(cardRoot, "Cocoon"), "scan_debug.log")
         if (!log.isFile) return unknown("its scan log isn't in the card's Cocoon folder")
         val n = Regex("Games found: (\\d+)").findAll(try { log.readText() } catch (_: Exception) { "" }).lastOrNull()?.groupValues?.get(1)?.toIntOrNull()
         return when {
@@ -403,6 +438,8 @@ object PostChecks {
         val texts = listOf(access.resolve("Android/data/$pkg/files/emu.cfg"), File(cardRoot, "Flycast/emu.cfg")).mapNotNull { read(access, it) }
         val path = Regex("(?m)^Dreamcast\\.ContentPath[ \\t]*=[ \\t]*\\S")
         return when {
+            texts.any { path.containsMatchIn(it) } && texts.all { OldCard.allGone(OldCard.listed(it, "Dreamcast.ContentPath")) || !path.containsMatchIn(it) } ->
+                notSet("its games folder is ${OldCard.WORDS}")
             texts.any { path.containsMatchIn(it) } -> ok("games folder set")
             RomFolders.find(cardRoot.absolutePath, "dreamcast") == null -> unknown("the card has no dreamcast games folder")
             texts.isEmpty() -> games(pkg, cardRoot, "dreamcast", seen = false)
@@ -411,7 +448,7 @@ object PostChecks {
     }
 
     private fun ppsspp(pkg: String, cardRoot: File, access: StorageAccess): Check {
-        val text = read(access, File(cardRoot, "PSP/SYSTEM/ppsspp.ini"))
+        val text = read(access, File(AppHome.dir(cardRoot, "PSP"), "SYSTEM/ppsspp.ini"))
         return when {
             text == null && allGrants() == null -> unknown("no PSP/SYSTEM/ppsspp.ini on the card, and couldn't read the folder permissions")
             text == null && (access.resolve("PSP/SYSTEM/ppsspp.ini").isFile || uriGrants(pkg).isNotEmpty()) ->
@@ -422,7 +459,7 @@ object PostChecks {
     }
 
     private fun azahar(pkg: String, cardRoot: File): Check {
-        val dir = File(cardRoot, "Azahar")
+        val dir = AppHome.dir(cardRoot, "Azahar")
         val data = File(dir, "config/config.ini").isFile || holds(pkg, dir)
         val games = games(pkg, cardRoot, "n3ds", seen = true)
         return when {
@@ -583,6 +620,7 @@ object PostChecks {
     }
 
     private fun cemu(pkg: String, access: StorageAccess): Check = when {
+        OldCard.allGone(OldCard.cemuPaths(read(access, access.resolve("Android/data/$pkg/files/settings.xml")).orEmpty())) -> notSet("its games folder is ${OldCard.WORDS}")
         read(access, access.resolve("Android/data/$pkg/files/settings.xml"))?.contains("<Entry>") == true &&
             read(access, access.resolve("Android/data/$pkg/files/controllerProfiles/controller0.xml")) != null -> ok("games folder and controls set")
         read(access, access.resolve("Android/data/$pkg/files/controllerProfiles/controller0.xml")) != null -> ok("controls set")

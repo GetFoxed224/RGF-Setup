@@ -44,7 +44,8 @@ class Build72cTest {
         assertEquals(70, good.size)
         val own = com.example.sdcardautoloadforandroidsetup.data.ObtainiumApp("io.recompiled.redream", "Redream Premium", "", "LOCAL", JSONObject(), JSONObject().put("id", "io.recompiled.redream"))
         val out = JSONObject(d.importFileFor(asset("golden-card-obtainium.json"), emptySet(), good + own)).getJSONArray("apps")
-        assertEquals(70, out.length())
+        assertEquals(69, out.length()) // 76y99zu: without DuckStation too (only on the Play Store now, so Obtainium can't update it)
+        assertTrue((0 until out.length()).none { out.getJSONObject(it).getString("id") == "com.github.stenzek.duckstation" })
         assertTrue((0 until out.length()).all { Build72cRules.importable(out.getJSONObject(it)) })
     }
 
@@ -595,7 +596,7 @@ class Build72cTest {
     @Test fun f3f4f5_smallLines() {
         assertEquals("/storage/9C33-6BBD/RGF Artwork", Build72cRules.artFolderShown("/storage/9C33-6BBD/RGF Artwork", "/x"))
         assertEquals("/storage/9C33-6BBD/ES-DE/downloaded_media", Build72cRules.artFolderShown("", "/storage/9C33-6BBD/ES-DE/downloaded_media"))
-        assertEquals("ES-DE's downloaded_media on the card (default)", Build72cRules.artFolderShown("", ""))
+        assertEquals("ES-DE's artwork folder on the card (default)", Build72cRules.artFolderShown("", ""))
         val src = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
         assertTrue(src.resolve("com/example/sdcardautoloadforandroidsetup/ui/ArtworkScreen.kt").readText().contains("Build72cRules.artFolderShown(state.mediaFolder, art.dest)"))
         assertEquals("Daijishō: no games yet for: Arcade (MAME), Neo Geo, Sega CD (add games, then run Set Up again)",
@@ -1584,7 +1585,7 @@ class Build72cTest {
         // ES-DE: one tap, fresh reads; again only while its page still shows; a picker already open = the data-directory picker.
         assertTrue(r.tapAgain(1, false) && r.tapAgain(2, true) && !r.tapAgain(2, false))
         val esde = taps.substringAfter("Step.IfShown(\"^Storage permission\$\", listOf(").substringBefore("Step.IfShown(\"^Application data directory\$\"")
-        assertTrue(esde.contains("Build72cRules.tapAgain(i, TapHelper.sees(\"^Storage permission\$\", es))") && esde.contains("Step.PickFolder(listOf(dataDir))"))
+        assertTrue(esde.contains("Build72cRules.tapAgain(i, TapHelper.sees(\"^Storage permission\$\", es))") && esde.contains("Step.PickFolder(dataDir)"))
         // (2) An open navigation drawer is scrolled first (DuckStation's game list behind it was scrolled 8 times).
         assertTrue(r.isDrawerList("com.github.stenzek.duckstation:id/design_navigation_view"))
         assertFalse(r.isDrawerList("com.github.stenzek.duckstation:id/game_list_view"))
@@ -1868,7 +1869,7 @@ class Build72cTest {
             assertEquals("your choice", r.foundHow("${root}/Emulation/ROMs", root.path, "${root}/Emulation/ROMs"))
         } finally { root.deleteRecursively() }
         val rf = src.resolve("com/example/sdcardautoloadforandroidsetup/data/RomFolders.kt").readText()
-        val rr = rf.substringAfter("fun romsRoot(cardRoot: String): File? {").substringBefore("\n    }\n")
+        val rr = rf.substringAfter("fun romsRoot(cardRoot: String): File? {").substringBefore("var DEEP_SEARCH") // romsRoot + foundWithoutPick
         assertTrue(rr.indexOf("confirmed[") < rr.indexOf("deeperRoot(cardRoot)")) // the confirmed folder still wins
         // 5 (S4): a picker-only run makes only its apps' systems' folders (Odin 3: 20 made for a Xendroid-only run).
         val all = listOf("arcade", "dreamcast", "mame", "naomi", "nds", "pcengine", "saturn", "switch", "xbox360", "psx")
@@ -2093,7 +2094,7 @@ class Build72cTest {
         val act = src.resolve("com/example/sdcardautoloadforandroidsetup/MainActivity.kt").readText()
         assertTrue(act.contains("if (BuildConfig.DEBUG) android.os.StrictMode.setThreadPolicy("))
         // One look per storage per run (found folders cached; cleared at run start and when a folder is confirmed).
-        val rr = src.resolve("com/example/sdcardautoloadforandroidsetup/data/RomFolders.kt").readText().substringAfter("fun romsRoot(cardRoot: String): File? {").substringBefore("\n    }\n")
+        val rr = src.resolve("com/example/sdcardautoloadforandroidsetup/data/RomFolders.kt").readText().substringAfter("fun romsRoot(cardRoot: String): File? {").substringBefore("var DEEP_SEARCH") // romsRoot + foundWithoutPick
         assertTrue(rr.contains("rootCache[cardRoot.trimEnd('/')]?.let { return it }"))
         assertTrue(vm.contains("TapScripts.openedThisRun.clear(); RomFolders.forgetDeeper()"))
         // Deep search off for 1.0.0: a games folder below the storage's top isn't taken by itself (S2's Change still is).

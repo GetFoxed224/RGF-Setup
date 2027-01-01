@@ -46,7 +46,7 @@ object CoverScreen {
             if (s == null) { removeViews(); return@post }
             if (owner !== s) removeViews()
             if (views.isEmpty()) try { build(s) } catch (_: Exception) { removeViews() }
-            label?.text = text
+            label?.text = com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(s, text)
             main.removeCallbacks(timeout)
             main.postDelayed(timeout, TIMEOUT_MS)
         }
@@ -67,7 +67,7 @@ object CoverScreen {
         col.setPadding(48, 48, 48, 48)
         col.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val title = TextView(s)
-        title.text = "Hands off. Setting up your handheld"
+        title.text = com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(s, "Hands off. Setting up your handheld")
         title.setTextColor(Color.rgb(0xF5, 0xC4, 0x51))
         title.textSize = 22f
         title.gravity = Gravity.CENTER
@@ -82,7 +82,7 @@ object CoverScreen {
         views.add(col)
         label = l
         val t = TextView(s)
-        t.text = "Hold to hide"
+        t.text = com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(s, "Hold to hide")
         t.setTextColor(Color.rgb(0xBF, 0xB2, 0x95))
         t.textSize = 12f
         t.setBackgroundColor(Color.argb(200, 0x22, 0x1D, 0x13))

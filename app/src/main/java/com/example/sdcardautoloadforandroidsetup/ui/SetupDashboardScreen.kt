@@ -127,7 +127,7 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                     GoldOutlinedButton(onClick = { viewModel.openLog(true) }, enabled = !state.isRunning, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.ui_log)) }
                     GoldOutlinedButton(onClick = { viewModel.setAdvanced(false) }, enabled = !state.isRunning, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.ui_wizard)) }
                     GoldIconButton(onClick = { viewModel.refreshStorageAndPermissions() }) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.ui_refresh))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -152,17 +152,17 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             GoldChip(
                                 selected = v.path.absolutePath == state.selectedVolume?.path?.absolutePath,
                                 onClick = { viewModel.selectVolume(v) },
-                                label = { Text("${v.label} · ${v.formattedFreeSpace}") }
+                                label = { Text("${tr(v.label)} · ${tr(v.formattedFreeSpace)}") }
                             )
                         }
                     }
                     state.selectedVolume?.let {
-                        Text(it.path.absolutePath, style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
+                        Text(plainFolder(it.path.absolutePath), style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
-                        "Handheld profile: ${state.deviceProfile}" +
-                            if (state.manifestSource.isNotEmpty()) stringResource(R.string.ui_instructions_from_x, state.manifestSource) else "",
+                        tr("Handheld profile: ${state.deviceProfile}") +
+                            if (state.manifestSource.isNotEmpty()) stringResource(R.string.ui_instructions_from_x, tr(state.manifestSource)) else "",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -272,7 +272,7 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                 Section(stringResource(R.string.ui_scraped_media)) {
                     Text(stringResource(R.string.ui_one_artwork_folder_for_every_front),
                         style = MaterialTheme.typography.bodySmall)
-                    Text(state.mediaFolder.ifEmpty { "ES-DE's downloaded_media on the card (default)" },
+                    Text(plainFolder(state.mediaFolder.ifEmpty { "ES-DE's artwork folder on the card (default)" }),
                         style = MaterialTheme.typography.bodyMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                     GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_choose_folder)) }
                 }
@@ -294,8 +294,8 @@ fun SetupDashboardScreen(viewModel: MainViewModel) {
                             )
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(label, style = MaterialTheme.typography.titleSmall)
-                                Text(path ?: "Not found on the card", style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
+                                Text(tr(label), style = MaterialTheme.typography.titleSmall)
+                                Text(path?.let { plainFolder(it) } ?: tr("Not found on the card"), style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             GoldTextButton(
@@ -503,7 +503,7 @@ private fun AccessRow(title: String, ok: Boolean, detail: String, actionLabel: S
             Text(tr(title), style = MaterialTheme.typography.titleSmall)
             Text(tr(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!ok) GoldTextButton(onClick = onAction) { Text(actionLabel) }
+        if (!ok) GoldTextButton(onClick = onAction) { Text(tr(actionLabel)) }
     }
 }
 
@@ -555,7 +555,7 @@ private fun AppRow(a: AppRowState, ok: Color) {
 /** [description] is what TalkBack says for the icon (its row is read as one item). */
 @Composable
 private fun StatusIcon(icon: ImageVector, tint: Color, description: String?) {
-    Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(24.dp))
+    Icon(icon, contentDescription = description?.let { tr(it) }, tint = tint, modifier = Modifier.size(24.dp))
 }
 
 @RequiresApi(Build.VERSION_CODES.R)

@@ -25,7 +25,8 @@
 
 ## Download
 - **Everyone:** the newest APK is on the [Releases page](https://github.com/GetFoxed224/RGF-Setup/releases/latest).
-- **Patreon supporters get each new version 7 days early**, on any paid tier from US$5 a month at [patreon.com/RetroGodFox](https://patreon.com/RetroGodFox). Supporting for one month and then cancelling is completely fine. Think of it as a tip for the project. Free members still hear about every update.
+- **Every new version comes out for everyone on the same day.** Emulators update too quickly to hold a release back.
+- **Want to support it?** [Patreon](https://patreon.com/RetroGodFox) supporters choose which apps get dedicated support next, can ask me directly for features and improvements, and directly support the work on RGF Setup. For a one-off donation, [buy me a Ko-fi](https://ko-fi.com/retrogodfox).
 - RGF Setup checks this page once a day and tells you when a newer version is out. You can turn that off in the app.
 
 Install: download the APK on your handheld, open it, and allow "Install unknown apps" when Android asks. That's normal for apps outside the Play Store.
@@ -43,14 +44,14 @@ We did this on a moto g57 with RGF Setup 1.0.4. With Play Protect back on, its s
 ![Play Protect on a moto g57 after installing RGF Setup 1.0.4: No harmful apps found](docs/screenshots/06-play-protect.png)
 
 ## What it does
-- Pick as many apps as you like on the Apps page, press **Get it under way**, and it handles them all in one go.
+- Pick as many apps as you like on the Apps page, press **Install and set up**, and it handles them all in one go.
 - If you already have an emulator set up the way you like it, RGF Setup asks before it touches it.
 - Games on both internal storage and the SD card? It asks which one to use for each console.
 - The Log page shows your last 5 runs: what worked, what didn't, and what's left for you to do by hand.
 - Save your settings to the SD card and restore them on another handheld.
 - It never deletes your games, BIOS, firmware or saves, and never buys anything for you. Store and Steam sign-ins are left to you.
 
-Tested end to end on the Retroid Pocket 6, Flip 2, 5, 4 Pro, 3+, G2, Classic, Duo (and Duo Lite), Nova and Mini V2; AYN Thor, Odin 3 and Odin 3 Portal; Anbernic RG557, RG 55G1 and RG 405V (and 406V); AYANEO Pocket Air Mini; and Konkr Pocket Block.
+Tested end to end on the Retroid Pocket 6, Flip 2, 5, 4 Pro, 3+, G2, Classic, Duo (and Duo Lite), Nova, Mini V2 and Pocket Flip; AYN Thor, Odin 3 and Odin 3 Portal; Anbernic RG557, RG 55G1, RG 47G1, RG DDS and RG 405V (and 406V); AYANEO Pocket Air Mini; and Konkr Pocket Block.
 
 | Apps | Log and past runs | Storage question |
 |---|---|---|

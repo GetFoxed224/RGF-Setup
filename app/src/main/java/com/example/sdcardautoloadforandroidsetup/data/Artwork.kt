@@ -73,7 +73,7 @@ object ArtSystems {
 
     /** ES-DE's own system names whose media folder differs from our key. */
     private val ESDE = setOf("megadrive", "genesis", "sfc", "snes", "snesna", "famicom", "nes", "tg16", "pcengine", "tg-cd", "pcenginecd", "megacd", "segacd",
-        "fbneo", "fba", "sg-1000", "arcade", "mame", "megadrivejp", "megacdjp", "saturnjp", "sega32xjp", "sega32xna", "neogeocdjp", "amiga600", "amiga1200", "amigacd32", "atarilynx", "atarijaguar", "n3ds", "gc", "psx", "zxspectrum", "msx1", "msx", "sega32x", "pc", "dos", "naomi", "naomi2", "cdimono1", "videopac", "odyssey2")
+        "fbneo", "fba", "sg-1000", "arcade", "mame", "megadrivejp", "megacdjp", "saturnjp", "sega32xjp", "sega32xna", "neogeocdjp", "amiga600", "amiga1200", "amigacd32", "cdtv", "atarilynx", "atarijaguar", "n3ds", "gc", "psx", "zxspectrum", "msx1", "msx", "sega32x", "pc", "dos", "naomi", "naomi2", "cdimono1", "videopac", "odyssey2")
     /** Where ES-DE's name for a system isn't ours. */
     private val ESDE_FOR = mapOf("lynx" to "atarilynx", "jaguar" to "atarijaguar")
 

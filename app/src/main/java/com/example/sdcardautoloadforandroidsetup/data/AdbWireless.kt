@@ -240,6 +240,9 @@ object AdbWireless {
 
     // ---------------- Pairing guide ----------------
 
+    /** 26 Dec: the pairing steps in the handheld's language (ui/Phrases); the log stays English. */
+    private fun say(c: Context, text: String): String = com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(c, text)
+
     private fun devOptionsOn(c: Context) =
         Settings.Global.getInt(c.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
     /**
@@ -249,19 +252,19 @@ object AdbWireless {
     fun turnBackOnNote(c: Context, show: Boolean) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!show) { nm.cancel(BACK_ON_ID); return }
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Wireless debugging pairing", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, say(c, "Wireless debugging pairing"), NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(c, 4, wirelessDebuggingIntent(c),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(BACK_ON_ID, NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Wireless debugging turned off")
-            .setContentText("Settings > System > Developer options > Wireless debugging > On. Set Up waits and carries on")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(Build72cRules.WD_OFF_STEPS)) // 72o (review H6): the exact taps
+            .setContentTitle(say(c, "Wireless debugging turned off"))
+            .setContentText(say(c, "Settings > System > Developer options > Wireless debugging > On. Set Up waits and carries on"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(say(c, Build72cRules.WD_OFF_STEPS))) // 72o (review H6): the exact taps
             .setColor(0xFFD4A017.toInt()).setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setOnlyAlertOnce(true).setOngoing(true)
-            .addAction(0, "Open Developer options", PendingIntent.getActivity(c, 5, settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+            .addAction(0, say(c, "Open Developer options"), PendingIntent.getActivity(c, 5, settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            .addAction(0, "Open Wireless debugging", open).setContentIntent(open).build())
+            .addAction(0, say(c, "Open Wireless debugging"), open).setContentIntent(open).build())
     }
 
     private const val BACK_ON_ID = 7702
@@ -383,7 +386,7 @@ object AdbWireless {
         if (step == lastStep && note == lastNote) return
         lastStep = step; lastNote = note
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Wireless debugging pairing", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, say(c, "Wireless debugging pairing"), NotificationManager.IMPORTANCE_HIGH))
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         fun open(action: String, req: Int) = PendingIntent.getActivity(c, req,
             if (action == Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) wirelessDebuggingIntent(c) else settingsIntent(action), flags)
@@ -395,28 +398,28 @@ object AdbWireless {
             // A new step pops up again over Settings (Konkr: the shade hid step 3 behind the USB debugging card).
             .setOnlyAlertOnce(note.isNotEmpty()).setOngoing(true).setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_REMINDER).setDefaults(NotificationCompat.DEFAULT_ALL)
-            .addAction(0, "Stop", PendingIntent.getBroadcast(c, 9,
+            .addAction(0, say(c, "Stop"), PendingIntent.getBroadcast(c, 9,
                 Intent(c, AdbPairingReceiver::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE))
         when (step) {
-            1 -> b.setContentTitle("Step 1 of 3: turn on Developer options")
-                .setContentText("In About, tap Build number 7 times (it may be under Software information)")
-                .addAction(0, "Open About", open(Settings.ACTION_DEVICE_INFO_SETTINGS, 1))
-            2 -> b.setContentTitle("Step 2 of 3: turn on Wireless debugging")
-                .setContentText("Turn on Wireless debugging (Wi-Fi must be on), then Allow")
-                .addAction(0, "Open Wireless debugging", open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, 2))
+            1 -> b.setContentTitle(say(c, "Step 1 of 3: turn on Developer options"))
+                .setContentText(say(c, "In About, tap Build number 7 times (it may be under Software information)"))
+                .addAction(0, say(c, "Open About"), open(Settings.ACTION_DEVICE_INFO_SETTINGS, 1))
+            2 -> b.setContentTitle(say(c, "Step 2 of 3: turn on Wireless debugging"))
+                .setContentText(say(c, "Turn on Wireless debugging (Wi-Fi must be on), then Allow"))
+                .addAction(0, say(c, "Open Wireless debugging"), open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, 2))
             else -> {
                 val reply = PendingIntent.getBroadcast(c, 3,
                     Intent(c, AdbPairingReceiver::class.java).setAction(ACTION_CODE),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-                val input = RemoteInput.Builder(KEY_CODE).setLabel("6-digit pairing code").build()
-                b.setContentTitle("Step 3 of 3: pair with a code")
-                    .setContentText(note.ifEmpty { "Open Wireless debugging, tap Pair device with pairing code, then type the code here" })
-                    .addAction(0, "Open Wireless debugging", open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, 2))
-                    .addAction(NotificationCompat.Action.Builder(0, "Enter code", reply).addRemoteInput(input).build())
+                val input = RemoteInput.Builder(KEY_CODE).setLabel(say(c, "6-digit pairing code")).build()
+                b.setContentTitle(say(c, "Step 3 of 3: pair with a code"))
+                    .setContentText(say(c, note.ifEmpty { "Open Wireless debugging, tap Pair device with pairing code, then type the code here" }))
+                    .addAction(0, say(c, "Open Wireless debugging"), open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, 2))
+                    .addAction(NotificationCompat.Action.Builder(0, say(c, "Enter code"), reply).addRemoteInput(input).build())
             }
         }
         // Expanded text: the whole line shows (it was cut on 960x720).
-        b.setStyle(NotificationCompat.BigTextStyle().bigText(when (step) { 1 -> "In About, tap Build number 7 times (it may be under Software information)"; 2 -> "Turn on Wireless debugging (Wi-Fi must be on), then Allow"; else -> note.ifEmpty { "Open Wireless debugging, tap Pair device with pairing code, then type the code here" } }))
+        b.setStyle(NotificationCompat.BigTextStyle().bigText(say(c, when (step) { 1 -> "In About, tap Build number 7 times (it may be under Software information)"; 2 -> "Turn on Wireless debugging (Wi-Fi must be on), then Allow"; else -> note.ifEmpty { "Open Wireless debugging, tap Pair device with pairing code, then type the code here" } })))
         val n = b.build()
         guideNote = n
         try { nm.notify(NOTIFY_ID, n) } catch (e: SecurityException) { Log.w(TAG, "no notification permission") }
@@ -454,8 +457,8 @@ object AdbWireless {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             try {
                 nm.notify(NOTIFY_ID, NotificationCompat.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentTitle(if (connected) "RGF Setup is connected" else "Paired")
-                    .setContentText(if (connected) "You can go back to RGF Setup" else "Go back to RGF Setup; it connects when Wireless debugging is on")
+                    .setContentTitle(say(c, if (connected) "RGF Setup is connected" else "Paired"))
+                    .setContentText(say(c, if (connected) "You can go back to RGF Setup" else "Go back to RGF Setup; it connects when Wireless debugging is on"))
                     .setAutoCancel(true).setTimeoutAfter(15_000).build())
             } catch (_: SecurityException) {}
         }

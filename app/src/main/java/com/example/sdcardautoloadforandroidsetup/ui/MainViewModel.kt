@@ -60,7 +60,7 @@ import java.util.Date
 import java.util.Locale
 
 /** One row of the keys and firmware question: [path] is used, [options] are all that were found. */
-data class KeyChoice(val key: String, val label: String, val apps: String, val path: String?, val options: List<String>)
+data class KeyChoice(val key: String, val label: String, val apps: String, val path: String?, val options: List<String>, val warn: String = "")
 
 /** A system with games on internal storage and on the card: how many in each. */
 data class RomAsk(val system: String, val label: String, val internal: Int, val card: Int)
@@ -113,6 +113,8 @@ data class DashboardUiState(
     val lookingAtGames: Boolean = false,
     /** 72s (S2): the games/BIOS folder box before a run of only the picked apps (null = not shown). */
     val folderAsk: MainViewModel.FolderAsk? = null,
+    /** 26 Dec: why a folder picked with Change isn't used as it is ("" = nothing to say). */
+    val folderNote: String = "",
     /** Systems with games in both places, while the wizard asks which to use (owner, 26 Nov). */
     val romAsk: List<RomAsk> = emptyList(),
     /** The answers so far: system -> true = internal storage. */
@@ -197,6 +199,11 @@ data class DashboardUiState(
     val tidyRomCount: Int = 0,
     val tidyBiosCount: Int = 0,
     val tidyCanUndo: Boolean = false,
+    /** 31 Dec: the games are one folder too deep (ROMs/Roms): from and to as words, moved up by this run when [liftOn]; and whether it can be undone. */
+    val liftFrom: String = "",
+    val liftTo: String = "",
+    val liftOn: Boolean = false,
+    val liftCanUndo: Boolean = false,
     /** Apply the look choices this run (off = leave every app's own as it is). */
     val lookApply: Boolean = true,
     /** Screen shape, RetroArch shaders, Select + R2 fast forward, and resolutions that fit the chip and screen. */
@@ -303,6 +310,7 @@ data class ArtUi(
 
 /** ES-DE's package (confirmed from ES-DE 3.5.0-65). It's paid, so it is installed from the user's own APK. */
 const val ESDE_ID = "org.es_de.frontend"
+private const val FRAME_GEN = "frame generation file"
 /** 76w: the answer to "How will you play?": touch, pad (Bluetooth/USB controller) or handheld. */
 const val PLAY_MODE = "play_mode"
 const val ESDE_CUSTOM_ID = com.example.sdcardautoloadforandroidsetup.data.AppSections.ESDE_CUSTOM
@@ -315,7 +323,8 @@ const val ESDE_CUSTOM_REPO = "GlazedBelmont/es-de-android-custom-systems"
 const val INSTALL_ONLY = "install only"
 
 /** Eden and the emulators made from it that RGF Setup sets up the same way (76y56). */
-private val EDEN_FAMILY = linkedMapOf("dev.eden.eden_emulator" to "Eden", "dev.igawa6.edenduo" to "Eden Duo", "dev.lemon.lemon_emulator" to "Lemon")
+private val EDEN_FAMILY = linkedMapOf("dev.eden.eden_emulator" to "Eden", "dev.igawa6.edenduo" to "Eden Duo", "dev.lemon.lemon_emulator" to "Lemon",
+    com.example.sdcardautoloadforandroidsetup.data.PackExtras.EDEN_NIGHTLY to "Eden Nightly")
 /** [TodoItem.pkg] for Android's Accessibility page. */
 const val ACCESSIBILITY_PAGE = "settings:accessibility"
 private const val NEOSTATION = "com.neogamelab.neostation"
@@ -325,6 +334,9 @@ private const val RPCSX_PKG = "net.rpcsx"
 private const val COCOON_PKG = "rip.moth.cocoonshell" // build 72c F2
 /** Test 72a: the most time the Welcome page's games count may take per storage. */
 private const val GAMES_SCAN_MS = 4000L
+/** 29 Dec: the look for games by file type: at most this long per storage, and one this old is still used. */
+private const val GAMES_LOOK_MS = 20_000L
+private const val GAMES_LOOK_AGE_MS = 5 * 60_000L
 
 /** 76y8: the Apps page heading for the two-screen apps (GBA DS, GBA Duo, Retro DS, Cemu Plus). */
 const val DUAL_SCREEN_SECTION = com.example.sdcardautoloadforandroidsetup.data.AppSections.DUAL_SCREEN
@@ -624,12 +636,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 android.util.Log.i("GoldenCard", "games count: ${System.currentTimeMillis() - t0} ms, " +
                     games.entries.joinToString { "${it.key} ${it.value.values.sum()}" })
                 if (_uiState.value.isRunning) return@launch
-                val summary = volumes.joinToString("; ") { v ->
-                    val g = games[v.path.absolutePath].orEmpty()
-                    val top = g.entries.sortedByDescending { it.value }.take(6).joinToString { "${it.key} ${it.value}" }
+                fun words(all: Map<String, Map<String, Int>>) = volumes.joinToString("; ") { v ->
+                    val g = all[v.path.absolutePath].orEmpty()
+                    val top = g.entries.sortedByDescending { it.value }.take(6).joinToString { "${romLabel(it.key).substringBefore(" (")} ${it.value}" }
                     v.label + ": " + if (g.isEmpty()) "no games yet"
-                        else "${g.size} system(s), ${g.values.sum()} game(s) ($top${if (g.size > 6) ", …" else ""})"
+                        else "systems: ${g.size}, games: ${g.values.sum()} ($top${if (g.size > 6) ", …" else ""})"
                 }
+                val summary = words(games)
                 val now = _uiState.value.selectedVolume
                 // 76y5 (owner, 7 Dec, Odin 3 Portal: "Games found on Internal Storage: chose it" with 24789 games on the card, its
                 // count cut off by the time limit): a storage with its own games folder is never swapped away silently.
@@ -646,9 +659,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     addLog("Games found on ${better.label}: chose it")
                     reloadCard(better.path)
                 }
+                // 29 Dec (owner: know where all the games are before anything starts): the whole storage by the files in it, right after
+                // the quick count, while the user is still on the first pages. The Welcome line then counts what it found too.
+                if (hasAllFiles && !_uiState.value.isRunning) {
+                    lookForGames(GAMES_LOOK_AGE_MS)
+                    val all = volumes.associate { v -> v.path.absolutePath to try { RomFolders.gamesOn(v.path.absolutePath, System.currentTimeMillis() + GAMES_SCAN_MS) } catch (_: Exception) { emptyMap() } }
+                    _uiState.update { s -> if (s.isRunning) s else s.copy(gamesSummary = words(all)) }
+                }
             } catch (t: Throwable) {
                 android.util.Log.e("GoldenCard", "games count failed", t)
             } finally { gamesScanBusy.set(false) }
+        }
+    }
+
+    /**
+     * 29 Dec: looks through every storage for games by the files in them ([com.example.sdcardautoloadforandroidsetup.data.GameScan]); a look younger than
+     * [maxAgeMs] is kept. Waits for one already going. Each storage has [limitMs] at most.
+     */
+    private fun lookForGames(maxAgeMs: Long, limitMs: Long = GAMES_LOOK_MS) {
+        val roots = (_uiState.value.volumes.map { it.path } + File(RomFolders.INTERNAL)).distinctBy { it.absolutePath }
+        for (r in roots) try {
+            val res = com.example.sdcardautoloadforandroidsetup.data.GameScan.look(r, limitMs, maxAgeMs)
+            android.util.Log.i("GoldenCard", "games by file type on ${r.path}: ${res.found.entries.joinToString { "${it.key} ${it.value.games} ${it.value.dir.path}" }} (${res.folders} folders, ${res.ms} ms, complete ${res.complete})")
+        } catch (t: Throwable) { android.util.Log.e("GoldenCard", "games by file type failed on ${r.path}", t) }
+    }
+
+    /** 29 Dec: the second look, while the run downloads its apps ([recheckGames]). */
+    @Volatile private var gamesRecheck: kotlinx.coroutines.Job? = null
+
+    /** Looks again with plenty of time while apps download; a console whose folder is now known gets it before its app is set up. */
+    private fun recheckGames(card: String) {
+        gamesRecheck = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val gs = com.example.sdcardautoloadforandroidsetup.data.GameScan
+                fun folders() = com.example.sdcardautoloadforandroidsetup.data.FolderMap.systemsFor(folderMapPackages()).associateWith { RomFolders.findIn(RomFolders.chosenRoots[it] ?: card, it)?.absolutePath }
+                val before = folders()
+                lookForGames(0, 120_000)
+                val changed = folders().filter { (s, d) -> d != before[s] && gs.folder(RomFolders.chosenRoots[s] ?: card, s)?.absolutePath == d }
+                if (changed.isEmpty()) addLog("Games looked for again during the downloads: nothing new")
+                else { addLog("Games looked for again during the downloads: " + changed.entries.joinToString { "${romLabel(it.key)} is in ${it.value}" }); buildFolderMap(card) }
+            } catch (e: Exception) { android.util.Log.e("GoldenCard", "second games look failed", e) }
         }
     }
 
@@ -673,7 +723,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 s.copy(savedSetups = saved, restoreProfile = (prefs.getString("restore_profile", null) ?: s.restoreProfile).takeIf { it in saved }
                     ?: saved.firstOrNull { it.equals(profile, true) } ?: saved.firstOrNull { it != "default" } ?: saved.firstOrNull().orEmpty())
             }
-            val found = FirmwareFinder.scan(sdRoot, firmwareOverrides())
+            val found = keyFiles(sdRoot)
             val rows = m.apps.map { a ->
                 AppRowState(
                     id = a.id,
@@ -1159,7 +1209,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val ids = pickerApps.filter { a -> val p = pkgForId(a.id); installed(p) && p !in UPDATE_NEVER }.map { it.id }.toSet()
             if (ids.isEmpty()) { _uiState.update { it.copy(pickerMessage = "None of the apps on the list is installed here.") }; return@launch }
             setFromScratch(true)
-            _uiState.update { it.copy(pickerSelected = ids, pickerOnly = true, pickerForPlan = false, pickerMessage = "", tab = AppTab.SETUP) }
+            _uiState.update { it.copy(pickerSelected = ids, pickerOnly = true, pickerForPlan = false, pickerMessage = "") }
             installOnlyRun = false
             useOwnApks = false
             updateRun = true
@@ -1177,7 +1227,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pkg = pkgForId(a.id)
         if (a.id == ESDE_ID || a.id.startsWith("link:")) {
             result(shown, pkg, "update", RunStatus.LEFT_ALONE, "update it from your own APK"); return RunStatus.LEFT_ALONE }
-        if (pkg in PLAY_PAID) { result(shown, pkg, "update", RunStatus.LEFT_ALONE, "the Play Store keeps it updated"); return RunStatus.LEFT_ALONE }
+        if (pkg in FROM_PLAY) { result(shown, pkg, "update", RunStatus.LEFT_ALONE, "the Play Store keeps it updated"); return RunStatus.LEFT_ALONE }
         val pm = app.packageManager
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val have = pm.getPackageInfo(pkg, flags)
@@ -1202,7 +1252,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 result(shown, pkg, "update", RunStatus.FAILED, "the download isn't ${a.name}"); return RunStatus.FAILED }
             val newCode = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(arch)
             val haveCode = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(have)
-            val same = newCode == haveCode && (!nightly || sha256(file) == try { sha256(File(have.applicationInfo!!.sourceDir)) } catch (_: Exception) { "" })
+            val numbered = com.example.sdcardautoloadforandroidsetup.data.Build75uRules.numberedBuild(res.version, have.versionName.orEmpty())
+            val same = newCode == haveCode && (!(nightly || numbered) || sha256(file) == try { sha256(File(have.applicationInfo!!.sourceDir)) } catch (_: Exception) { "" })
             if (newCode < haveCode || same) {
                 result(shown, pkg, "update", RunStatus.DONE, if (same) "up to date (${have.versionName})" else "yours is newer (${have.versionName})")
                 return RunStatus.DONE
@@ -1218,8 +1269,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ShizukuShell.run("am force-stop $pkg")
             val err = installApk(info, shizuku)
             return if (err == null) {
-                addLog("Updated ${a.name}: ${have.versionName} -> ${arch.versionName ?: res.version}")
-                result(shown, pkg, "update", RunStatus.DONE, "${have.versionName} -> ${arch.versionName ?: res.version}"); RunStatus.DONE
+                val now = (arch.versionName ?: res.version) + if (numbered) " (${res.version})" else ""
+                addLog("Updated ${a.name}: ${have.versionName} -> $now")
+                result(shown, pkg, "update", RunStatus.DONE, "${have.versionName} -> $now"); RunStatus.DONE
             } else {
                 addLog("${a.name}: the update didn't install ($err)", true)
                 result(shown, pkg, "update", RunStatus.FAILED, err); RunStatus.FAILED
@@ -1245,7 +1297,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (s.isRunning) return
         if (!s.canRun) { _uiState.update { it.copy(pickerMessage = "Connect first: press Connect above.") }; return }
         setFromScratch(true)
-        _uiState.update { it.copy(pickerSelected = ids, pickerOnly = true, pickerForPlan = false, pickerMessage = "", tab = AppTab.SETUP, art = it.art.copy(open = false)) }
+        _uiState.update { it.copy(pickerSelected = ids, pickerOnly = true, pickerForPlan = false, pickerMessage = "", art = it.art.copy(open = false)) }
         installOnlyRun = false
         sheetPick = ids.filter { isSupported(it) }.map(::pkgForId).toSet()
         confirmPicker()
@@ -1257,7 +1309,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!s.canRun) { _uiState.update { it.copy(pickerMessage = "Connect first: press Connect above.") }; return }
         setFromScratch(true)
         val only = !setUp || !isSupported(id)
-        _uiState.update { it.copy(pickerSelected = setOf(id), pickerOnly = true, pickerForPlan = false, pickerMessage = "", tab = AppTab.SETUP, art = it.art.copy(open = false)) }
+        _uiState.update { it.copy(pickerSelected = setOf(id), pickerOnly = true, pickerForPlan = false, pickerMessage = "", art = it.art.copy(open = false)) }
         installOnlyRun = only
         sheetPick = if (only) emptySet() else setOf(pkgForId(id))
         if (only) { useOwnApks = false; confirmPickerNow() } else confirmPicker()
@@ -1882,7 +1934,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun romLabel(s: String) = mapOf("psx" to "PlayStation", "ps2" to "PlayStation 2", "ps3" to "PlayStation 3", "psp" to "PSP",
         "psvita" to "PS Vita", "switch" to "Switch", "wiiu" to "Wii U", "wii" to "Wii", "gc" to "GameCube", "n64" to "Nintendo 64",
         "nds" to "DS", "n3ds" to "3DS", "xbox" to "Xbox", "xbox360" to "Xbox 360", "arcade" to "Arcade (FinalBurn Neo)", "mame" to "MAME",
-        "genesis" to "Mega Drive", "dreamcast" to "Dreamcast", "windows" to "PC").getOrElse(s) { s.uppercase() }
+        "genesis" to "Mega Drive", "dreamcast" to "Dreamcast", "windows" to "PC", "zxspectrum" to "ZX Spectrum", "amiga" to "Amiga", "saturn" to "Saturn", "mastersystem" to "Master System",
+        "gamegear" to "Game Gear", "atari2600" to "Atari 2600", "neogeo" to "Neo Geo", "gb" to "Game Boy", "gbc" to "Game Boy Color", "gba" to "Game Boy Advance",
+        "pcengine" to "PC Engine", "segacd" to "Sega CD", "msx" to "MSX", "fbneo" to "Arcade (FinalBurn Neo)").getOrElse(s) { s.uppercase() }
 
     private fun romPicks(): Map<String, Boolean> = prefs.getStringSet("rom_places", null).orEmpty()
         .mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to (it[1] == "internal") } }.toMap()
@@ -1941,6 +1995,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         romPlacesThisRun = emptyMap(); runGamesFolder = null // 72u: a new wizard run's own answers
         val systems = romSystems(_uiState.value.systemsOn)
         viewModelScope.launch(Dispatchers.IO) {
+            lookForGames(GAMES_LOOK_AGE_MS) // 29 Dec
             val saved = romPicks()
             val asks = com.example.sdcardautoloadforandroidsetup.data.RomFolders.inBoth(card, systems).map { (s, i, c) -> RomAsk(s, romLabel(s), i, c) }.sortedBy { it.label }
             _uiState.update {
@@ -2016,6 +2071,104 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Moves a file or folder on the card: by RGF Setup itself, else through the shell (some cards refuse the app; 74w). Never over anything. */
+    private val cardRename: (File, File) -> Boolean = { a, b ->
+        b.parentFile?.mkdirs()
+        a.renameTo(b) || (ShizukuShell.isReady && !b.exists() && run { ShizukuShell.run("mv -n ${ShizukuShell.q(a.absolutePath)} ${ShizukuShell.q(b.absolutePath)}"); !a.exists() && b.exists() })
+    }
+
+    /** Looks (off the main thread) whether the games are one folder too deep. */
+    private fun refreshLift(card: File) {
+        val lift = com.example.sdcardautoloadforandroidsetup.data.GamesLift
+        val p = if (_uiState.value.isRunning) null else try { lift.plan(card) } catch (_: Exception) { null }
+        val undo = try { lift.canUndo(card) } catch (_: Exception) { false }
+        _uiState.update { it.copy(liftFrom = p?.from.orEmpty(), liftTo = p?.to.orEmpty(), liftOn = it.liftOn && p != null, liftCanUndo = undo) }
+    }
+
+    fun setLift(on: Boolean) = _uiState.update { it.copy(liftOn = on && it.liftFrom.isNotEmpty()) }
+
+    /** The folders the user confirmed and what was found before, after the games moved. */
+    private fun gamesMoved(card: File) {
+        val m = com.example.sdcardautoloadforandroidsetup.data.GamesLift.moved(card)
+        if (m != null) for (k in listOf("confirmed_games", "confirmed_bios", "confirmed_fw")) prefs.getString(k, null)?.let { old ->
+            com.example.sdcardautoloadforandroidsetup.data.GamesLift.nowAt(old, m)?.let { prefs.edit().putString(k, it).apply() } ?: if (old.equals(m.first, true)) prefs.edit().remove(k).apply() else Unit
+        }
+        RomFolders.confirmed = emptyMap(); com.example.sdcardautoloadforandroidsetup.data.FolderMap.current = emptyMap()
+        com.example.sdcardautoloadforandroidsetup.data.BiosFolders.confirmed = null
+        RomFolders.forgetDeeper(); applyConfirmedFolders()
+    }
+
+    /** At the start of a run: finishes off a move a power cut stopped, then moves the games up one folder when the user switched that on. */
+    private fun runLift(card: File): Boolean {
+        val lift = com.example.sdcardautoloadforandroidsetup.data.GamesLift
+        if (lift.recover(card, cardRename)) { addLog("Games folder: a move that was cut off was put back"); gamesMoved(card) }
+        if (!_uiState.value.liftOn) return false
+        _uiState.update { it.copy(liftOn = false) }
+        applyConfirmedFolders()
+        val p = lift.plan(card) ?: run { addLog("Games folder: left as it is (the same file is in both places, or it was moved already)"); return false }
+        ShizukuShell.run("am force-stop $ESDE_ID")
+        val t0 = System.currentTimeMillis()
+        // Android goes through every file of a moved folder for its own media list (46,661 files: 3.5 minutes), so the screen says how far it is.
+        var n = 0
+        val why = lift.apply(card, p) { a, b -> n++; _uiState.update { it.copy(runningLabel = "Setting up ${p.to} (${n.coerceAtMost(p.moves.size)}/${p.moves.size})") }; cardRename(a, b) }
+        gamesMoved(card)
+        if (why != null) { addLog("Games folder: $why", true); return false }
+        // Older versions made these at the card's top and the apps never used them (their data is internal): only an empty one goes.
+        val empty = listOf("ARMSX1", "ARMSX2", "ARMSX3").filter { File(card, it).let { d -> d.isDirectory && d.list()?.isEmpty() == true && d.delete() } }
+        if (empty.isNotEmpty()) addLog("Empty folders removed: " + empty.joinToString())
+        addLog("Games folder: ${p.moves.size} folders and files moved from ${p.from} up to ${p.to} in ${(System.currentTimeMillis() - t0) / 1000} s. Nothing was copied or replaced")
+        return true
+    }
+
+    /** "Put back": the games go back one folder down. */
+    fun undoLift() {
+        val card = _uiState.value.selectedVolume?.path ?: return
+        if (_uiState.value.isRunning) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val why = com.example.sdcardautoloadforandroidsetup.data.GamesLift.undo(card, cardRename)
+            gamesMoved(card)
+            if (why != null) addLog("Games folder: $why", true) else addLog("Games folder: put back as it was. Run Set Up again so your apps find the games")
+            refreshYourFolders()
+        }
+    }
+
+    /**
+     * Settings files that name a games folder by its full path, after the games moved ([GamesLift], by this handheld or another one with the same
+     * card): only paths that are gone and are there in the new place. Folder permissions can't be rewritten: those apps' steps run again.
+     */
+    private fun repointMovedGames(sdRoot: File) {
+        val lift = com.example.sdcardautoloadforandroidsetup.data.GamesLift
+        val m = try { lift.moved(sdRoot) } catch (_: Exception) { null } ?: return
+        val files = mutableListOf<Triple<String, String, File>>()
+        fun add(pkg: String, f: File) { if (installed(pkg) && mayChange(pkg)) files += Triple(nameOf(pkg), pkg, f) }
+        for ((pkg, rels) in com.example.sdcardautoloadforandroidsetup.data.Build75tRules.CONFIG_FILES) for (r in rels) add(pkg, access.resolve("Android/data/$pkg/files/$r"))
+        add(RetroArchSetup.PACKAGE, access.resolve(RetroArchSetup.CFG))
+        try { access.resolve("RetroArch/playlists").listFiles() } catch (_: Exception) { null }.orEmpty().filter { it.extension == "lpl" }.forEach { add(RetroArchSetup.PACKAGE, it) }
+        add("org.ppsspp.ppsspp", File(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP"), "SYSTEM/ppsspp.ini"))
+        add("org.dolphinemu.dolphinemu", access.resolve("Android/data/org.dolphinemu.dolphinemu/files/Config/Dolphin.ini"))
+        add("info.cemu.cemu", access.resolve("Android/data/info.cemu.cemu/files/settings.xml"))
+        add("com.flycast.emulator", access.resolve("Android/data/com.flycast.emulator/files/emu.cfg"))
+        add(DOLPHIN_HANDHELD, access.resolve("DolphinForHandheld/Config/Dolphin.ini"))
+        listOfNotNull(com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(sdRoot.absolutePath), File("/storage/emulated/0/ES-DE")).forEach { d ->
+            add(ESDE_ID, File(d, "settings/es_settings.xml")); add(ESDE_ID, File(d, "custom_systems/es_systems.xml")) }
+        val done = mutableListOf<String>()
+        for ((name, pkg, f) in files.distinctBy { it.third.absolutePath }) attempt(name, pkg, "games folder") {
+            if (!isThere(f) || access.size(f) > 8L * 1024 * 1024) return@attempt
+            val old = String(access.readBytes(f), Charsets.UTF_8)
+            var new = lift.repoint(old, m)
+            // After "Put back" the outer folder is still there, so ES-DE's own games folder is told apart by where the games are now.
+            if (f.name == "es_settings.xml" && RomFolders.romsRoot(sdRoot.absolutePath)?.absolutePath.equals(m.second, true))
+                new = Regex("(name=\"ROMDirectory\"\\s+value=\")" + Regex.escape(m.first) + "(/?\")", RegexOption.IGNORE_CASE).replace(new) { it.groupValues[1] + m.second + it.groupValues[2] }
+            if (new == old) return@attempt
+            ShizukuShell.run("am force-stop ${ShizukuShell.q(pkg)}")
+            backupOnce(f)
+            access.writeBytes(f, new.toByteArray(Charsets.UTF_8))
+            if (String(access.readBytes(f), Charsets.UTF_8) != new) throw java.io.IOException("${f.name} didn't read back")
+            done += "$name (${f.name})"
+        }
+        if (done.isNotEmpty()) addLog("Games folder: now ${m.second} in " + done.joinToString() + " (read back)")
+    }
+
     fun undoTidy() {
         if (!com.example.sdcardautoloadforandroidsetup.BuildConfig.TEST_HOOKS) return // "Tidy the card" moves files: developer builds only
         val sd = _uiState.value.selectedVolume?.path ?: return
@@ -2070,7 +2223,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun askFoldersThen(start: () -> Unit) {
         romPlacesThisRun = emptyMap(); runGamesFolder = null // 72u: a new picker run's own answers
-        _uiState.update { it.copy(lookingAtGames = true) }
+        _uiState.update { it.copy(lookingAtGames = true, folderNote = "") }
         runScope.launch {
             val ask = try { folderAskNow() } catch (_: Exception) { null } finally { _uiState.update { it.copy(lookingAtGames = false) } }
             if (ask == null) { start(); return@launch }
@@ -2082,6 +2235,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** The folder box's rows for this run's picks, or null when there is nothing to show (no storage chosen). */
     private fun folderAskNow(): FolderAsk? {
         applyConfirmedFolders()
+        lookForGames(GAMES_LOOK_AGE_MS) // 29 Dec: the console folders in this box are where the games are, whatever the folders are called
         val card = _uiState.value.selectedVolume?.path ?: return null
         val games = RomFolders.frontEndRoot(card.absolutePath) ?: RomFolders.romsRoot(RomFolders.INTERNAL)
         val count = games?.let { RomFolders.gamesIn(it) } ?: 0
@@ -2090,15 +2244,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val bios = if (needBios) com.example.sdcardautoloadforandroidsetup.data.BiosFolders.dir(card) else null
         val found = games?.let { g -> com.example.sdcardautoloadforandroidsetup.data.Build72cRules.foundHow(g.absolutePath, RomFolders.rootOf(g),
             prefs.getString("confirmed_games", null)) }.orEmpty()
+        // 26 Dec (owner, RG 55G1, ARMSX2 on its own): which console folder the picked apps get, said before the run (up to 4).
+        val apps = if (games == null) emptyList() else picked.flatMap { RomFolders.PACKAGE_SYSTEMS[it].orEmpty() }.distinct().take(4).mapNotNull { s ->
+            RomFolders.find(card.absolutePath, s)?.let { d -> AskFolder(romLabel(s), d.absolutePath, RomFolders.gameCount(d) == 0) } }
+        // 72t: a system still taken from another storage is said (only one this run chose).
+        val inside = RomFolders.chosenRoots.keys.filter { it in picked.flatMap { p -> RomFolders.PACKAGE_SYSTEMS[p].orEmpty() } }.joinToString { s -> romLabel(s) }
         return FolderAsk(
+            count = count, apps = apps, inside = inside, bios = bios?.absolutePath.orEmpty(),
             games = games?.absolutePath.orEmpty(),
             gamesLine = (if (games == null) "No games folder was found on ${storageWords(card.absolutePath)}" else
                 "Games folder: ${games.absolutePath} ($count games)" + if (found.isEmpty()) "" else " ($found)") +
-                // 72t: a system still taken from another storage is said (only one this run chose).
-                RomFolders.chosenRoots.keys.filter { it in picked.flatMap { p -> RomFolders.PACKAGE_SYSTEMS[p].orEmpty() } }
-                    .takeIf { it.isNotEmpty() }?.let { "; from internal storage: " + it.joinToString { s -> romLabel(s) } }.orEmpty(),
+                (if (inside.isEmpty()) "" else "; from internal storage: $inside"),
             biosLine = if (!needBios) null else if (bios == null) "BIOS folder: none found yet (a ticked app needs BIOS)" else "BIOS folder: ${bios.absolutePath}",
-            makeAt = if (games == null) File(card, "Roms").absolutePath else null)
+            makeAt = if (games == null) File(card, "Roms").absolutePath else null,
+            appLines = apps.map { a -> "${a.label}: ${a.path}" + if (a.empty) " (no games in it yet)" else "" })
     }
 
     /** The folder box's answer: "use" goes on, "make" makes <storage>/Roms first, anything else cancels the run. */
@@ -2113,7 +2272,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         pendingFolders = null
         _uiState.update { it.copy(folderAsk = null) }
         if (answer == "use" && start != null) {
-            ask?.let { addLog(it.gamesLine + (it.biosLine?.let { b -> "; $b" } ?: "")) }
+            ask?.let { addLog(it.gamesLine + it.appLines.joinToString("") { l -> "; $l" } + (it.biosLine?.let { b -> "; $b" } ?: "")) }
             runGamesFolder = ask?.games?.takeIf { it.isNotBlank() } // 72t: its storage wins for every system this run
             // 72u (Thor 72t: "isn't responding" twice right after Use this): the storage walk runs off the main thread.
             _uiState.update { it.copy(lookingAtGames = true) }
@@ -2143,11 +2302,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The folder box is open and a folder was changed with its picker: its rows read again. */
     fun folderAskChanged(kind: String, uri: android.net.Uri) {
-        confirmFolder(kind, uri)
-        runScope.launch { val a = try { folderAskNow() } catch (_: Exception) { null }; _uiState.update { it.copy(folderAsk = a) } }
+        runScope.launch { confirmFolderNow(kind, uri); val a = try { folderAskNow() } catch (_: Exception) { null }; _uiState.update { it.copy(folderAsk = a) } }
     }
 
-    data class FolderAsk(val games: String, val gamesLine: String, val biosLine: String?, val makeAt: String?)
+    data class FolderAsk(val games: String, val gamesLine: String, val biosLine: String?, val makeAt: String?, val appLines: List<String> = emptyList(),
+        val count: Int = 0, val apps: List<AskFolder> = emptyList(), val inside: String = "", val bios: String = "")
+
+    /** One console's folder in the folder box: [empty] = no games in it yet. */
+    data class AskFolder(val label: String, val path: String, val empty: Boolean)
 
     @Volatile private var pendingFolders: (() -> Unit)? = null
 
@@ -2352,12 +2514,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         start?.invoke()
     }
 
+    /** [look] with the waiting box up, so nothing can be pressed (or look dead) between two questions. */
+    private inline fun <T> looking(look: () -> T): T {
+        _uiState.update { it.copy(lookingAtGames = true) }
+        return try { look() } finally { _uiState.update { it.copy(lookingAtGames = false) } }
+    }
+
     /** If there are APKs on the handheld or card for apps this run would download ([ids]), asks whether it may use them. */
     private fun askOwnApksThen(ids: () -> Set<String>, start: () -> Unit) {
         useOwnApks = false
         if (raAskOff) { start(); return }
         runScope.launch {
-            val n = try { ownApksFor(ids()) } catch (_: Exception) { 0 }
+            val n = try { looking { ownApksFor(ids()) } } catch (_: Exception) { 0 }
             val next = { askKeysThen(ids) { askPlayUpdatesThen(ids().map(::pkgForId).toSet(), start) } }
             if (n == 0) { prefs.edit().putBoolean("ans_own_apks", false).apply(); next() } else { pendingOwn = next; _uiState.update { it.copy(ownApkAsk = n) } }
         }
@@ -2370,8 +2538,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun askKeysThen(ids: () -> Set<String>, start: () -> Unit) {
         runScope.launch {
             keysIds = ids()
-            val rows = try { keyChoices() } catch (_: Exception) { emptyList() }
-            if (rows.isEmpty()) start() else { pendingKeys = start; _uiState.update { it.copy(keysAsk = rows, keysMessage = "") } }
+            val rows = try { looking { keyChoices() } } catch (_: Exception) { emptyList() }
+            // Lossless.dll is optional: with nothing else to show and no file found, it is offered once, not before every run.
+            val onlyOffer = rows.all { it.key == FirmwareFinder.LOSSLESS && it.path == null } && prefs.getBoolean("lossless_asked", false)
+            if (rows.isEmpty() || onlyOffer) start() else { pendingKeys = start; _uiState.update { it.copy(keysAsk = rows, keysMessage = "") } }
         }
     }
 
@@ -2380,20 +2550,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pkgs = keysIds.map(::pkgForId).filter { it in FirmwareFinder.NEEDS && mayChange(it) }.toSet()
         if (pkgs.isEmpty()) return emptyList()
         val all = FirmwareFinder.all(sd)
-        val used = FirmwareFinder.scan(sd, firmwareOverrides())
+        val used = FirmwareFinder.scan(all, firmwareOverrides(), knownFirmware())
         return FirmwareFinder.LABELS.mapNotNull { (key, label) ->
             val apps = pkgs.filter { key in FirmwareFinder.NEEDS.getValue(it) }
             if (apps.isEmpty()) null else KeyChoice(key, label,
                 apps.map { p -> manifest.apps.firstOrNull { it.packageName == p }?.name ?: p }.distinct().joinToString(),
-                used[key]?.absolutePath, (listOfNotNull(used[key]) + all[key].orEmpty()).map { it.absolutePath }.distinct())
+                used[key]?.absolutePath, (listOfNotNull(used[key]) + all[key].orEmpty()).map { it.absolutePath }.distinct(),
+                if (key == FirmwareFinder.LOSSLESS && used[key]?.let { FirmwareFinder.hasReadyShaders(it) } == false) FirmwareFinder.LOSSLESS_OLD else "")
         }
     }
 
     /** The user picked one of the files found for [key]. */
     fun keysPick(key: String, path: String) {
-        prefs.edit().putString("fw_$key", path).apply()
+        prefs.edit().putString("fw_$key", path).putStringSet("fw_known_$key", _uiState.value.keysAsk.firstOrNull { it.key == key }?.options.orEmpty().toSet()).apply()
         runScope.launch { refreshKeys("") }
     }
+
+    /** The keys and firmware files there were when the user chose one (29 Dec): only a newer one added since then replaces it. */
+    private fun knownFirmware(): Map<String, Set<String>> = FirmwareFinder.LABELS.keys.associateWith { prefs.getStringSet("fw_known_$it", emptySet()).orEmpty().toSet() }
+
+    /** The user's keys and firmware files this run uses: their choice, or something newer added since. */
+    private fun keyFiles(sd: File): Map<String, File> = FirmwareFinder.scan(FirmwareFinder.all(sd), firmwareOverrides(), knownFirmware())
 
     private fun refreshKeys(message: String) {
         if (_uiState.value.keysAsk.isEmpty()) return
@@ -2408,6 +2585,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val rows = _uiState.value.keysAsk
         _uiState.update { it.copy(keysAsk = emptyList(), keysMessage = "") }
         if (!go) return
+        if (rows.any { it.key == FirmwareFinder.LOSSLESS }) prefs.edit().putBoolean("lossless_asked", true).apply()
         rows.forEach { r -> addLog("${r.label}: " + (r.path?.let { File(it).name } ?: "none")) }
         start?.invoke()
     }
@@ -2432,7 +2610,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun playBehind(packages: Set<String>?): List<com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind> {
         val pm = app.packageManager
         val names = com.example.sdcardautoloadforandroidsetup.data.OwnApps.OWN_APK_APPS.toMap()
-        return PLAY_PAID.filter { packages == null || it in packages }.mapNotNull { pkg ->
+        return FROM_PLAY.filter { packages == null || it in packages }.mapNotNull { pkg ->
             val have = installedVersion(pkg).ifEmpty { return@mapNotNull null }
             val from = try {
                 if (android.os.Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName
@@ -2449,17 +2627,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun askPlayUpdatesThen(packages: Set<String>?, go: () -> Unit) {
         if (raAskOff) { go(); return }
         runScope.launch {
-            val behind = try { playBehind(packages) } catch (_: Exception) { emptyList() }
-            if (behind.isEmpty()) { go(); return@launch }
-            pendingPlay = go
-            _uiState.update { it.copy(playAsk = behind) }
+            val behind = {
+                val b = try { playBehind(packages) } catch (_: Exception) { emptyList() }
+                if (b.isEmpty()) go() else { pendingPlay = go; _uiState.update { it.copy(playAsk = b) } }
+            }
+            // 76y99zu: free apps only the Play Store has come first (DuckStation ticked, but not installed).
+            val missing = playMissing(packages)
+            if (missing.isEmpty()) { behind(); return@launch }
+            pendingPlay = behind
+            _uiState.update { it.copy(playAsk = missing) }
         }
     }
+
+    /** Ticked free Play Store apps that aren't installed; none on a handheld without the Play Store (the run then says so). */
+    private fun playMissing(packages: Set<String>?): List<com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind> =
+        com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.missing(packages, { installed(it) },
+            { pkg -> manifest.apps.firstOrNull { it.packageName == pkg }?.name ?: pkg })
 
     /** "Update now": opens the Play Store page of the first app still behind; when none are left, the run starts. */
     fun playUpdateNext() {
         runScope.launch {
-            val left = try { playBehind(_uiState.value.playAsk.map { it.pkg }.toSet()) } catch (_: Exception) { emptyList() }
+            val now = _uiState.value.playAsk
+            val pkgs = now.map { it.pkg }.toSet()
+            val left = if (now.any { it.notInstalled }) playMissing(pkgs) else try { playBehind(pkgs) } catch (_: Exception) { emptyList() }
             _uiState.update { it.copy(playAsk = left) }
             val next = left.firstOrNull() ?: run { playAnswer(true); return@launch }
             val c = app.applicationContext
@@ -2476,8 +2666,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val left = _uiState.value.playAsk
         pendingPlay = null
         _uiState.update { it.copy(playAsk = emptyList()) }
-        if (!start) { addLog("Set Up wasn't started (Back on the Play Store update question)"); return }
-        left.forEach { addLog("${it.name}: ${it.installed} is older than the version RGF Setup tested (${it.tested}); update it in the Play Store") }
+        if (!start) { addLog("Set Up wasn't started (Back on the Play Store question)"); return }
+        left.filterNot { it.notInstalled }.forEach { addLog("${it.name}: ${it.installed} is older than the version RGF Setup tested (${it.tested}); update it in the Play Store") }
         go?.invoke()
     }
 
@@ -2681,7 +2871,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .putBoolean("run_scratch", _uiState.value.fromScratch).putBoolean("run_saved", true)
             .putBoolean("run_redo", redoScripts).putBoolean("run_picker_only", _uiState.value.pickerOnly)
             .putBoolean("run_saves_card", _uiState.value.savesOnCard).putBoolean("run_wizard", wizard)
-            .remove("run_done").apply()
+            .remove("run_done").putInt("auto_resumes", 0).apply()
     }
 
     /** Continues a stopped run with the same apps, saved setup and look it was started with. */
@@ -2864,11 +3054,82 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return add.distinct() to big.distinct()
     }
 
+    /** 31 Dec 2026: Pantas starts games with its own choice of cores, so RetroArch gets those too when Pantas is ticked or installed. */
+    private fun frontEndCores() {
+        val p = com.example.sdcardautoloadforandroidsetup.data.PantasRules
+        com.example.sdcardautoloadforandroidsetup.data.CoreRules.frontEndCores = if (installed(p.PACKAGE) || p.PACKAGE in _uiState.value.frontEndsOn) p.CORES else emptyList()
+    }
+
+    /**
+     * 31 Dec 2026 (owner): the user's Lossless.dll goes into the data folder of each emulator that reads it there. One that is already
+     * there is kept, and frame generation is never turned on. The emulators that keep it inside the app are named once, to do by hand.
+     */
+    private val LOSSLESS_OLD = FirmwareFinder.LOSSLESS_OLD
+    private fun copyLossless(sdRoot: File) {
+        val src = keyFiles(sdRoot)[FirmwareFinder.LOSSLESS] ?: return
+        val q = com.example.sdcardautoloadforandroidsetup.data.ShizukuShell::q
+        val usable = FirmwareFinder.hasReadyShaders(src)
+        for ((pkg, name) in FirmwareFinder.LOSSLESS_BY_FILE) {
+            if (!installed(pkg) || !mayChange(pkg)) continue
+            val files = "/storage/emulated/0/Android/data/$pkg/files"
+            val to = "$files/lossless/${FirmwareFinder.LOSSLESS}"
+            fun size() = String(com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("stat -c %s " + q(to) + " 2>/dev/null").out).trim().toLongOrNull()
+            val config = if (pkg == com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.CEMU_PLUS) "" else String(com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("grep -E '^frame_gen' " + q("$files/config/config.ini") + " 2>/dev/null").out)
+            if (!FirmwareFinder.losslessReady(pkg, config)) { addLog("$name: this version can't use Lossless.dll yet"); continue }
+            // Thor, 31 Dec: a folder made as root is closed to the app itself (drwx--S--- root). It gets the owner of the app's own
+            // folder where that is allowed, and is opened for reading either way. The app's files folder keeps everyone else out.
+            fun openUp(): Boolean {
+                val dir = q("$files/lossless"); val file = q(to)
+                com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("chown -R \$(stat -c %u:%g " + q(files) + ") " + dir + " 2>/dev/null; chmod 2777 " + dir + " 2>/dev/null; chmod 666 " + file + " 2>/dev/null")
+                val modes = String(com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("stat -c %a " + dir + " " + file).out).lines().map { it.trim() }.filter { it.isNotEmpty() }
+                val owners = String(com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("stat -c %u " + q(files) + " " + dir + " " + file).out).lines().map { it.trim() }.filter { it.isNotEmpty() }
+                return FirmwareFinder.appCanRead(modes, owners)
+            }
+            if (size() != null) {
+                if (openUp()) result(name, pkg, FRAME_GEN, RunStatus.SKIPPED, "it already has a Lossless.dll")
+                else result(name, pkg, FRAME_GEN, RunStatus.FAILED, "Lossless.dll is there, but the app can't open it")
+                continue
+            }
+            if (!usable) { result(name, pkg, FRAME_GEN, RunStatus.SKIPPED, LOSSLESS_OLD); continue }
+            // No data folder yet: the app was never opened. It has to make that folder itself.
+            if (!com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("[ -d " + q(files) + " ]").ok) { result(name, pkg, FRAME_GEN, RunStatus.SKIPPED, "open $name once, then run Set Up again"); continue }
+            com.example.sdcardautoloadforandroidsetup.data.ShizukuShell.run("mkdir -p " + q("$files/lossless") + " && cp " + q(src.absolutePath) + " " + q(to))
+            if (size() == src.length() && openUp()) result(name, pkg, FRAME_GEN, RunStatus.DONE, "Lossless.dll is in. Frame generation stays off until you turn it on")
+            else result(name, pkg, FRAME_GEN, RunStatus.FAILED, "Lossless.dll couldn't be copied")
+        }
+        val bones = com.example.sdcardautoloadforandroidsetup.data.TapScripts.BONES
+        if (!usable && installed(bones) && mayChange(bones)) result("360 Bones", bones, FRAME_GEN, RunStatus.SKIPPED, LOSSLESS_OLD)
+        for (pkg in FirmwareFinder.LOSSLESS_BY_HAND) if (installed(pkg) && mayChange(pkg) && !prefs.getBoolean("lossless_told_$pkg", false)) {
+            com.example.sdcardautoloadforandroidsetup.data.TapScripts.unproven += "$pkg:lossless"
+            prefs.edit().putBoolean("lossless_told_$pkg", true).apply()
+        }
+    }
+
+    /** Pantas's own RetroArch settings files get the BIOS, saves and save-state folders RetroArch itself uses (read back). */
+    private fun linkPantas() {
+        val p = com.example.sdcardautoloadforandroidsetup.data.PantasRules
+        if (!installed(p.PACKAGE) || !mayChange(p.PACKAGE) || !installed(RetroArchSetup.PACKAGE)) return
+        val files = access.resolve(p.CONFIG).listFiles().orEmpty().filter { it.isFile && p.isConfig(it.name) }
+        if (files.isEmpty()) { result("Pantas", p.PACKAGE, "RetroArch folders", RunStatus.SKIPPED, "Pantas hasn't made its settings files yet: open it once, then run Set Up again"); return }
+        val ra = String(access.readBytes(access.resolve(RetroArchSetup.CFG)))
+        if (p.value(ra, "system_directory") == null) { result("Pantas", p.PACKAGE, "RetroArch folders", RunStatus.NOT_CHECKED, "RetroArch's own settings couldn't be read"); return }
+        var changed = 0; val bad = mutableListOf<String>()
+        for (f in files) {
+            val old = String(access.readBytes(f))
+            if (p.linked(old, ra)) continue
+            access.writeBytes(f, p.link(old, ra).toByteArray())
+            if (p.linked(String(access.readBytes(f)), ra)) changed++ else bad += f.name
+        }
+        result("Pantas", p.PACKAGE, "RetroArch folders", if (bad.isEmpty()) RunStatus.DONE else RunStatus.FAILED,
+            if (bad.isEmpty()) "BIOS, saves and save states as in RetroArch ($changed of ${files.size} file(s) changed)" else "not kept in ${bad.joinToString()}")
+    }
+
     /**
      * 76w9: starts the missing cores' downloads at the start of a run (only when RGF already has access to RetroArch's folder,
      * so it knows which are missing). Same list as the RetroArch step: the guide's, the systems with games', ES-DE's.
      */
     private fun startCorePrefetch(sdRoot: File): com.example.sdcardautoloadforandroidsetup.data.RetroArchCores.Prefetch? {
+        frontEndCores()
         val tree = prefs.getString("ra_tree", null)?.let { android.net.Uri.parse(it) }
         if (tree == null || !retroArchCores.hasAccess(tree)) return null
         addLog("RetroArch cores: missing ones start downloading now, while the run goes on")
@@ -2893,7 +3154,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) { null }
         if (bundled == null) { addLog("$name: couldn't read its own es_systems.xml, so the alternative emulators weren't set", true)
             result(name, ESDE_ID, "alternative emulators", RunStatus.SKIPPED, "couldn't read ES-DE's es_systems.xml"); return }
-        val custom = File(esde, "custom_systems/es_systems.xml").takeIf { it.isFile }?.let { try { it.readText() } catch (_: Exception) { null } }
+        val customFile = File(esde, "custom_systems/es_systems.xml")
+        var custom = customFile.takeIf { it.isFile }?.let { try { it.readText() } catch (_: Exception) { null } }
         val rules = com.example.sdcardautoloadforandroidsetup.data.EsdeAltRules
         val withGames = com.example.sdcardautoloadforandroidsetup.data.CoreRules.systemsWithGames(sdRoot.absolutePath)
         val raCores = prefs.getString("ra_core_sizes", null).orEmpty()
@@ -2901,19 +3163,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val set = mutableListOf<String>(); val notes = mutableListOf<String>()
         for ((system, want) in rules.WANTED) {
             if (system !in withGames) continue
-            val (labels, needs) = want
+            // 31 Dec (RG 47G1): PS1, PS2 and Xbox start with the app that was ticked (else the first installed), not only with the standard one.
+            val picked = if (system in rules.CHOICES) rules.pick(system, onlyPackages, ::installed) else null
+            val (labels, needs) = picked?.let { listOf(it.first) to it.second } ?: want
             // 76w8: a core RGF installs in this same run (the RetroArch step comes after this one) counts as there.
             val haveIt = if (needs.contains('.')) installed(needs) else installed(RetroArchSetup.PACKAGE) &&
                 (raCores.isEmpty() || "$needs=" in raCores || needs in com.example.sdcardautoloadforandroidsetup.data.CoreRules.coresFor(withGames))
             if (!haveIt) { notes += "$system: ${if (needs.contains('.')) nameOf(needs) else "the $needs core"} isn't installed"; continue }
-            val offered = custom?.let { rules.labelsFor(it, system) }?.takeIf { it.isNotEmpty() } ?: rules.labelsFor(bundled, system)
+            var offered = custom?.let { rules.labelsFor(it, system) }?.takeIf { it.isNotEmpty() } ?: rules.labelsFor(bundled, system)
+            if (system in rules.CHOICES) {
+                val now = File(esde, "gamelists/$system/gamelist.xml").let { if (it.isFile) rules.altOf(it.readText()) else null }
+                if (rules.keep(now, offered, system, onlyPackages, ::installed)) { set += "$system $now (kept, already chosen)"; continue }
+                // The card's own systems file can be older than this app: ES-DE's own line for it is added there, the rest untouched.
+                val more = custom?.takeIf { rules.choose(offered, labels) == null }?.let { rules.withCommand(it, bundled, system, labels.first()) }
+                if (more != null) {
+                    if (!closed) { ShizukuShell.run("am force-stop $ESDE_ID"); closed = true }
+                    backupOnce(customFile)
+                    access.writeBytes(customFile, more.toByteArray())
+                    if (rules.choose(rules.labelsFor(customFile.readText(), system), labels) != null) {
+                        custom = more; offered = rules.labelsFor(more, system); addLog("$name: added \"${labels.first()}\" for $system to custom_systems/es_systems.xml (read back)")
+                    }
+                }
+            }
             val label = rules.choose(offered, labels)
             if (label == null) { notes += "$system: this ES-DE has no \"${labels.first()}\" choice (it offers ${offered.joinToString().ifEmpty { "nothing" }})"; continue }
             val f = File(esde, "gamelists/$system/gamelist.xml")
             val before = if (f.isFile) f.readText() else null
             if (rules.altOf(before) == label) { set += "$system $label (already)"; continue }
             // 76w8: for these, a choice the user (or a pack) already made in ES-DE is kept.
-            if (system in rules.FILL_ONLY && rules.altOf(before) != null) { set += "$system ${rules.altOf(before)} (kept, already chosen)"; continue }
+            if (system in rules.FILL_ONLY && system !in rules.CHOICES && rules.altOf(before) != null) { set += "$system ${rules.altOf(before)} (kept, already chosen)"; continue }
             if (!closed) { ShizukuShell.run("am force-stop $ESDE_ID"); closed = true } // it writes its gamelists when it closes
             if (before != null) backupOnce(f)
             val after = rules.withAlt(before, label)
@@ -3207,6 +3485,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             firstRunFailed.clear()
             runHadShell = ShizukuShell.isReady
             prefs.edit().putBoolean("run_in_progress", true).apply()
+            laterSpentMs = 0L
+            startWatcher()
             runTodoExtra.clear()
             // Build 72b item 9: the log goes to the card line by line from here (a killed run still leaves it).
             liveLog = try {
@@ -3221,6 +3501,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Exception) { null }
             installPhase = false // Google's scan is paused only for the installs (runSetup: beginInstallPhase / endInstallPhase)
 
+            val lifted = runLift(sdRoot) // 31 Dec: before anything looks for a folder
+            lookForGames(if (lifted) 0L else GAMES_LOOK_AGE_MS) // 29 Dec: before any folder is chosen
             applyRomPlaces()
             if (com.example.sdcardautoloadforandroidsetup.data.RomFolders.chosenRoots.isNotEmpty()) addLog("Games on internal storage: " + com.example.sdcardautoloadforandroidsetup.data.RomFolders.chosenRoots.keys.sorted().joinToString())
             com.example.sdcardautoloadforandroidsetup.data.TapHelper.arm(60 * 60_000L)
@@ -3246,7 +3528,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             handheldBlock().lines().filter { it.isNotBlank() }.forEach { addLog(it) } // build 71 (M15): storages, folders used, pads
             // Build 72c C12 (owner): one folder map for the run, in the confirmed games folder (after applyConfirmedFolders): every
             // missing system folder of the ticked apps is made under RGF's standard name; nothing is ever asked of the user.
+            (listOf(sdRoot.absolutePath, RomFolders.INTERNAL).distinct()).flatMap { try { com.example.sdcardautoloadforandroidsetup.data.GameScan.logLines(it) } catch (_: Exception) { emptyList() } }.forEach { addLog(it) }
             buildFolderMap(sdRoot.absolutePath)
+            recheckGames(sdRoot.absolutePath) // 29 Dec (owner): checked again in the time the downloads take
             plannedSkips.forEach { addLog("${it.app}: left out, ${it.note}", true) }
             val started = System.currentTimeMillis()
             _uiState.update { it.copy(runFinished = false) }
@@ -3318,6 +3602,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (waitSelfInFront(5_000)) addLog("RGF Setup is in front")
                 else addLog("RGF Setup didn't come to the front by itself: open it to see the results", true)
             } catch (_: Exception) {}
+            stopWatcher()
             logResults()
             _uiState.update { it.copy(runFinished = true, runStopped = stopped, interrupted = stopped.isNotEmpty(),
                 runSeconds = (System.currentTimeMillis() - started) / 1000, settingUp = false, resultsOpen = true, wizardPage = 0,
@@ -3379,13 +3664,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (missingRequired.isEmpty()) "All required BIOS found" else "${missingRequired.size} required BIOS set(s) missing")
 
         // Apps this run leaves alone.
+        // 1 Jan 2027 (owner, RG 47G1, 360 Bones alone: 30 other apps on the end screen, "confusing data"): on every handheld and in every
+        // kind of run, an app the user didn't tick isn't mentioned at all. One they had before, or GammaOS's own, still is when it was in this run.
         // GammaOS fork (owner, 1 Dec): Results is about this run's apps only. A run of chosen apps (NetherSX2 alone) no longer lists
         // every other installed app as "not ticked for this run"; a full run still says which ones it left alone and why.
-        for (a in manifest.apps) if (!mayChange(a.packageName) && apkManager.isPackageInstalled(a.packageName) && (!com.example.sdcardautoloadforandroidsetup.data.GammaOs.isGammaOs || onlyPackages?.contains(a.packageName) != false))
-            result(a.name, a.packageName, "app", RunStatus.LEFT_ALONE, when {
+        for (a in manifest.apps) if (!mayChange(a.packageName) && apkManager.isPackageInstalled(a.packageName) && onlyPackages?.contains(a.packageName) != false) {
+            val why = when {
                 com.example.sdcardautoloadforandroidsetup.data.GammaOs.isProtected(app, a.packageName) -> "came with GammaOS: left as GammaOS set it"
                 a.packageName in protectedApps -> "you already had it"
-                else -> "not ticked for this run" })
+                else -> null
+            }
+            if (why != null) result(a.name, a.packageName, "app", RunStatus.LEFT_ALONE, why)
+        }
 
         checkStop()
         // RetroArch's packs are over 40,000 small files: start them now so they overlap with everything below.
@@ -3484,7 +3774,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         // Switch keys and firmware, installed into each Yuzu-based emulator (Eden, Citron).
         if (shizuku) {
-            val fwFound = FirmwareFinder.scan(sdRoot, firmwareOverrides())
+            val fwFound = keyFiles(sdRoot)
             for (pkg in SwitchInstaller.PACKAGES.filter { apkManager.isPackageInstalled(it) && mayChange(it) }) {
                 val name = manifest.apps.firstOrNull { it.packageName == pkg }?.name ?: pkg
                 if (com.example.sdcardautoloadforandroidsetup.data.Build75sRules.keysTodoNeeded(fwFound) && runTodoExtra.none { it.pkg == pkg && it.text == com.example.sdcardautoloadforandroidsetup.data.Build75sRules.KEYS_TODO }) runTodoExtra += TodoItem(name, pkg, com.example.sdcardautoloadforandroidsetup.data.Build75sRules.KEYS_TODO)
@@ -3497,12 +3787,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     result(name, pkg, "keys and firmware", RunStatus.FAILED, why(e))
                     addLog("$name: keys/firmware install stopped (${why(e)})", true); 0
                 }
+                if (pkg in switchInstaller.keysTooOld) runTodoExtra += TodoItem(name, pkg, com.example.sdcardautoloadforandroidsetup.data.Build75sRules.KEYS_OLD_TODO)
             }
             _uiState.update { it.copy(runningLabel = "Setting up") }
         }
         if (shizuku) biosFiles += repointStaleCards(sdRoot)
-        if (shizuku) attempt("Cemu", "info.cemu.cemu", "controls") { biosFiles += writeCemuControls() }
-        if (shizuku) attempt("Dolphin", DOLPHIN, "controls") { biosFiles += writeDolphinControls() }
+        if (shizuku) repointMovedGames(sdRoot) // 31 Dec
+        if (shizuku) for ((pkg, name) in listOf("info.cemu.cemu" to "Cemu", com.example.sdcardautoloadforandroidsetup.data.DualScreenApps.WATERMELONU to "WatermelonU"))
+            attempt(name, pkg, "controls") { biosFiles += writeCemuControls(pkg, name) }
+        if (shizuku) for ((p, n) in com.example.sdcardautoloadforandroidsetup.data.PackExtras.DOLPHINS) attempt(n, p, "controls") { biosFiles += writeDolphinControls(p, n) }
+        // 27 Dec 2026: Amiga games but no Kickstart (the core's built-in stand-in starts only some of them).
+        if (mayChange(RetroArchSetup.PACKAGE) && installed(RetroArchSetup.PACKAGE)) {
+            val rules = com.example.sdcardautoloadforandroidsetup.data.AmigaRules
+            val have = scan.matches[rules.SET].orEmpty().map { it.targetName }.toSet()
+            if (rules.kickstartMissing(rules.folders(RomFolders.find(sdRoot.absolutePath, "amiga")), have) && runTodoExtra.none { it.text == rules.TODO })
+                runTodoExtra += TodoItem("RetroArch", RetroArchSetup.PACKAGE, rules.TODO)
+        }
         // 75m: emulators that map their own buttons can't follow the button layout choice: said under To do.
         com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.todos(
             com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.OWN_MAPPING.keys.filter { apkManager.isPackageInstalled(it) && mayChange(it) && builtInPad() != null }, buttonLayout()) // 76x4: no controller, nothing to swap
@@ -3527,6 +3827,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 result("Dolphin for Handheld", DOLPHIN_HANDHELD, "setup", RunStatus.SKIPPED, r)
             }
         }
+        // 29 Dec: Dolphin MMJR2 (from the pack) takes the same keys in its own folder. What the user set is kept (folders added, a mapped pad left).
+        com.example.sdcardautoloadforandroidsetup.data.PackExtras.DOLPHIN_MMJR2.let { mm -> if (shizuku && apkManager.isPackageInstalled(mm) && mayChange(mm)) attempt("Dolphin MMJR2", mm, "setup") {
+            val extras = com.example.sdcardautoloadforandroidsetup.data.PackExtras
+            fun write(dir: String) = writeDolphinHandheld(sdRoot, userSaidYes = false, pkg = mm, folder = dir, appName = "Dolphin MMJR2")
+            fun old() = isThere(access.resolve("${extras.DOLPHIN_MMJR2_OLD_DIR}/Config")) && !isThere(access.resolve("${extras.DOLPHIN_MMJR2_DIR}/Config"))
+            var r = write(if (old()) extras.DOLPHIN_MMJR2_OLD_DIR else extras.DOLPHIN_MMJR2_DIR)
+            if (!r.startsWith("ok: ") && old()) r = write(extras.DOLPHIN_MMJR2_OLD_DIR) // its first start made that one
+            addLog("Dolphin MMJR2: " + r.removePrefix("ok: "), !r.startsWith("ok: "))
+            result("Dolphin MMJR2", mm, "setup", if (r.startsWith("ok: ")) RunStatus.DONE else RunStatus.FAILED, r.removePrefix("ok: "))
+        } }
         // YabaSanshiro: its BIOS copy needs its first start (its terms page): before that the in-app steps press START
         // (with the user's yes) and then call this.
         com.example.sdcardautoloadforandroidsetup.data.TapScripts.afterYabaStart = { yaba ->
@@ -3582,15 +3892,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (gammaNoScreens) attempt("Set Up", "", "GammaOS files") { gammaFileSetups(sdRoot) }
             attempt("ES-DE", ESDE_ID, "artwork folder") { applyMediaFolder(sdRoot) } // before front ends that import from ES-DE (NeoStation)
             attempt("Set Up", "", "setup") { runSetupScripts() }
+            // 31 Dec: ARMSX1's Vulkan crashes on the Snapdragon G1 Gen 2, so it is set to OpenGL there.
+            if (!gammaNoScreens && com.example.sdcardautoloadforandroidsetup.data.Armsx1Rules.needsOpenGl(com.example.sdcardautoloadforandroidsetup.data.DeviceInfo.chipCodes()))
+                attempt("ARMSX1", com.example.sdcardautoloadforandroidsetup.data.Armsx1Rules.PKG, "renderer") { runTapScripts(listOf(taps.ARMSX1_OPENGL), controls = false, marker = "a1gl_", part = "renderer") }
             // Build 72c P10 part 2: Redream in Lite mode with its games folder, by the pad's own device (never red; by-hand line otherwise).
             attempt("Redream Premium", REDREAM_PKG, "setup") { redreamLiteMode() }
             attempt("ES-DE Custom Systems", ESDE_CUSTOM_ID, "files") { installEsdeCustomSystems(sdRoot) }
             attempt("ES-DE theme", ESDE_ID, "theme") { installEsdeTheme(sdRoot) } // after its setup script made es_settings.xml
             attempt("ES-DE", ESDE_ID, "alternative emulators") { esdeAltEmulators(sdRoot) } // build 72b 3c/3d (fbneo is a guide core: always installed with RetroArch)
             attempt("PS4 / PS5 emulators", "", "games folder") { experimentalGames(sdRoot) } // 75n
+            attempt("Lossless.dll", "", FRAME_GEN) { copyLossless(sdRoot) }
             checkStop()
             attempt("Set Up", "", "extras") { runTapScripts(taps.EXTRAS, controls = false, marker = "extra_", part = "touch buttons") }
-            attempt("Dolphin", DOLPHIN, "touch buttons") { dolphinTouchButtonsOff() }
+            for ((p, n) in com.example.sdcardautoloadforandroidsetup.data.PackExtras.DOLPHINS) attempt(n, p, "touch buttons") { dolphinTouchButtonsOff(p, n) }
             attempt("Citra (MMJ)", "org.citra.emu", "settings") { citraSettings(sdRoot) }
             checkStop()
             if (_uiState.value.gameCovers) attempt("Set Up", "", "covers") { runTapScripts(taps.COVERS, controls = false, marker = "covers_", part = "covers") }
@@ -3725,6 +4039,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val coresText = if (tree != null && retroArchCores.hasAccess(tree!!)) {
                     val c = try {
                         // Build 72b item 3/3b: the guide group always, plus a core for each system with games; old cores updated.
+                        frontEndCores()
                         val systems = com.example.sdcardautoloadforandroidsetup.data.CoreRules.systemsWithGames(sdRoot.absolutePath)
                         val listed = retroArchCores.listing()
                         // 76w8 (RP Nova core test): plus the core ES-DE itself will ask for on each of its systems with games.
@@ -3733,7 +4048,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val wanted = (com.example.sdcardautoloadforandroidsetup.data.CoreRules.coresFor(systems) + asked).distinct()
                         val extra = wanted - RetroArchSetup.GUIDE_CORES.values.flatten().toSet()
                         addLog("RetroArch cores: ${wanted.size} wanted (the guide's ${wanted.size - extra.size}" +
-                            (if (extra.isEmpty()) "" else " + ${extra.joinToString()} for systems with games and the cores ES-DE asks for") + ")")
+                            (if (extra.isEmpty()) "" else " + ${extra.joinToString()} for systems with games and the cores your front ends ask for") + ")")
                         if (tooBig.isNotEmpty()) addLog("RetroArch cores: not added, over ${com.example.sdcardautoloadforandroidsetup.data.CoreRules.ESDE_MAX_KB / 1000} MB: ${tooBig.joinToString()} (ES-DE asks for them; those games won't start from ES-DE until another emulator is chosen there)")
                         retroArchCores.install(
                             tree!!, wanted,
@@ -3773,6 +4088,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         checkStop()
+        // 28 Dec 2026: some Amiga games hang or crash on the core's Android default. Not part of the resolution choice: games need it to start.
+        if (shizuku && apkManager.isPackageInstalled(RetroArchSetup.PACKAGE) && mayChange(RetroArchSetup.PACKAGE)) try {
+            val tier = _uiState.value.tier
+            if (ResolutionScale.amigaAccuracy(tier, access)) addLog("RetroArch: Amiga accuracy set (${com.example.sdcardautoloadforandroidsetup.data.AmigaRules.accuracy(tier)})")
+        } catch (e: Exception) { addLog("RetroArch: couldn't set the Amiga accuracy (${why(e)})", true) }
+        if (shizuku) attempt("Pantas", com.example.sdcardautoloadforandroidsetup.data.PantasRules.PACKAGE, "RetroArch folders") { linkPantas() }
         // After RetroArch: cores that have a shader are left at their own resolution.
         if (runResolution && shizuku) attempt("Set Up", "", "resolution") { setResolutions(sdRoot) }
         if (shizuku) attempt("Set Up", "", "graphics") { setGraphicsApi(sdRoot) }
@@ -3785,7 +4106,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * (runCascade), from the apps installed so far, so Results always has it.
      */
     private fun buildTodo(sdRoot: File, installedApps: List<AppEntry>) {
-        val found = FirmwareFinder.scan(sdRoot, firmwareOverrides())
+        val found = keyFiles(sdRoot)
         // Build 72c C18: an app with its own line in runTodoExtra (Redream's combined Lite-mode line) doesn't also show its manifest steps.
         val ownLine = runTodoExtra.map { it.pkg }.toSet()
         val manual = installedApps.filter { !tapDone(it.packageName) && !(it.byHand && it.packageName in ownLine) }.flatMap { a ->
@@ -3856,7 +4177,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * sign-in; "twoScreens" on a handheld with a second screen; "Turnip" only when a Turnip zip was used. A data change only.
      */
     /** 76x4: ES-DE has been opened with RGF's folder as its data folder (its own log file is in that folder). */
-    private fun esdeUsesItsFolder(sdRoot: File): Boolean = listOf(File(sdRoot, "ES-DE"), File(RomFolders.INTERNAL, "ES-DE"))
+    private fun esdeUsesItsFolder(sdRoot: File): Boolean = listOf(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "ES-DE"), File(RomFolders.INTERNAL, "ES-DE"))
         .any { File(it, "logs/es_log.txt").isFile || File(it, "es_log.txt").isFile }
 
     private fun byHandLineItems(apps: List<AppEntry>, found: Map<String, java.io.File>): List<TodoItem> {
@@ -4173,7 +4494,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runScope.launch { refreshKeys("${FirmwareFinder.LABELS[key] ?: key}: $why") }
             return
         }
-        prefs.edit().putString("fw_$key", path).apply()
+        val there = try { _uiState.value.selectedVolume?.path?.let { FirmwareFinder.all(it)[key] }.orEmpty().map { it.absolutePath }.toSet() } catch (_: Exception) { emptySet() }
+        prefs.edit().putString("fw_$key", path).putStringSet("fw_known_$key", there).apply()
         addLog("${FirmwareFinder.LABELS[key] ?: key}: using $path")
         runScope.launch { refreshKeys("") }
         _uiState.value.selectedVolume?.let { v -> viewModelScope.launch(Dispatchers.IO) { if (!_uiState.value.isRunning) reloadCard(v.path) } }
@@ -4235,7 +4557,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 "capture" -> captureSettings()
                 "controls" -> {
                     com.example.sdcardautoloadforandroidsetup.data.TapHelper.arm(10 * 60_000L)
-                    writeDolphinControls()
+                    for ((p, n) in com.example.sdcardautoloadforandroidsetup.data.PackExtras.DOLPHINS) writeDolphinControls(p, n)
                     runControlScripts(force = true)
                 }
                 "gamertag" -> {}
@@ -4247,7 +4569,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 "extras" -> {
                     com.example.sdcardautoloadforandroidsetup.data.TapHelper.arm(15 * 60_000L)
                     runTapScripts(com.example.sdcardautoloadforandroidsetup.data.TapScripts.EXTRAS, controls = false, force = true)
-                    dolphinTouchButtonsOff()
+                    for ((p, n) in com.example.sdcardautoloadforandroidsetup.data.PackExtras.DOLPHINS) dolphinTouchButtonsOff(p, n)
                 }
                 "cannoli" -> { // the owner agreed to its games folder
                     com.example.sdcardautoloadforandroidsetup.data.TapHelper.arm(30 * 60_000L)
@@ -4299,10 +4621,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else if (action.startsWith("playask:")) {
                     // Test 76y36: shows the Play Store update pop-up for one installed app as if "tested" were newer ("playask:<pkg>=<tested>").
                     val pkg = action.removePrefix("playask:").substringBefore("=")
-                    val tested = action.substringAfter("=", "")
+                    val tested = action.substringAfter("=", "") // empty (76y99zu): the "get it from the Play Store" question instead
                     pendingPlay = { addLog("Play Store pop-up test: the run would start now") }
                     _uiState.update { it.copy(playAsk = listOf(com.example.sdcardautoloadforandroidsetup.data.PlayUpdates.Behind(pkg,
-                        com.example.sdcardautoloadforandroidsetup.data.OwnApps.OWN_APK_APPS.toMap()[pkg] ?: pkg, installedVersion(pkg), tested))) }
+                        com.example.sdcardautoloadforandroidsetup.data.OwnApps.OWN_APK_APPS.toMap()[pkg] ?: manifest.apps.firstOrNull { it.packageName == pkg }?.name ?: pkg, if (tested.isEmpty()) "" else installedVersion(pkg), tested))) }
                 } else if (action.startsWith("boxtest:")) {
                     // 1.1 slice 1: opens the app, waits for it, and runs the box check on what it shows.
                     val pkg = action.removePrefix("boxtest:")
@@ -4322,6 +4644,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repeat(120) { if (_uiState.value.pickerLoading) kotlinx.coroutines.delay(500) }
                     _uiState.update { it.copy(pickerSelected = action.substringAfter(":").split(",").toSet(), pickerOnly = true) }
                     confirmPicker()
+                } else if (action.startsWith("updateonly:")) {
+                    // Test (29 Dec): "Update this handheld" for these comma-separated picker ids only (installed ones are updated, missing ones installed).
+                    setFromScratch(true)
+                    openPicker(remembered = true)
+                    kotlinx.coroutines.delay(500)
+                    repeat(120) { if (_uiState.value.pickerLoading) kotlinx.coroutines.delay(500) }
+                    _uiState.update { it.copy(pickerSelected = action.substringAfter(":").split(",").toSet(), pickerOnly = true, pickerForPlan = false) }
+                    installOnlyRun = false; useOwnApks = false; updateRun = true
+                    askRaThen(false, ownedApps().map { it.packageName }.toSet(), { _uiState.value.pickerSelected }) { confirmPickerNow() }
                 } else if (action.startsWith("app:")) {
                     // Test (GammaOS fork, 1 Dec): the Apps tab's "Install and set up" / "Set it up again" for one package, from the PC.
                     val pkg = action.removePrefix("app:")
@@ -4339,6 +4670,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     addLog("Unknown-handheld test: ${if (on) "on (this handheld pretends its model is not known)" else "off"}")
                     val guess = computeHandheldGuess(_uiState.value.detectedTier.takeIf { it > 0 } ?: _uiState.value.tier, log = true)
                     _uiState.update { it.copy(handheldGuess = guess, gpuDrivers = if (isAdreno) GpuDriver.choices() else emptyList(), dpadOnly = isDpadOnly(null), askSticks = com.example.sdcardautoloadforandroidsetup.data.Controllers.shouldAsk(userHasSticks(), android.os.Build.MODEL), askPlay = shouldAskPlay()) }
+                } else if (action == "lift:on") { // 31 Dec: the Ready page's "Move my games up one folder", for test runs
+                    viewModelScope.launch(Dispatchers.IO) { _uiState.value.selectedVolume?.path?.let { refreshLift(it) }; setLift(true); _uiState.value.let { addLog("Lift: ${it.liftFrom} -> ${it.liftTo}, on = ${it.liftOn}, undo = ${it.liftCanUndo}") } }
+                } else if (action == "lift:undo") { undoLift()
                 } else if (action.startsWith("layout:")) { // test 75m: the Ready page's Button layout choice, for test runs
                     setButtonLayout(action.removePrefix("layout:"))
                     addLog("Button layout: ${buttonLayout().label}")
@@ -4855,7 +5189,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (ticked && !installOnlyRun && !raAskOff && !foldersOk) { askFoldersThen { foldersOk = true; confirmPickerNow() }; return }
         foldersOk = false
         if (ticked) addLog("Setting up only: " + _uiState.value.pickerSelected.joinToString { id -> pickerApps.firstOrNull { it.id == id }?.name ?: id })
-        _uiState.update { it.copy(pickerOpen = false, wizardPage = WIZARD_RUN_PAGE) }
+        // 1 Jan 2027 (owner, RG 47G1: "brought me back to this tab, then this pop up came up"): the questions come up over the page
+        // the button was pressed on; the Set up tab opens only now that the run starts. Cancel leaves the user where they were.
+        _uiState.update { it.copy(pickerOpen = false, wizardPage = WIZARD_RUN_PAGE, tab = AppTab.SETUP) }
         startCascadeNow(if (ticked) _uiState.value.pickerSelected.map(::pkgForId).toSet() else null, redo = ticked)
     }
 
@@ -4937,6 +5273,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     failed++; noteDropped()
                     addLog("${a.name}: couldn't look for an update (${why(e)})", true)
                     result(shown, pkgForId(a.id), "update", RunStatus.FAILED, why(e))
+                    if (!again && com.example.sdcardautoloadforandroidsetup.data.NetRetry.isNetwork(e)) netFailed += a // 30 Dec: Dolphin's server said HTTP 500 for a moment
                 }
                 continue
             }
@@ -4949,7 +5286,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             // Paid apps come from the Play Store: not installed means skipped, with a note (owner, 27 Nov). Test handhelds may hold the APKs below.
             val paidDir = paidApkDir(pkgForId(a.id))
-            if (pkgForId(a.id) in PLAY_PAID && !paidDir.isDirectory) {
+            if (pkgForId(a.id) in FROM_PLAY && !paidDir.isDirectory) {
                 skipped++
                 result(shown, pkgForId(a.id), "install", RunStatus.SKIPPED, "install it from the Play Store, then run Set Up again")
                 addLog("${a.name}: not installed: install it from the Play Store, then run Set Up again")
@@ -5000,7 +5337,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (a.source == "LOCAL" && a.id != ESDE_ID) {
                 skipped++
                 val why = if (paidDir.isDirectory) "its APKs in Download/PaidAPKs/${pkgForId(a.id)} couldn't be read or are another app"
-                    else if (pkgForId(a.id) in PLAY_PAID) "install it from the Play Store, then run Set Up again"
+                    else if (pkgForId(a.id) in FROM_PLAY) "install it from the Play Store, then run Set Up again"
                     else if (pkgForId(a.id) == com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBITPLAY) com.example.sdcardautoloadforandroidsetup.data.OwnApps.DIGIBIT_WHERE + ", then run Set Up again"
                     else "install it from your own APK, then run Set Up again"
                 result(shown, pkgForId(a.id), "install", RunStatus.SKIPPED, why)
@@ -5176,6 +5513,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         queue = netFailed.toList()
         again = true
         }
+        kotlinx.coroutines.withTimeoutOrNull(60_000) { gamesRecheck?.join() } // 29 Dec: the second look is in before any app is set up
         _uiState.update { it.copy(runningLabel = "Setting up") }
         step("download", if (failed == 0) StepStatus.COMPLETED else StepStatus.FAILED,
             "$got installed, $skipped already installed, $failed failed")
@@ -5244,8 +5582,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return n
     }
 
-    private fun writeCemuControls(): Int {
-        val pkg = "info.cemu.cemu"
+    private fun writeCemuControls(pkg: String, name: String): Int {
         if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg)) return 0
         val dest = access.resolve("Android/data/$pkg/files/controllerProfiles/controller0.xml")
         val pad = builtInPad()
@@ -5254,14 +5591,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val old = try { String(access.readBytes(dest)) } catch (_: Exception) { "" }
             val mappedTo = Regex("<display_name>([^<]*)</display_name>").find(old)?.groupValues?.get(1)
             if (pad == null || !com.example.sdcardautoloadforandroidsetup.data.Controllers.isStale(mappedTo, padNames(), otherInputNames())) {
-                result("Cemu", pkg, "controls", RunStatus.DONE, "already there"); return 0
+                // 31 Dec (Flip): RGF Setup's own mapping in the other button layout is turned, as for Dolphin; only the four face buttons change.
+                val b = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules
+                val want = keyLayout(); val had = b.cemuLayout(old)
+                if (pad == null || had == null || had == want || mappedTo?.trim() != pad.name.trim()) { result(name, pkg, "controls", RunStatus.DONE, "already there"); return 0 }
+                return try {
+                    ShizukuShell.run("am force-stop $pkg")
+                    backupOnce(dest)
+                    access.writeBytes(dest, b.cemuXml(old, want).toByteArray())
+                    if (b.cemuLayout(String(access.readBytes(dest))) != want) throw java.io.IOException("controller0.xml face buttons didn't read back")
+                    addLog("$name: its buttons were in the other layout, so they were turned (A=${b.keyFor(want, 'A')} B=${b.keyFor(want, 'B')} X=${b.keyFor(want, 'X')} Y=${b.keyFor(want, 'Y')}, read back)")
+                    result(name, pkg, "controls", RunStatus.DONE, ""); 1
+                } catch (e: Exception) {
+                    noteDropped(); result(name, pkg, "controls", RunStatus.FAILED, why(e)); addLog("$name: couldn't write controls (${why(e)})", true); 0
+                }
             }
-            addLog("Cemu: its controller profile was for \"$mappedTo\", which isn't a controller here, so it is written again for ${pad.name}")
+            addLog("$name: its controller profile was for \"$mappedTo\", which isn't a controller here, so it is written again for ${pad.name}")
             try { backupOnce(dest) } catch (_: Exception) {}
         }
         if (pad == null) {
-            addLog("Cemu: no controller found, so its touch buttons are used (connect a controller and run Set Up again to map one)")
-            result("Cemu", pkg, "controls", RunStatus.SKIPPED, "no built-in controller found")
+            addLog("$name: no controller found, so its touch buttons are used (connect a controller and run Set Up again to map one)")
+            result(name, pkg, "controls", RunStatus.SKIPPED, "no built-in controller found")
             return 0
         }
         return try {
@@ -5273,19 +5623,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val range = guide.cemuStickRange(android.os.Build.MODEL.orEmpty())
             val xml0 = app.assets.open(guide.cemuTemplate(two)).bufferedReader().use { it.readText() }
                 .replace("{{UUID}}", esc(pad.descriptor)).replace("{{NAME}}", esc(pad.name)).replace("{{STICK_RANGE}}", range)
-            val bl = buttonLayout(); val rules75m = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules
+            val bl = keyLayout(); val rules75m = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules
             val xml = rules75m.cemuXml(xml0, bl)
             access.writeBytes(dest, xml.toByteArray())
             val back = try { String(access.readBytes(dest)) } catch (_: Exception) { "" }
             if (rules75m.cemuLayout(back) != bl) throw java.io.IOException("controller0.xml face buttons didn't read back as ${bl.label}")
             if (guide.cemuProfileType(back) != guide.cemuType(two) || back.contains("{{")) throw java.io.IOException("controller0.xml didn't read back")
-            addLog("Cemu: set up controls for ${pad.name} (${guide.cemuType(two)}, ${bl.label}: A=${rules75m.keyFor(bl, 'A')} B=${rules75m.keyFor(bl, 'B')} X=${rules75m.keyFor(bl, 'X')} Y=${rules75m.keyFor(bl, 'Y')}${if (two && range != "1") ", stick range ${range}" else ""}; controller0.xml read back)")
-            result("Cemu", pkg, "controls", RunStatus.DONE, guide.cemuType(two))
+            addLog("$name: set up controls for ${pad.name} (${guide.cemuType(two)}, ${bl.label}: A=${rules75m.keyFor(bl, 'A')} B=${rules75m.keyFor(bl, 'B')} X=${rules75m.keyFor(bl, 'X')} Y=${rules75m.keyFor(bl, 'Y')}${if (two && range != "1") ", stick range ${range}" else ""}; controller0.xml read back)")
+            result(name, pkg, "controls", RunStatus.DONE, guide.cemuType(two))
             1
         } catch (e: Exception) {
             noteDropped()
-            result("Cemu", pkg, "controls", RunStatus.FAILED, why(e))
-            addLog("Cemu: couldn't write controls (${why(e)})", true); 0
+            result(name, pkg, "controls", RunStatus.FAILED, why(e))
+            addLog("$name: couldn't write controls (${why(e)})", true); 0
         }
     }
 
@@ -5306,6 +5656,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** 75m: the face-button layout: the user's saved choice, else Xbox on the Odin 2 / 3 Portal and Nintendo everywhere else. */
     private fun buttonLayout(): com.example.sdcardautoloadforandroidsetup.data.ButtonLayout =
         com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.resolve(prefs.getString(com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.PREF, null), android.os.Build.MODEL)
+
+    /** [buttonLayout] as the keys this handheld's own pad sends (a Retroid in its Retro style sends the printed letters). */
+    private fun keyLayout(): com.example.sdcardautoloadforandroidsetup.data.ButtonLayout =
+        com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.keyLayout(buttonLayout(), builtInPad()?.name)
 
     /** The Ready page's "Button layout" choice: remembered, used by every emulator RGF Setup maps from now on. */
     fun setButtonLayout(id: String) {
@@ -5552,7 +5906,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (it.isBlank()) it else ra.setCfgKeys(it, mapOf("cheevos_enable" to "true", "cheevos_username" to login.user,
                 "cheevos_token" to login.token, "cheevos_password" to "", "cheevos_hardcore_mode_enable" to hard.toString()))
         }
-        edit("org.dolphinemu.dolphinemu", access.resolve("Android/data/org.dolphinemu.dolphinemu/files/Config/RetroAchievements.ini"), "Dolphin") {
+        for ((p, n) in com.example.sdcardautoloadforandroidsetup.data.PackExtras.DOLPHINS) edit(p, access.resolve("Android/data/$p/files/Config/RetroAchievements.ini"), n) {
             ra.setIniKeys(it, "Achievements", mapOf("Enabled" to "True", "Username" to login.user, "ApiToken" to login.token,
                 "HardcoreEnabled" to if (hard) "True" else "False"))
         }
@@ -5563,16 +5917,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // PPSSPP and PPSSPP Gold: each keeps a PSP folder of its own choosing (plain PPSSPP the card
         // PSP folder; on the Konkr, Gold used Roms/PSP/PSP). Every PSP/SYSTEM/ppsspp.ini on the card gets
         // the login, and the token goes in the ppsspp_retroachievements.dat file it reads (seen in its log, 23 Nov).
-        val pspDirs = (listOf(File(sdRoot, "PSP")) + (sdRoot.listFiles().orEmpty().filter { it.isDirectory } +
+        val pspDirs = (listOf(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP")) + (sdRoot.listFiles().orEmpty().filter { it.isDirectory } +
             listOfNotNull(com.example.sdcardautoloadforandroidsetup.data.RomFolders.romsRoot(sdRoot.absolutePath))
                 .flatMap { it.listFiles().orEmpty().filter { d -> d.isDirectory } })
             .map { File(it, "PSP") }).distinctBy { it.absolutePath.lowercase() }
             .filter { File(it, "SYSTEM/ppsspp.ini").isFile }
         // A second PSP folder is another handheld's unless PPSSPP Gold is here or it's the only one: leave it alone.
-        val hasMain = pspDirs.any { it.absolutePath.equals(File(sdRoot, "PSP").absolutePath, ignoreCase = true) }
+        val hasMain = pspDirs.any { it.absolutePath.equals(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP").absolutePath, ignoreCase = true) }
         for (psp in pspDirs) {
-            if (hasMain && !psp.absolutePath.equals(File(sdRoot, "PSP").absolutePath, ignoreCase = true) && !apkManager.isPackageInstalled("org.ppsspp.ppssppgold")) continue
-            val main = psp.absolutePath.equals(File(sdRoot, "PSP").absolutePath, ignoreCase = true)
+            if (hasMain && !psp.absolutePath.equals(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP").absolutePath, ignoreCase = true) && !apkManager.isPackageInstalled("org.ppsspp.ppssppgold")) continue
+            val main = psp.absolutePath.equals(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP").absolutePath, ignoreCase = true)
             val pkg = if (main || !apkManager.isPackageInstalled("org.ppsspp.ppssppgold")) "org.ppsspp.ppsspp" else "org.ppsspp.ppssppgold"
             val name = if (pkg == "org.ppsspp.ppsspp") "PPSSPP" else "PPSSPP Gold"
             val before = done.size
@@ -5618,6 +5972,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val NEVER_LISTED = setOf("me.magnum.melonds.nightly", "org.citron.citron_emu") // Citron Neo: its GitHub project is gone (owner, 27 Nov)
     /** Paid apps sold on the Play Store: never downloaded by RGF Setup (owner, 27 Nov). */
     val PLAY_PAID = com.example.sdcardautoloadforandroidsetup.data.OwnApps.PLAY_PAID
+    /** Paid or free, only the Play Store has them (76y99zu: DuckStation). */
+    val FROM_PLAY = com.example.sdcardautoloadforandroidsetup.data.OwnApps.FROM_PLAY
 
     /** Its Play Store page (to buy, install or reinstall it there). */
     fun openPlayStore(pkg: String) {
@@ -5983,7 +6339,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             checkStop()
             _uiState.update { it.copy(runningLabel = "Setting up ${nameOf(esde)} (files)") }
             val card = sdRoot.absolutePath
-            val data = com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(card) ?: File(card, "ES-DE")
+            val data = com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(card) ?: com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(card, "ES-DE")
             val r = files.esde(data, com.example.sdcardautoloadforandroidsetup.data.RomFolders.frontEndRoot(card))
             result(nameOf(esde), esde, "setup", if (r.done) RunStatus.DONE else RunStatus.FAILED, r.note)
             if (r.done) prefs.edit().putLong("tapdone_$esde", installTime(esde)).apply()
@@ -6001,8 +6357,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         // RetroHrai (1 Dec): by hand on GammaOS (BY_HAND_STEPS); its artwork folder on the card is made for it (a folder is only added).
         val rh = "com.retrohrai.launcher"
-        if (apkManager.isPackageInstalled(rh) && mayChange(rh) && !File(sdRoot, "RetroHrai").isDirectory)
-            ShizukuShell.run("mkdir -p ${ShizukuShell.q(File(sdRoot, "RetroHrai").absolutePath)}")
+        if (apkManager.isPackageInstalled(rh) && mayChange(rh) && !com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "RetroHrai").isDirectory)
+            ShizukuShell.run("mkdir -p ${ShizukuShell.q(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "RetroHrai").absolutePath)}")
         // NeoStation (1 Dec): games folder, "setup completed" and the System Art Pack in its own SQLite settings file.
         val neo = files.NEOSTATION
         if (apkManager.isPackageInstalled(neo) && mayChange(neo)) {
@@ -6133,6 +6489,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val psx = com.example.sdcardautoloadforandroidsetup.data.RomFolders.find(card, "psx")
             if (snes == null && psx == null) { result(nameOf(dual.RETRO_DS), dual.RETRO_DS, "setup", RunStatus.SKIPPED, "no SNES or PS1 folder on the card"); return@attempt }
             val did = edit(dual.RETRO_DS, dual.RETRO_DS_CFG) { dual.retroDsCfg(it, snes?.absolutePath, psx?.absolutePath, ::exists) }
+            edit(dual.RETRO_DS, dual.RETRO_DS_PREFS) { dual.retroDsPrefs(it) }
             val t = String(access.readBytes(access.resolve(dual.RETRO_DS_CFG)))
             result(nameOf(dual.RETRO_DS), dual.RETRO_DS, "setup", if (did != null) RunStatus.DONE else RunStatus.CHECKED,
                 "SNES ${dual.getKey(t, "rom_dir") ?: "-"}, PS1 ${dual.getKey(t, "rom_dir_psx") ?: "-"} (retrods.cfg, read back)")
@@ -6175,8 +6532,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         attempt("Dolphin", guide.DOLPHIN, guide.PART) { guide.dolphin(host) }
         for (pkg in listOf("org.azahar_emu.azahar", "io.github.lime3ds.android", com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_RF, com.example.sdcardautoloadforandroidsetup.data.TapScripts.AZAHAR_PLUS))
             attempt(nameOf(pkg), pkg, guide.PART) { guide.azahar(host, pkg, look.azaharConfig(sdRoot, access), _uiState.value.tier) }
-        if (turnipZip.isNotBlank()) attempt("Cemu", guide.CEMU, guide.TURNIP) {
-            guide.cemuTurnip(host, File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), turnipZip))
+        for ((pkg, name) in guide.CEMU_FAMILY) if (turnipZip.isNotBlank()) attempt(name, pkg, guide.TURNIP) {
+            guide.cemuTurnip(host, pkg, name, File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), turnipZip))
         }
     }
 
@@ -6207,13 +6564,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val esde = com.example.sdcardautoloadforandroidsetup.data.TapScripts.esdeDataDir(sdRoot.absolutePath)
             ?: File("/storage/emulated/0/ES-DE").takeIf { File(it, "settings/es_settings.xml").isFile }
         flip("ES-DE", ESDE_ID, esde?.let { File(it, "settings/es_settings.xml") }, r::esdeOverlayIsOn, r::esdeOverlayOn)
-        flip("PPSSPP", "org.ppsspp.ppsspp", File(sdRoot, "PSP/SYSTEM/ppsspp.ini"), r::ppssppTouchIsOn, r::ppssppTouchOn)
+        flip("PPSSPP", "org.ppsspp.ppsspp", File(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP"), "SYSTEM/ppsspp.ini"), r::ppssppTouchIsOn, r::ppssppTouchOn)
     }
 
     /** Dolphin's touch buttons off (Dolphin.ini [Android] ShowInputOverlay), where the handheld has its own controls. Only if never set. */
-    private fun dolphinTouchButtonsOff() {
-        val pkg = "org.dolphinemu.dolphinemu"
-        dolphinOverlayByHand = false
+    private fun dolphinTouchButtonsOff(pkg: String, name: String) {
+        if (pkg == DOLPHIN) dolphinOverlayByHand = false
         if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg) || builtInPad() == null) return
         try {
             val ini = access.resolve("Android/data/$pkg/files/Config/Dolphin.ini")
@@ -6222,9 +6578,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (!isLocked(e)) throw e
                 // Item 8 (owner, 27 Nov): a handheld's own copy (RG557) keeps Dolphin.ini private, and its touch overlay can only
                 // be switched off inside a game (no such setting outside one: maps/dumps/dolphin-rg557). A by-hand line, not a failure.
-                dolphinOverlayByHand = true
-                result("Dolphin", pkg, "touch buttons", RunStatus.NOT_CHECKED, "by hand: " + DOLPHIN_OVERLAY_HAND)
-                addLog("Dolphin: its touch controls are left to you (this handheld's own copy keeps its settings private): $DOLPHIN_OVERLAY_HAND")
+                if (pkg == DOLPHIN) dolphinOverlayByHand = true
+                result(name, pkg, "touch buttons", RunStatus.NOT_CHECKED, "by hand: " + DOLPHIN_OVERLAY_HAND)
+                addLog("$name: its touch controls are left to you (this handheld's own copy keeps its settings private): $DOLPHIN_OVERLAY_HAND")
                 return
             }
             val look = com.example.sdcardautoloadforandroidsetup.data.StandaloneLook
@@ -6235,7 +6591,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 com.example.sdcardautoloadforandroidsetup.data.GuideDefaults.DOLPHIN_SAVE_STATES) // test 74n (GAP_FIX_PLAN M2): save states on, where never set
                 .filter { look.getKey(t, it.first, it.second) == null }
             // Build 72b item 12: said in the log, so a run that changes nothing still shows the file was read.
-            if (unset(text).isEmpty()) { addLog("Dolphin: Dolphin.ini already has these settings (read back)"); return }
+            if (unset(text).isEmpty()) { addLog("$name: Dolphin.ini already has these settings (read back)"); return }
             ShizukuShell.run("am force-stop $pkg")
             // Read again now it is closed (it may have saved on the way out), and backed up first.
             val latest = backupOnce(ini)?.let { String(it) } ?: return
@@ -6244,14 +6600,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var out = latest
             for ((s, k, v) in todo) out = look.setKey(out, s, k, v)
             access.writeBytes(ini, out.toByteArray())
-            if (todo.any { it.second == "ShowInputOverlay" }) addLog("Dolphin: on-screen touch controls turned off (the handheld's buttons are mapped)")
+            if (todo.any { it.second == "ShowInputOverlay" }) addLog("$name: on-screen touch controls turned off (the handheld's buttons are mapped)")
             val back = try { String(access.readBytes(ini)) } catch (_: Exception) { "" }
-            if (todo.all { look.getKey(back, it.first, it.second) == it.third }) addLog("Dolphin: Dolphin.ini " + todo.joinToString { "[" + it.first + "] " + it.second + " = " + it.third } + " (read back)")
-            else addLog("Dolphin: Dolphin.ini didn't read back as written", true)
+            if (todo.all { look.getKey(back, it.first, it.second) == it.third }) addLog("$name: Dolphin.ini " + todo.joinToString { "[" + it.first + "] " + it.second + " = " + it.third } + " (read back)")
+            else addLog("$name: Dolphin.ini didn't read back as written", true)
         } catch (e: Exception) {
             noteDropped()
-            result("Dolphin", pkg, "touch buttons", RunStatus.FAILED, why(e))
-            addLog("Dolphin: couldn't turn off its touch controls (${why(e)})", true)
+            result(name, pkg, "touch buttons", RunStatus.FAILED, why(e))
+            addLog("$name: couldn't turn off its touch controls (${why(e)})", true)
         }
     }
 
@@ -6495,7 +6851,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** PPSSPP: the card's PSP games as its games folder (CurrentDirectory), touch buttons off. */
     private fun ppssppTouchControlsOff(sdRoot: File) {
-        val ini = File(sdRoot, "PSP/SYSTEM/ppsspp.ini")
+        val ini = File(com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "PSP"), "SYSTEM/ppsspp.ini")
         if (!ini.isFile || !apkManager.isPackageInstalled("org.ppsspp.ppsspp") || !mayChange("org.ppsspp.ppsspp")) return
         try {
             val text = ini.readText()
@@ -6561,12 +6917,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * handhelds), C-stick = right stick. No custom GPU driver in this build, so no Turnip. Needs its first start (makes Config).
      */
     /** [userSaidYes]: "Update to default settings?" answered yes (its bindings are then set even if it has some already). */
-    private fun writeDolphinHandheld(sdRoot: File, userSaidYes: Boolean): String {
-        val pkg = DOLPHIN_HANDHELD
-        val ini = access.resolve("DolphinForHandheld/Config/Dolphin.ini")
+    private fun writeDolphinHandheld(sdRoot: File, userSaidYes: Boolean, pkg: String = DOLPHIN_HANDHELD, folder: String = "DolphinForHandheld", appName: String = "Dolphin for Handheld"): String {
+        val ini = access.resolve("$folder/Config/Dolphin.ini")
         // Portal and Konkr (test 61): never opened yet, so no settings folder. It is opened once here (all-files access
         // granted first, as its first page asks for it), given up to 40 s to make its folder, then closed.
         var fresh = false
+        // 29 Dec (Thor, Dolphin MMJR2): its settings folder can outlive a reinstall, so the storage permission is given every time, not only
+        // with a new folder. Without it the app shows Android's question and no games.
+        if (pkg != DOLPHIN_HANDHELD) {
+            for (perm in listOf("READ", "WRITE")) ShizukuShell.run("pm grant ${ShizukuShell.q(pkg)} android.permission.${perm}_EXTERNAL_STORAGE")
+            if (app.packageManager.checkPermission(Manifest.permission.READ_EXTERNAL_STORAGE, pkg) != PackageManager.PERMISSION_GRANTED)
+                return "couldn't give it the storage permission: open it and tap Allow, then run Set Up again"
+        }
         if (!isThere(ini)) {
             val p = ShizukuShell.q(pkg)
             ShizukuShell.run("appops set $p MANAGE_EXTERNAL_STORAGE allow")
@@ -6576,7 +6938,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val r = if (launcher != null) com.example.sdcardautoloadforandroidsetup.data.MainScreen.start("-n ${ShizukuShell.q(launcher)}")
                 else ShizukuShell.run("monkey -p $p -c android.intent.category.LAUNCHER 1")
             if (!r.ok) return "couldn't open it once to make its settings folder (${r.err.trim().take(80)})"
-            addLog("Dolphin for Handheld: opened it once so it makes its settings folder")
+            addLog("$appName: opened it once so it makes its settings folder")
             val until = System.currentTimeMillis() + 40_000
             while (!isThere(ini) && System.currentTimeMillis() < until) Thread.sleep(1_500)
             if (!isThere(ini)) Thread.sleep(3_000) // its folder may come first, the file a moment later
@@ -6587,7 +6949,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!isThere(ini)) {
                 // The folder is there but Dolphin writes Dolphin.ini only when it saves: a new one holding just these keys
                 // is what it reads (everything else stays at its defaults).
-                if (!isThere(ini.parentFile!!)) return "opened it once, but its settings folder (DolphinForHandheld/Config) still isn't there: open it yourself, then run Set Up again"
+                if (!isThere(ini.parentFile!!)) return "opened it once, but its settings folder ($folder/Config) still isn't there: open it yourself, then run Set Up again"
                 fresh = true
             }
         }
@@ -6615,7 +6977,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         var controls = "no built-in controller found, controls left as they are"
         val mapped = !look.getKey(t, "Android", "InputA_0").isNullOrBlank()
         // 75m: RGF Setup's own mapping in the other button layout is mapped again; the user's own face buttons are kept.
-        val bl75 = buttonLayout(); val rules75 = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules
+        val bl75 = keyLayout(); val rules75 = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules
         val hadLayout = rules75.dolphinHandheldLayout(listOf("InputA_0", "InputB_0", "InputX_0", "InputY_0").map { look.getKey(t, "Android", it) })
         val turn = mapped && hadLayout != null && hadLayout != bl75
         if (mapped && !userSaidYes && !turn) controls = "its controls were already mapped, so they were left as they are"
@@ -6659,12 +7021,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * stick, shake = B; Nunchuk C=L1, Z=L2, stick = left stick, shake = R1.
      * Only written while a file has no button bindings yet (a user's own mapping is kept).
      */
-    private fun writeDolphinControls(): Int {
-        val pkg = "org.dolphinemu.dolphinemu"
+    private fun writeDolphinControls(pkg: String, name: String): Int {
         if (!apkManager.isPackageInstalled(pkg) || !mayChange(pkg)) return 0
         val pad = builtInPad() ?: run {
-            result("Dolphin", pkg, "controls", RunStatus.SKIPPED, "no built-in controller found")
-            addLog("Dolphin: no controller found, so its touch buttons are used (connect a controller and run Set Up again to map one)"); return 0
+            result(name, pkg, "controls", RunStatus.SKIPPED, "no built-in controller found")
+            addLog("$name: no controller found, so its touch buttons are used (connect a controller and run Set Up again to map one)"); return 0
         }
         var written = 0
         var problem = ""
@@ -6673,7 +7034,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ShizukuShell.run("am force-stop $pkg")
         // D-pad-only handhelds get maps where the D-pad also drives the main / Nunchuk stick.
         val dpad = isDpadOnly(pad)
-        if (dpad) addLog("Dolphin: no analog sticks on ${pad.name}, so the D-pad also drives the main stick")
+        if (dpad) addLog("$name: no analog sticks on ${pad.name}, so the D-pad also drives the main stick")
         val gcAsset = if (dpad) "controls/dolphin_gcpad_dpad.ini" else "controls/dolphin_gcpad.ini"
         for ((asset, file, section) in listOf(
             Triple(gcAsset, "GCPadNew.ini", "GCPad1"),
@@ -6685,12 +7046,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Build 71 (M6): a file written for a device that isn't a pad now (run 70 Konkr Advance: "mtk-kpd") is written again.
                 val mappedTo = Regex("(?m)^Device\\s*=\\s*Android/\\d+/(.+)$").find(oldSection)?.groupValues?.get(1)?.trim()
                 val stale = com.example.sdcardautoloadforandroidsetup.data.Controllers.isStale(mappedTo, padNames(), otherInputNames())
-                if (stale) addLog("Dolphin: $file was mapped to \"$mappedTo\", which isn't a controller here, so it is mapped again to ${pad.name}")
+                if (stale) addLog("$name: $file was mapped to \"$mappedTo\", which isn't a controller here, so it is mapped again to ${pad.name}")
                 // 75m: a mapping RGF Setup wrote in the other button layout is mapped again; the user's own face buttons are kept.
-                val bl = buttonLayout(); val had = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.dolphinSectionLayout(oldSection)
+                val bl = keyLayout(); val had = com.example.sdcardautoloadforandroidsetup.data.ButtonLayoutRules.dolphinSectionLayout(oldSection)
                 val turn = had != null && had != bl
                 if (!stale && !turn && Regex("(?m)^Buttons/A\\s*=\\s*\\S").containsMatchIn(oldSection)) continue // already mapped
-                if (!stale && turn) addLog("Dolphin: $file has the ${had!!.label} face buttons, so it is mapped again for ${bl.label}")
+                if (!stale && turn) addLog("$name: $file has the ${had!!.label} face buttons, so it is mapped again for ${bl.label}")
                 // Dolphin's own name for the pad if it has picked one, else Android/1/<name> (0 is the device sensors).
                 val device = Regex("(?m)^Device\\s*=\\s*(Android/\\d+/.+)$").find(oldSection)?.groupValues?.get(1)?.trim()
                     ?.takeIf { it.endsWith(pad.name) } ?: "Android/1/${pad.name}"
@@ -6704,30 +7065,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (isLocked(e)) { if (file == "GCPadNew.ini") lockedGc = true else lockedWii = true; continue }
                 noteDropped()
                 problem = why(e)
-                addLog("Dolphin: couldn't write $file (${why(e)})", true)
+                addLog("$name: couldn't write $file (${why(e)})", true)
             }
         }
-        if (lockedWii) addLog("Dolphin: Wii Remote 1 left as this handheld set it (its own copy keeps its settings private; the RG557's is an emulated Wii Remote with a Nunchuk)")
-        if (lockedGc && problem.isEmpty()) {
+        if (lockedWii) addLog("$name: Wii Remote 1 left as this handheld set it (its own copy keeps its settings private; the RG557's is an emulated Wii Remote with a Nunchuk)")
+        if (lockedGc && problem.isEmpty() && pkg == DOLPHIN) {
             // Item 8 (owner, 27 Nov): read its GameCube Controller 1 page, change only the rows that differ from the template.
             val tpl = try { app.assets.open(gcAsset).bufferedReader().use { it.readText() } } catch (_: Exception) { "" }
             val taps = com.example.sdcardautoloadforandroidsetup.data.TapScripts
             val tap = com.example.sdcardautoloadforandroidsetup.data.TapHelper
             if (ShizukuShell.isReady && (tap.isOn || startHelper() == null)) {
                 tap.arm(10 * 60_000L)
-                addLog("Dolphin: this handheld's own copy keeps its controller files private, so its GameCube Controller 1 page is compared by taps")
+                addLog("$name: this handheld's own copy keeps its controller files private, so its GameCube Controller 1 page is compared by taps")
                 runTapScripts(listOf(taps.dolphinGcControls(tpl, pad.name)), controls = false, force = true, marker = "dolgc_", part = "controls (by taps)") // not "controls": its private files can't be checked
                 try { bringSelfToFront() } catch (_: Exception) {}
                 if (taps.dolphinGcSame) addLog(taps.DOLPHIN_ALREADY)
-                else if (taps.dolphinGcSet.isNotEmpty()) addLog("Dolphin: GameCube Controller 1 rows set by taps: " + taps.dolphinGcSet.joinToString())
+                else if (taps.dolphinGcSet.isNotEmpty()) addLog("$name: GameCube Controller 1 rows set by taps: " + taps.dolphinGcSet.joinToString())
                 return written
             }
-            result("Dolphin", pkg, "controls", RunStatus.NOT_CHECKED, "its own copy keeps its settings private and the tap helper isn't running: check Settings > GameCube Input > Controller 1 by hand")
+            result(name, pkg, "controls", RunStatus.NOT_CHECKED, "its own copy keeps its settings private and the tap helper isn't running: check Settings > GameCube Input > Controller 1 by hand")
             return written
         }
-        result("Dolphin", pkg, "controls", if (problem.isEmpty()) RunStatus.DONE else RunStatus.FAILED,
+        result(name, pkg, "controls", if (problem.isEmpty()) RunStatus.DONE else RunStatus.FAILED,
             problem.ifEmpty { if (written == 0) "already mapped" else "" })
-        if (written > 0) addLog("Dolphin: set up GameCube and Wii (Wii Remote + Nunchuk) controls for ${pad.name}")
+        if (written > 0) addLog("$name: set up GameCube and Wii (Wii Remote + Nunchuk) controls for ${pad.name}")
         return written
     }
 
@@ -6746,7 +7107,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val text = String(access.readBytes(cfg))
             val line = Regex("(?m)^pref-path:.*$").find(text)?.value ?: return
             if (!line.contains("/Android/data/$pkg/")) return // already moved by the user
-            val dest = File(sdRoot, "Vita3K")
+            val dest = com.example.sdcardautoloadforandroidsetup.data.AppHome.dir(sdRoot, "Vita3K")
             if (!dest.isDirectory && !dest.mkdirs()) {
                 addLog("Vita3K: couldn't create ${dest.absolutePath}", true); return
             }
@@ -6902,6 +7263,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
         val queue = scripts.toMutableList() // build 72c: an app cut by a Wireless debugging drop is added once more
         val retriedAfterDrop = mutableSetOf<String>()
+        val rec = com.example.sdcardautoloadforandroidsetup.data.RecoveryRules // 30 Dec: an app that stopped is tried again by itself
+        val triedLater = mutableSetOf<String>()
         var qi = 0
         while (qi < queue.size) {
             val s = queue[qi++]
@@ -6924,7 +7287,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Build 72k (Classic 72j: Console Launcher "already done" with no data folder at all): an app whose proof is read inside
             // it never trusts its marker; its script runs and re-reads the proof (Console Launcher: Home > Library "N games").
             val isDone = com.example.sdcardautoloadforandroidsetup.data.Build72cRules.trustsMarker(pkg) &&
-                prefs.getLong(doneKey, -1L) == inst && appStateKept(pkg, doneKey)
+                prefs.getLong(doneKey, -1L) == inst && appStateKept(pkg, doneKey) &&
+                // 26 Dec (owner, RG 55G1): set up with another SD card and holding only that card's games folder = not done for this one.
+                !(!controls && marker == null && com.example.sdcardautoloadforandroidsetup.data.OldCard.READDS[pkg]?.let { sys -> PostChecks.oldCardOnly(pkg, card, sys) } == true) &&
+                // 31 Dec: its games folder moved up (GamesLift, on this handheld or another): it still has to be given the new place.
+                !(marker == null && !s.blind && PostChecks.movedAway(pkg, card).also { if (it) addLog("${s.name}: its games folder moved, so its steps are done again") })
             // Cannoli set up before the user agreed to its games folder: it still has that to do.
             val more = pkg == cannoliPkg && taps.cannoliRoms && !taps.cannoliHasRoms(card)
             // A continued "only the ticked apps" run doesn't repeat what it did before it was stopped.
@@ -7073,6 +7440,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val own = crash0?.let { knownOwnCrash(pkg, it) }
                     val crash = if (own != null) null else crash0
                     if (own != null) { addLog("${s.name}: ${own.first}"); if (runTodoExtra.none { it.pkg == pkg && it.text == own.second }) runTodoExtra += TodoItem(name, pkg, own.second) }
+                    if (missing && check?.detail?.contains(com.example.sdcardautoloadforandroidsetup.data.OldCard.WORDS) == true && runTodoExtra.none { it.pkg == pkg && it.text.contains("this SD card") })
+                        runTodoExtra += TodoItem(name, pkg, "Add this SD card's games folder in its own settings: it still uses one on a card that isn't inserted")
                     if (missing) addLog("${s.name}: $NOT_THERE (${check?.detail.orEmpty()})", true)
                     // Fix 4: aPS3e is only "done" with its PS3 firmware seen; otherwise its steps finished, nothing more is claimed.
                     else if (crash == null && pkg == "aenu.aps3e" && check != null && check.verdict != PostChecks.Verdict.OK)
@@ -7159,6 +7528,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     err = once()
                 } else cut = true
             }
+            // 30 Dec (owner): any other stop is dealt with on the spot: the app is closed and opened again and its steps run once more.
+            // Still not: once more after the other apps of this group. Only the last try's result is reported.
+            val lateTry = doneKey in triedLater
+            fun mayRetry(e: String?) = !cut && !force && e != taps.STOPPED && e != taps.PARKED && !RunControl.stopRequested && pkg !in crashedTwice &&
+                rec.again(e, s.sensitive, s.blind && taps.blindPressed && !taps.pickerReached)
+            if (!lateTry && mayRetry(err)) {
+                addLog("${s.name}: it stopped ($err); RGF Setup opens it again and tries once more")
+                lastTry = System.currentTimeMillis()
+                err = once()
+                if (err == null) addLog("${s.name}: the second try worked")
+            }
+            if (!lateTry && mayRetry(err) && rec.later(laterSpentMs)) {
+                addLog("${s.name}: stopped again ($err); it gets one more try after the other apps")
+                if (s.blind) prefs.edit().remove("blindtried_$pkg").apply()
+                triedLater += doneKey
+                queue += s
+                continue
+            }
+            if (lateTry) {
+                laterSpentMs += System.currentTimeMillis() - began
+                if (err == null) addLog("${s.name}: the try after the other apps worked")
+            }
             val parked = taps.lastParked
             if (err == taps.PARKED && parked != null) {
                 addLog("${s.name}: its ${parked.what} goes on by itself (${parked.progress.ifEmpty { "started" }}); RGF Setup comes back to it after the next app")
@@ -7189,6 +7580,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         var lastLogged = ""
     }
     private val parkedApps = mutableListOf<ParkedApp>()
+    /** 30 Dec: time this run spent on tries after the other apps (RecoveryRules.LATER_BUDGET_MS). */
+    @Volatile private var laterSpentMs = 0L
+    /** 30 Dec: the file that keeps this run's watcher going (RecoveryRules.watcher); null = none. */
+    @Volatile private var watchFlag: String? = null
+
+    /** 30 Dec: a small shell loop outside RGF Setup opens it again if Android closes it mid-run. */
+    private fun startWatcher() {
+        stopWatcher()
+        if (!ShizukuShell.isReady) return
+        try {
+            val flag = "/data/local/tmp/rgf_run_" + System.currentTimeMillis()
+            val r = ShizukuShell.run(com.example.sdcardautoloadforandroidsetup.data.GammaOs.SHELL_ENV + com.example.sdcardautoloadforandroidsetup.data.RecoveryRules.watcher(app.packageName,
+                com.example.sdcardautoloadforandroidsetup.data.MainScreen.run { startLine("-n ${selfComponent(app.packageName)} --ez ${com.example.sdcardautoloadforandroidsetup.data.RecoveryRules.RESUME_EXTRA} true") }, flag))
+            if (r.ok) watchFlag = flag else addLog("Set Up can't carry on by itself if Android closes RGF Setup (${r.err.trim().take(80)})")
+        } catch (e: Exception) { addLog("Set Up can't carry on by itself if Android closes RGF Setup (${why(e)})") }
+    }
+
+    private fun stopWatcher() {
+        val f = watchFlag ?: return
+        watchFlag = null
+        try { ShizukuShell.run("rm -f $f") } catch (_: Exception) {}
+    }
+
+    /** 30 Dec: opened by the watcher: the run Android cut off carries on, with the answers already given. Not when the user closed it. */
+    fun resumeAfterKill() {
+        if (_uiState.value.isRunning || !prefs.getBoolean("run_in_progress", false)) return
+        val reason = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else try {
+            (app.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+                .getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull()?.reason
+        } catch (_: Exception) { null }
+        val sofar = prefs.getInt("auto_resumes", 0)
+        if (!com.example.sdcardautoloadforandroidsetup.data.RecoveryRules.resumes(reason, sofar)) { addLog("Set Up was cut off (reason $reason); Carry on does what is left"); return }
+        prefs.edit().putInt("auto_resumes", sofar + 1).apply()
+        viewModelScope.launch {
+            // Its card, the access and the connection are read first.
+            for (i in 1..90) { if (_uiState.value.canRun && _uiState.value.interrupted) break; kotlinx.coroutines.delay(1_000) }
+            if (_uiState.value.isRunning || !_uiState.value.canRun) return@launch
+            addLog("Android closed RGF Setup part-way (reason $reason), so Set Up carries on by itself")
+            continueRun()
+        }
+    }
     /** Build 71 (M12): apps whose first-run script failed in this run, with the reason (cleared at run start). */
     private val firstRunFailed = java.util.concurrent.ConcurrentHashMap<String, String>()
 
@@ -7269,7 +7701,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Review finding 17: only keys that an installed app this run may change needs (no 200 MB PS3 copy for nothing).
         val needed = FirmwareFinder.NEEDS.filter { (pkg, _) -> apkManager.isPackageInstalled(pkg) && mayChange(pkg) }.values.flatten().toSet()
         val files = if (sdRoot == null) emptyMap() else try {
-            FirmwareFinder.scan(sdRoot, firmwareOverrides()).filterKeys { it !in FirmwareFinder.PICKED_ON_CARD || it in needed }.mapNotNull { (k, found) ->
+            keyFiles(sdRoot).filterKeys { it !in FirmwareFinder.PICKED_ON_CARD || it in needed }.mapNotNull { (k, found) ->
+                // 1 Jan 2027: 360 Bones takes Lossless.dll 3.3 but can't use it, so it isn't picked there (copyLossless says so).
+                if (k == FirmwareFinder.LOSSLESS && !FirmwareFinder.hasReadyShaders(found)) return@mapNotNull null
                 // Owner (test 68): PS3/Vita firmware from internal storage (Download, bios, a picked file) is used too; the
                 // emulators' pickers then get a copy in the card's bios folder (the original stays where it is).
                 val f = if (k !in FirmwareFinder.PICKED_ON_CARD) found
@@ -7642,8 +8076,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val usesPrivate = a.configs.any { it.startsWith("Android/data/") } ||
             a.biosDirs.any { it.startsWith("Android/data/") } ||
             a.keys.any { it.to.startsWith("Android/data/") }
+        // 30 Dec (new RG 47G1): Anbernic's built-in RetroArch comes with its files folder already made (per-game settings) but was never
+        // opened, so it had no retroarch.cfg and got no controller or menu settings: it is opened once too.
+        val files = access.resolve("Android/data/${a.packageName}/files")
+        if (com.example.sdcardautoloadforandroidsetup.data.Build75xRules.retroArchNeverOpened(a.packageName, access.exists(files), access.exists(files.resolve("retroarch.cfg")))) return true
         if (!usesPrivate) return false
-        return !access.exists(access.resolve("Android/data/${a.packageName}/files"))
+        return !access.exists(files)
     }
 
     /** Opens the app briefly so Android creates its folders and it writes its default settings. */
@@ -7734,9 +8172,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     } catch (_: Exception) { null }
 
     /** "Change" on a "Your folders" row: that folder is used for [kind] from now on (searching stays as the fallback). */
-    fun confirmFolder(kind: String, uri: android.net.Uri) {
-        val path = treePath(uri)
+    fun confirmFolder(kind: String, uri: android.net.Uri) { viewModelScope.launch(Dispatchers.IO) { confirmFolderNow(kind, uri) } }
+
+    /** Off the main thread: a games pick is checked against the folder the search finds (a walk of the storage). */
+    private fun confirmFolderNow(kind: String, uri: android.net.Uri) {
+        var path = treePath(uri)
+        _uiState.update { it.copy(folderNote = "") }
         if (path == null || !File(path).isDirectory) { addLog("Your folders: that folder can't be used from where it is; pick one on the SD card or internal storage", true); return }
+        if (kind == "games") {
+            val picked = File(path)
+            val found = RomFolders.foundWithoutPick(RomFolders.rootOf(picked)) ?: _uiState.value.selectedVolume?.path?.absolutePath?.let { RomFolders.foundWithoutPick(it) }
+            val pick = RomFolders.gamesPick(picked, found)
+            if (pick.folder == null) {
+                val note = if (pick.why == RomFolders.Why.APP_FOLDER) "${picked.name} is an emulator's own folder, not your games. Your games are still taken from ${found?.absolutePath}."
+                    else "There are no games in ${picked.name}. Your games are still taken from ${found?.absolutePath}."
+                prefs.edit { remove("confirmed_games") }
+                addLog("Your folders: $path not used: $note")
+                _uiState.update { it.copy(folderNote = note) }
+                applyConfirmedFolders(); refreshYourFolders()
+                return
+            }
+            if (pick.folder.absolutePath != picked.absolutePath) {
+                addLog("Your folders: $path picked; the folder with all your systems is ${pick.folder.absolutePath}")
+                path = pick.folder.absolutePath
+            }
+        }
         prefs.edit { putString("confirmed_$kind", path) }
         addLog("Your folders: ${when (kind) { "games" -> "games"; "bios" -> "BIOS"; else -> "keys and firmware" }} folder is now $path")
         applyConfirmedFolders()
@@ -7745,9 +8205,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Puts the confirmed games and BIOS folders where every lookup goes through (RomFolders.romsRoot, BiosFolders). */
-    private fun applyConfirmedFolders() {
+    @Synchronized private fun applyConfirmedFolders() {
         RomFolders.forgetDeeper() // 72s (S3): the deep search looks again (folders may have been made or moved)
-        val g = prefs.getString("confirmed_games", null)?.takeIf { File(it).isDirectory }
+        var g = prefs.getString("confirmed_games", null)?.takeIf { File(it).isDirectory }
+        // 26 Dec: an emulator's own folder confirmed by an older version (1.0.4 took any folder) is let go when the games are elsewhere.
+        if (g != null && RomFolders.isAppFolder(File(g).name)) {
+            val found = try { RomFolders.foundWithoutPick(RomFolders.rootOf(File(g))) } catch (_: Exception) { null }
+            if (RomFolders.gamesPick(File(g), found).folder == null) {
+                prefs.edit { remove("confirmed_games") }
+                addLog("Your folders: ${g} is an emulator's own folder; games are taken from ${found?.absolutePath} again")
+                g = null
+            }
+        }
         RomFolders.confirmed = if (g == null) emptyMap() else mapOf(RomFolders.rootOf(File(g)) to g)
         com.example.sdcardautoloadforandroidsetup.data.BiosFolders.confirmed = prefs.getString("confirmed_bios", null)?.takeIf { File(it).isDirectory }
     }
@@ -7783,7 +8252,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val systems = games?.let { g -> RomFolders.ALIASES.keys.associateWith { RomFolders.gameCount(RomFolders.findIn(RomFolders.rootOf(g), it)) }.filterValues { it > 0 } }.orEmpty()
                 val gamesRow = FolderRow("games", "Games", games?.absolutePath.orEmpty(),
                     if (games == null) "No games folder found yet" else "${games.absolutePath.removePrefix(RomFolders.rootOf(games)).trim('/')} on ${storageWords(games.absolutePath)}: " +
-                        (if (systems.isEmpty()) "no games in it yet" else "${systems.size} system(s) with games (" + systems.entries.sortedByDescending { it.value }.take(6).joinToString { "${it.key} ${it.value}" } + ")"),
+                        (if (systems.isEmpty()) "no games in it yet" else "systems with games: ${systems.size} (" + systems.entries.sortedByDescending { it.value }.take(6).joinToString { "${romLabel(it.key).substringBefore(" (")} ${it.value}" } + ")"),
                     prefs.getString("confirmed_games", null) != null)
                 val bios = com.example.sdcardautoloadforandroidsetup.data.BiosFolders.dir(card)
                 val report = _uiState.value.biosReport
@@ -7793,10 +8262,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     (if (bios == null) "No BIOS folder found" else "${bios.absolutePath.removePrefix(RomFolders.rootOf(bios)).trim('/')} on ${storageWords(bios.absolutePath)}") +
                         (if (have.isNotEmpty()) "; found: " + have.joinToString() else "") + (if (miss.isNotEmpty()) "; missing: " + miss.joinToString() else ""),
                     prefs.getString("confirmed_bios", null) != null)
-                val found = FirmwareFinder.scan(card, firmwareOverrides())
+                val found = keyFiles(card)
                 val fwDir = prefs.getString("confirmed_fw", null)
                 val fwFound = FirmwareFinder.LABELS.keys.filter { it in found }
-                val fwMiss = FirmwareFinder.LABELS.keys.filter { it !in found && it != "title.keys" }
+                val fwMiss = FirmwareFinder.LABELS.keys.filter { it !in found && it != "title.keys" && it != FirmwareFinder.LOSSLESS }
                 val fwRow = FolderRow("fw", "Keys and firmware", fwDir ?: found.values.firstOrNull()?.parent.orEmpty(),
                     (if (fwDir != null) "${fwDir.removePrefix(RomFolders.rootOf(File(fwDir))).trim('/')} on ${storageWords(fwDir)}" else if (found.isEmpty()) "None found yet" else "Found where they are (" + found.values.map { it.parent.orEmpty() }.distinct().take(2).joinToString { it.removePrefix(RomFolders.rootOf(File(it))).trim('/') } + ")") +
                         (if (fwFound.isNotEmpty()) "; found: " + fwFound.joinToString() else "") + (if (fwMiss.isNotEmpty()) "; missing: " + fwMiss.joinToString() else ""),
@@ -7804,9 +8273,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Build 72c C12: the system folders the ticked apps need that aren't there yet (made empty at Start).
                 val fm = com.example.sdcardautoloadforandroidsetup.data.FolderMap
                 val toMake = try { fm.madeWords(fm.build(card.absolutePath, fm.systemsFor(folderMapPackages()), create = false), "will make") } catch (_: Exception) { emptyList() }
-                listOf(if (toMake.isEmpty()) gamesRow else gamesRow.copy(detail = gamesRow.detail + "; " + toMake.joinToString("; ")), biosRow, fwRow)
+                // 29 Dec: games found by their files, outside the console's own folder ("Switch: /storage/…/Secret console/GAMES").
+                val byFiles = systems.keys.mapNotNull { s -> RomFolders.findIn(card.absolutePath, s)?.takeIf { it.absolutePath != RomFolders.findNamed(card.absolutePath, s)?.absolutePath }?.let { "${romLabel(s)}: ${it.absolutePath.removePrefix(RomFolders.rootOf(it)).trim('/')} on ${storageWords(it.absolutePath)}" } }
+                val more = byFiles + toMake
+                listOf(if (more.isEmpty()) gamesRow else gamesRow.copy(detail = gamesRow.detail + "; " + more.joinToString("; ")), biosRow, fwRow)
             } catch (e: Exception) { addLog("Your folders: couldn't look (${why(e)})", true); return@launch }
             _uiState.update { it.copy(yourFolders = rows) }
+            _uiState.value.selectedVolume?.path?.let { refreshLift(it) }
         }
     }
 

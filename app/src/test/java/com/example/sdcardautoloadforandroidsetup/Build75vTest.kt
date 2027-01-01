@@ -73,7 +73,7 @@ class Build75vTest {
         val fn = t.substring(t.indexOf("private fun azaharControls"), t.indexOf("val NETHERSX2_CLASSIC_TURNIP_CONTROLS"))
         val box = fn.indexOf("IfShown(\"lost write permissions\"")
         assertTrue(box > 0)
-        assertTrue(fn.indexOf("PickFolder(listOf(\"Azahar\"))", box) in box until fn.indexOf("Step.Press(\"Options\")"))
+        assertTrue(fn.indexOf("PickFolder(AppHome.rel(pad.cardRoot, \"Azahar\"))", box) in box until fn.indexOf("Step.Press(\"Options\")"))
         assertTrue(fn.indexOf("Step.Press(\"OK\"", box) in box until fn.indexOf("PickFolder", box))
     }
 

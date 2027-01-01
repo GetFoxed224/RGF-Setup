@@ -37,12 +37,18 @@ object WindowRules {
         // 1.1 slice 1 (maps/_boxes/wave_avd.xml, Android 17 virtual handheld): Android's hint over an app's first full-screen page.
         has(items, "com.android.systemui", "^Viewing full screen$") && has(items, "com.android.systemui", "^Got it$") ->
             Act("full-screen hint", "Got it", "com.android.systemui", "Android's full-screen hint was closed")
+        // 30 Dec (Retroid Pocket Flip, Android 11): older Androids draw the same hint from their own "android" package.
+        has(items, "android", "^Viewing full screen$") && has(items, "android", "^Got it$") ->
+            Act("full-screen hint", "Got it", "android", "Android's full-screen hint was closed")
         app == "xendroid.compose" && has(items, app, "^No updates available$") ->
             Act("Xendroid update box", "OK", app, "its \"No updates available\" box: OK")
         app == "com.neogamelab.neostation" && has(items, app, "^Systems Update Available") && has(items, app, "^UPDATE NOW$") ->
             Act("NeoStation update", "LATER", app, "its systems update offer: said No")
         (app == "org.azahar_emu.azahar" || app == "io.github.rfandango.azahar" || app == "io.github.azaharplus.android" || app == "io.github.lime3ds.android" || app == "org.vita3k.emulator") && has(items, app, "^Update Available$") ->
             Act("Update Available", "Cancel", app, "its \"Update Available\" box only opens a web page: closed")
+        // Thor, 31 Dec: Eden Nightly's offer can pop up some seconds after it opens, over the button about to be pressed. No to every update.
+        (app?.startsWith("dev.eden.") == true || app == "dev.igawa6.edenduo" || app == "dev.lemon.lemon_emulator") && has(items, app, "^Update Available$") && has(items, app, "^Cancel$") ->
+            Act("Update Available", "Cancel", app, "its update offer: said No")
         else -> null
     }
 }

@@ -184,7 +184,7 @@ object ResolutionScale {
 
         // Dolphin.
         val gc = want(GAMECUBE)
-        edit("org.dolphinemu.dolphinemu", "Dolphin", access.resolve("Android/data/org.dolphinemu.dolphinemu/files/Config/GFX.ini"),
+        for ((p, n) in PackExtras.DOLPHINS) edit(p, n, access.resolve("Android/data/$p/files/Config/GFX.ini"),
             "Settings", "InternalResolution", gc.toString(), "1", gc, false, false) { text ->
             StandaloneLook.getKey(text, "Settings", "EFBScale") != null && StandaloneLook.getKey(text, "Settings", "InternalResolution") == null
         }
@@ -216,19 +216,32 @@ object ResolutionScale {
         return changed
     }
 
-    private fun retroArchOptions(dc: Int, n64: Int, access: StorageAccess, log: (String, Boolean) -> Unit): Int {
+    /** RetroArch's config folder, or null when its options are the user's own arrangement (or RetroArch was never set up). */
+    private fun coreOptionsDir(access: StorageAccess): File? {
         val cfg = access.resolve(RetroArchSetup.CFG)
-        if (!access.exists(cfg)) return 0
+        if (!access.exists(cfg)) return null
         // One shared options file, or options kept elsewhere: the user's own arrangement, left alone.
         val text = String(access.readBytes(cfg))
         fun value(key: String): String =
             Regex("(?m)^\\s*" + Regex.escape(key) + "\\s*=\\s*\"([^\"]*)\"").find(text)?.groupValues?.get(1).orEmpty()
-        if (value("global_core_options") == "true" || value("core_options_path").isNotEmpty()) return 0
-        if (access.exists(File(cfg.parentFile, "retroarch-core-options.cfg"))) return 0
+        if (value("global_core_options") == "true" || value("core_options_path").isNotEmpty()) return null
+        if (access.exists(File(cfg.parentFile, "retroarch-core-options.cfg"))) return null
         val configDir = access.resolve("RetroArch/config")
         val dir = value("rgui_config_directory")
-        if (dir.isNotEmpty() && dir != "default" && File(dir).absolutePath != configDir.absolutePath) return 0
+        if (dir.isNotEmpty() && dir != "default" && File(dir).absolutePath != configDir.absolutePath) return null
+        return configDir
+    }
 
+    /** Amiga: how exactly RetroArch's core works ([AmigaRules.accuracy]). A new options file only; true = written. */
+    fun amigaAccuracy(tier: Int, access: StorageAccess): Boolean {
+        val f = File(coreOptionsDir(access) ?: return false, AmigaRules.OPTIONS_FILE)
+        if (access.exists(f)) return false
+        access.writeBytes(f, AmigaRules.options(tier).toByteArray())
+        return true
+    }
+
+    private fun retroArchOptions(dc: Int, n64: Int, access: StorageAccess, log: (String, Boolean) -> Unit): Int {
+        val configDir = coreOptionsDir(access) ?: return 0
         val options = mutableListOf<Triple<String, String, String>>()
         if (dc > 1) options += Triple("Flycast", "reicast_internal_resolution", "${640 * dc}x${480 * dc}")
         if (n64 > 2) options += Triple("Mupen64Plus-Next", "mupen64plus-EnableNativeResFactor", n64.toString())

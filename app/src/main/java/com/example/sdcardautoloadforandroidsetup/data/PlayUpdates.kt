@@ -9,7 +9,15 @@ package com.example.sdcardautoloadforandroidsetup.data
 object PlayUpdates {
     const val PLAY_STORE = "com.android.vending"
 
-    data class Behind(val pkg: String, val name: String, val installed: String, val tested: String)
+    data class Behind(val pkg: String, val name: String, val installed: String, val tested: String) {
+        /** 76y99zu: a free Play Store app that isn't on the handheld yet ([missing]). */
+        val notInstalled: Boolean get() = installed.isEmpty() && tested.isEmpty()
+    }
+
+    /** The free Play Store apps in [packages] that aren't installed. None without the Play Store, or when [packages] isn't known. */
+    fun missing(packages: Set<String>?, installed: (String) -> Boolean, name: (String) -> String): List<Behind> =
+        if (packages == null || !installed(PLAY_STORE)) emptyList()
+        else OwnApps.PLAY_FREE.filter { it in packages && !installed(it) }.map { Behind(it, name(it), "", "") }.sortedBy { it.name }
 
     /** The newest proven version when [installed] is older than it, else null (also null when either can't be read). */
     fun behind(installed: String, proven: List<String>): String? {

@@ -84,9 +84,19 @@ object TapHelper {
             for (i in 0 until n.childCount) walk(kid(n, i))
         }
         for (l in lists) {
+            fresh(l) // 30 Dec (Flip, Android 11): the list as it was before its rows had loaded stayed in the cache: no rows, so no card
             walk(l)
-            if (hit == null) repeat(4) { if (hit == null && l.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { Thread.sleep(400); walk(l) } }
+            if (hit == null) repeat(4) {
+                if (hit == null && l.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+                    Thread.sleep(400); fresh(l); walk(l)
+                    // 30 Dec (Flip, Unisoc T618, Android 11): its rows can be listed later than they are drawn; looked at once more before scrolling on.
+                    if (hit == null && refreshEveryRead) { Thread.sleep(600); fresh(l); walk(l) }
+                }
+            }
             if (hit != null) break
+            // 30 Dec (Flip, aPS3e: screenshot shows the menu open at its very end, the card far above): a miss at the first look left the
+            // menu scrolled down, and every later look started from there. It goes back to its top for the next look.
+            for (i in 1..12) { if (!l.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break; Thread.sleep(150) }
         }
         var c = hit ?: return false
         while (!c.isClickable && c.parent != null) c = c.parent

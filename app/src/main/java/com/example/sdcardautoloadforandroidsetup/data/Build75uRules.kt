@@ -18,4 +18,10 @@ object Build75uRules {
 
     /** MelonDS (not WatermelonDS, not Nightly) works without a BIOS (built-in FreeBIOS), so its check never asks for the bios folder. */
     fun melonChecksBios(pkg: String): Boolean = !(pkg == "me.magnum.melonds" && Build75sRules.MELON_SKIP_BIOS)
+
+    /**
+     * 29 Dec 2026 (Vita3K on the Thor, RP Duo and Odin 3 Portal): its releases are numbered builds ("4806") whose apps all say 0.2.1 with the
+     * same version code, so an older build read as "up to date". For such a release the APK itself is compared, as for a nightly.
+     */
+    fun numberedBuild(tag: String, installedName: String): Boolean = Regex("\\d{3,}").matches(tag.trim()) && !installedName.contains(tag.trim())
 }

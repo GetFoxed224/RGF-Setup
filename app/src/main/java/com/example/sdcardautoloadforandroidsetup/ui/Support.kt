@@ -225,7 +225,7 @@ fun SupportCard(modifier: Modifier = Modifier, solid: Boolean = false) {
 /** Info page: thank you, by name. */
 @Composable
 fun SupportersList() {
-    Text(stringResource(R.string.ui_thank_you_supporters), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+    Text(stringResource(R.string.ui_thank_you_supporters), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp))
     SUPPORTERS.forEach { s -> Text("\u2022  " + s.name + " \u2014 " + stringResource(s.role), style = MaterialTheme.typography.bodyMedium) }
     FlowRow(itemVerticalAlignment = Alignment.CenterVertically) { KofiLink(); PatreonLink() }

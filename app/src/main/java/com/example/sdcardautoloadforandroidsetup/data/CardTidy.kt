@@ -73,7 +73,7 @@ object CardTidy {
         val roms = mutableListOf<Move>()
         for (f in free.filter { it !in biosFrom }) {
             val sys = EXT[f.extension.lowercase()] ?: continue
-            val dir = RomFolders.findIn(card.absolutePath, sys) ?: File(romsRoot, sys)
+            val dir = RomFolders.findNamed(card.absolutePath, sys) ?: File(romsRoot, sys)
             // The game and its saves move together or not at all.
             val side = free.filter {
                 it != f && it.name.startsWith(f.nameWithoutExtension + ".") && SIDECAR.matches(it.extension)

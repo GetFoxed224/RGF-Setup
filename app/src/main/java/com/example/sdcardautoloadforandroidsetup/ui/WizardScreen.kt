@@ -107,7 +107,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 const val WIZARD_RUN_PAGE = 9
 
 private const val PAGE_COUNT = 10
-private val PAGE_TITLES = listOf("Welcome", "Access", "How", "Tidy the card", "Systems", "Look and feel",
+private val PAGE_TITLES = listOf("Welcome", "Access", "What to set up", "Tidy the card", "Systems", "Look and feel",
     "Accounts and extras", "Front end", "Ready", "Setting up")
 private val OPTIONAL_PAGES = setOf(3, 5, 6)
 
@@ -300,7 +300,7 @@ internal fun reportDetails(context: android.content.Context, failed: List<String
 internal fun reportProblem(context: android.content.Context, viewModel: MainViewModel, failed: List<String>, onDiscord: Boolean) {
     viewModel.exportDiagnosticsThen { f ->
         val (title, body) = reportDetails(context, failed)
-        if (onDiscord) android.widget.Toast.makeText(context, f.name + " is in your Download folder: add it to your Discord message", android.widget.Toast.LENGTH_LONG).show()
+        if (onDiscord) android.widget.Toast.makeText(context, Phrases.translate(context, f.name + " is in your Download folder: add it to your Discord message"), android.widget.Toast.LENGTH_LONG).show()
         try {
             if (onDiscord) {
                 // Discord takes a typed message plus the file, which the person adds from Download.
@@ -334,7 +334,7 @@ private fun RowCard(content: @Composable () -> Unit) {
 internal fun InfoRow(title: String, detail: String, readable: Boolean = false, trailing: @Composable () -> Unit = {}) {
     RowCard {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = if (readable) Modifier.fillMaxWidth().readableRow() else Modifier.fillMaxWidth()
         ) {
             Column(Modifier.weight(1f)) {
@@ -342,7 +342,6 @@ internal fun InfoRow(title: String, detail: String, readable: Boolean = false, t
                 if (detail.isNotEmpty()) Text(tr(detail), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(10.dp))
             trailing()
         }
     }
@@ -391,6 +390,11 @@ private fun appName(pkg: String): String = when (pkg) {
     "xyz.aethersx2.cturnip", "xyz.aethersx2.tturnip" -> "NetherSX2 Turnip"
     "com.armsx2" -> "ARMSX2"
     "com.nanodata.armsx" -> "ARMSX1"
+    "com.joeyos.dolphinemu" -> "DolphinCS"
+    "org.dolphinemu.mmjr" -> "Dolphin MMJR2"
+    "com.armsx2.nightly" -> "ARMSX2 Nightly"
+    "dev.eden.eden_emulator.nightly" -> "Eden Nightly"
+    "com.seedlessds.app" -> "SeedlessDS"
     "org.dolphinemu.dolphinemu" -> "Dolphin"
     "org.vita3k.emulator" -> "Vita3K"
     "com.rfandango.haku_x" -> "hakuX"
@@ -401,10 +405,12 @@ private fun appName(pkg: String): String = when (pkg) {
     "dev.igawa6.edenduo" -> "Eden Duo"
     "dev.lemon.lemon_emulator" -> "Lemon"
     "info.cemu.cemu" -> "Cemu"
+    "info.cemu.cemu.watermelonu" -> "WatermelonU"
     "aenu.aps3e" -> "aPS3e"
     "com.armsx3" -> "ARMSX3"
     "xendroid.compose" -> "Xendroid"
     "emu.x360mobile.com" -> "X360 Mobile"
+    "app.bones360.emu" -> "360 Bones"
     else -> pkg
 }
 
@@ -478,7 +484,7 @@ internal fun PreflightRows(preflight: PreflightState, info: Boolean) {
                     Preflight.Level.WARN -> { title = "Check this"; tag = "Check"; color = GoldenTheme.status.warn }
                     Preflight.Level.INFO -> { title = "Good to know"; tag = "Note"; color = MaterialTheme.colorScheme.onSurfaceVariant }
                 }
-                InfoRow(title, f.text, readable = true) { GoldTag(tag, container = Color.Transparent, content = color) }
+                InfoRow(title, f.text, readable = true) { GoldTag(tr(tag), container = Color.Transparent, content = color) }
             }
             if (shown.isNotEmpty()) GoldTextButton(onClick = preflight.recheck) { Text(stringResource(R.string.ui_check_again)) }
         }
@@ -540,21 +546,21 @@ private fun WelcomePage(state: DashboardUiState, viewModel: MainViewModel) {
         val v = state.selectedVolume
         InfoRow(
             v?.label ?: "No SD card found",
-            if (v != null) "${v.formattedFreeSpace} · ${v.path.absolutePath}" else stringResource(R.string.ui_put_the_card_in_then_press),
+            if (v != null) tr(v.formattedFreeSpace) else stringResource(R.string.ui_put_the_card_in_then_press),
             readable = v != null
         ) {
             if (v != null) StatusTag(state.hasAllFilesAccess, stringResource(R.string.ui_ready), stringResource(R.string.ui_needs_access))
             else GoldTextButton(onClick = { viewModel.refreshStorageAndPermissions() }) { Text(stringResource(R.string.ui_refresh)) }
         }
-        if (state.gamesSummary.isNotEmpty()) Text("Games found: " + state.gamesSummary +
-            (if (state.gamesSummary.contains("no games yet")) ". An empty games folder is fine: add games there later." else ""),
+        if (state.gamesSummary.isNotEmpty()) Text(tr("Games found: " + state.gamesSummary) +
+            (if (state.gamesSummary.contains("no games yet")) ". " + tr("An empty games folder is fine: add games there later.") else ""),
             style = MaterialTheme.typography.bodySmall)
         if (state.volumes.size > 1) {
             Text(stringResource(R.string.ui_use_a_different_card_or_storage), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.volumes.forEach { vol ->
                     GoldChip(selected = vol.path.absolutePath == v?.path?.absolutePath, onClick = { viewModel.selectVolume(vol) },
-                        label = { Text("${vol.label} · ${vol.formattedFreeSpace}") })
+                        label = { Text("${tr(vol.label)} · ${tr(vol.formattedFreeSpace)}") })
                 }
             }
         }
@@ -564,9 +570,9 @@ private fun WelcomePage(state: DashboardUiState, viewModel: MainViewModel) {
         }
         if (state.interrupted && !state.isRunning) {
             InfoRow(stringResource(R.string.ui_carry_on_where_you_left_off), stringResource(R.string.ui_set_up_stopped_part_way_yes)) {
-                Row {
-                    GoldTextButton(onClick = { viewModel.continueRun() }, enabled = state.canRun) { Text(stringResource(R.string.ui_yes)) }
-                    GoldTextButton(onClick = { viewModel.forgetStoppedRun() }) { Text(stringResource(R.string.ui_no)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GoldTextButton(onClick = { viewModel.continueRun() }, enabled = state.canRun) { Text(stringResource(R.string.ui_ask_yes)) }
+                    GoldTextButton(onClick = { viewModel.forgetStoppedRun() }) { Text(stringResource(R.string.ui_no_start_fresh)) }
                 }
             }
         }
@@ -861,7 +867,7 @@ private fun SystemsPage(state: DashboardUiState, viewModel: MainViewModel) {
         val ramGb = remember { DeviceInfo.ramGb(context) }
         Lede("Suggested for this handheld's power (${DeviceInfo.TIER_NAMES[state.detectedTier] ?: "worked out"}) and memory. Change any of them.")
         ChoiceRow(stringResource(R.string.ui_power_level), (1..4).map { (DeviceInfo.TIER_NAMES[it] ?: "$it") to (it == state.tier) }) { i -> viewModel.setTier(i + 1) }
-        if (state.tierNote.isNotEmpty()) Text(tr(state.tierNote), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        if (state.tierNote.isNotEmpty()) Text(tr(state.tierNote), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = (maxWidth / 170.dp).toInt().coerceIn(2, 4)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -944,14 +950,21 @@ private fun AccountsPage(state: DashboardUiState, viewModel: MainViewModel) {
                         enabled = !state.raBusy) { Text(stringResource(R.string.ui_sign_in)) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldChip(selected = !state.raHardcore, onClick = { viewModel.raSetHardcore(false) }, label = { Text(stringResource(R.string.ui_softcore)) })
-                    GoldChip(selected = state.raHardcore, onClick = { viewModel.raSetHardcore(true) }, label = { Text(stringResource(R.string.ui_hardcore)) })
+                    GoldChip(selected = !state.raHardcore, onClick = { viewModel.raSetHardcore(false) }, label = { Text(stringResource(R.string.ui_softcore_save_states_work)) })
+                    GoldChip(selected = state.raHardcore, onClick = { viewModel.raSetHardcore(true) }, label = { Text(stringResource(R.string.ui_hardcore_no_save_states)) })
                 }
                 if (state.raMessage.isNotEmpty()) Text(tr(state.raMessage), style = MaterialTheme.typography.bodySmall)
             }
         }
-        InfoRow(stringResource(R.string.ui_scraped_media_folder), state.mediaFolder.ifEmpty { "ES-DE's downloaded_media on the card" }) {
+        InfoRow(stringResource(R.string.ui_scraped_media_folder), plainFolder(state.mediaFolder.ifEmpty { "ES-DE's artwork folder on the card (default)" })) {
             GoldTextButton(onClick = { mediaPicker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
+        }
+        val losslessPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            viewModel.setFirmwareFile(com.example.sdcardautoloadforandroidsetup.data.FirmwareFinder.LOSSLESS, uri)
+        }
+        InfoRow(stringResource(R.string.ui_lossless_title), state.firmware[com.example.sdcardautoloadforandroidsetup.data.FirmwareFinder.LOSSLESS]?.let { plainFolder(it) }
+            ?: stringResource(R.string.ui_lossless_about), readable = true) {
+            GoldTextButton(onClick = { losslessPicker.launch(arrayOf("*/*")) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_choose)) }
         }
         val found = state.firmware.size
         InfoRow(stringResource(R.string.ui_keys_and_firmware), if (found > 0) stringResource(R.string.ui_x_found_on_the_card, found) else stringResource(R.string.ui_none_found_on_the_card), readable = true) {
@@ -975,6 +988,7 @@ private fun FrontEndPage(state: DashboardUiState, viewModel: MainViewModel) {
                 "rip.moth.cocoonshell" -> "Finds your emulators itself; uses both screens on two-screen handhelds"
                 "com.iisulauncher" -> "Finds your consoles and emulators itself"
                 "fyi.slot.konkr" -> "Games as cartridges on a shelf, Game Boy to Neo Geo, with its own built-in emulators"
+                com.example.sdcardautoloadforandroidsetup.data.PantasRules.PACKAGE -> "For phones and tablets (free on Google Play). RGF Setup adds the RetroArch cores it uses"
                 "com.zneko.launcher" -> "Tiles like a handheld console's menu; finds your systems itself"
                 "com.ruby.wavelauncher" -> "A cross-shaped menu like the PlayStation 3's; finds your systems itself"
                 "jr.brian.home" -> "Made for two-screen handhelds; also works on one"
@@ -1021,10 +1035,18 @@ private fun YourFolders(state: DashboardUiState, viewModel: MainViewModel) {
     LaunchedEffect(state.selectedVolume?.path) { viewModel.refreshYourFolders() }
     if (state.yourFolders.isEmpty()) return
     Text(stringResource(R.string.ui_your_folders), style = MaterialTheme.typography.titleSmall)
+    if (state.folderNote.isNotEmpty()) Text(tr(state.folderNote), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     for (row in state.yourFolders) {
         InfoRow(row.title + if (row.confirmed) stringResource(R.string.ui_yours) else "", row.detail, readable = true) {
-            GoldTextButton(onClick = { pending = row.kind; picker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
+            GoldTextButton(onClick = { pending = row.kind; picker.launch(pickerStart(row.path)) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
         }
+    }
+    // 31 Dec (owner): ROMs/Roms moved up to just ROMs, only when the user switches it on; and the way back.
+    if (state.liftFrom.isNotEmpty()) SwitchRow(stringResource(R.string.ui_lift_title),
+        if (state.liftOn) stringResource(R.string.ui_lift_on, state.liftFrom, state.liftTo) else stringResource(R.string.ui_lift_off, state.liftFrom),
+        state.liftOn, enabled = !state.isRunning) { viewModel.setLift(it) }
+    else if (state.liftCanUndo) InfoRow(stringResource(R.string.ui_lift_done), stringResource(R.string.ui_lift_undo_note), readable = true) {
+        GoldTextButton(onClick = { viewModel.undoLift() }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_lift_put_back)) }
     }
 }
 
@@ -1100,13 +1122,13 @@ private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, pre
         if (state.gpuDrivers.isNotEmpty()) InfoRow(stringResource(R.string.ui_graphics_driver), state.gpuDriver.label, readable = true)
         // test 74q: only on a Retroid Pocket 5 or Flip 2, and only for a new setup; off unless the user switches it on.
         if (state.speakerEqOffered && state.fromScratch) SwitchRow(stringResource(R.string.ui_better_speaker_sound_jamesdsp),
-            (if (state.speakerEq) "On: " else "Off. ") + com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.WARNING, state.speakerEq) { viewModel.setSpeakerEq(it) }
+            tr(if (state.speakerEq) "On" else "Off") + ". " + tr(com.example.sdcardautoloadforandroidsetup.data.SpeakerEq.WARNING), state.speakerEq) { viewModel.setSpeakerEq(it) }
         SwitchRow(stringResource(R.string.ui_skip_google_s_scan_for_these), if (state.skipScan) stringResource(R.string.ui_on_google_play_protect_doesn_t)
             else stringResource(R.string.ui_off_an_app_google_flags_e), state.skipScan) { viewModel.setSkipScan(it) }
         InfoRow("RetroAchievements", state.raUser?.let { "$it · ${if (state.raHardcore) "Hardcore" else "Softcore"}" } ?: "Not signed in", readable = true)
         if (!state.tapHelperOn && !state.tapHelperAuto) {
             InfoRow(stringResource(R.string.ui_tap_helper_is_off), stringResource(R.string.ui_apps_still_install_but_the_steps)) {
-                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_access)) }
+                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_open_access_page)) }
             }
         }
         // 1.0.1 language support: Android 13+ switches each app to English for the run by itself; older Androids can't.
@@ -1118,7 +1140,7 @@ private fun ReadyPageBody(state: DashboardUiState, viewModel: MainViewModel, pre
             InfoRow(stringResource(R.string.ui_language), "${stillEnglish.size} app(s) are still in English from the last run. " + com.example.sdcardautoloadforandroidsetup.data.AppLocale.RETRY_NOTE, readable = true)
         if (!state.canRun) {
             InfoRow(stringResource(R.string.ui_not_ready_yet), stringResource(R.string.ui_finish_the_access_page_first_all)) {
-                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_access)) }
+                GoldTextButton(onClick = { viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_open_access_page)) }
             }
         }
         Lede(if (state.coverOn) stringResource(R.string.ui_leave_the_handheld_plugged_in_and)
@@ -1200,12 +1222,14 @@ internal class DoneGroups(state: DashboardUiState) {
             if (seen.isNotEmpty() && unseen.isEmpty()) {
                 val (installs, rest) = of(RunStatus.DONE).partition { it.part == "install" }
                 checked += row(seen + installs)
-                if (rest.isNotEmpty()) unchecked += row(rest.map { it.copy(note = listOf("done, not checked", it.note).filter { n -> n.isNotEmpty() }.joinToString("; ")) })
+                // Opened once and then set up and checked: the first run says nothing more (1 Jan 2027: 360 Bones was listed twice, "2 set up").
+                val more = rest.filter { it.part != "first run" }
+                if (more.isNotEmpty()) unchecked += row(more.map { it.copy(note = listOf("done, not checked", it.note).filter { n -> n.isNotEmpty() }.joinToString("; ")) })
             }
             else if (rows.any { it.part == INSTALL_ONLY }) installedOnly += DoneRow(name, pkg, "Installed, not set up")
             else if (did.isNotEmpty() && state.apps.isNotEmpty() && pkg !in state.knownApps && did.all { it.part == "install" }) installedOnly += DoneRow(name, pkg, "RGF Setup doesn't set this one up")
             else if (did.isNotEmpty()) unchecked += row(did)
-            of(RunStatus.LEFT_ALONE).takeIf { it.isNotEmpty() }?.let { leftAlone += row(it) }
+            of(RunStatus.LEFT_ALONE).filter { it.note != "not ticked for this run" }.takeIf { it.isNotEmpty() }?.let { leftAlone += row(it) }
             of(RunStatus.SKIPPED).takeIf { it.isNotEmpty() }?.let { skipped += row(it) }
         }
         // Steps with a problem no app above accounts for, and those that had nothing to work with.
@@ -1297,7 +1321,7 @@ private fun RunPage(state: DashboardUiState, viewModel: MainViewModel) {
                         RunStatus.FAILED -> "✗"
                         RunStatus.SKIPPED, RunStatus.LEFT_ALONE -> "–"
                     }
-                    Text("$mark  ${r.app}, ${r.part}", style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
+                    Text("$mark  ${r.app}, ${tr(r.part)}", style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono,
                         modifier = Modifier.fillMaxWidth().readableRow())
                 }
             }
@@ -1322,10 +1346,10 @@ fun RaConfirmDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("RetroAchievements", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text("RetroAchievements", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 if (state.raUser != null) {
-                    item { Text("Signed in as ${state.raUser} · ${if (state.raHardcore) "Hardcore" else "Softcore"}. Is this right?", style = MaterialTheme.typography.bodyMedium) }
+                    item { Text(tr("Signed in as ${state.raUser} · ${if (state.raHardcore) "Hardcore" else "Softcore"}. Is this right?"), style = MaterialTheme.typography.bodyMedium) }
                     item { GoldButton(onClick = { viewModel.raAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_yes_start_setup)) } }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1373,7 +1397,7 @@ fun OwnApkDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_use_apks_you_already_have), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_use_apks_you_already_have), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 item {
                     Text(stringResource(R.string.ui_x_apk_file_s_were_found, state.ownApkAsk),
@@ -1397,17 +1421,18 @@ fun PlayUpdatesDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_update_your_play_store_apps_first), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                val missing = state.playAsk.any { it.notInstalled } // 76y99zu: free Play Store apps to install, not updates
+                item { Text(stringResource(if (missing) R.string.rt_get_these_from_the_play_store_first else R.string.ui_update_your_play_store_apps_first), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 item {
-                    Text(stringResource(R.string.ui_these_are_older_than_the_versions), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(if (missing) R.string.rt_these_apps_are_free_but_only_the_play else R.string.ui_these_are_older_than_the_versions), style = MaterialTheme.typography.bodyMedium)
                 }
                 state.playAsk.forEach { a ->
-                    item { Text(stringResource(R.string.ui_x_yours_is_x_tested_with, a.name, a.installed, a.tested), style = MaterialTheme.typography.bodyMedium) }
+                    item { Text(if (missing) a.name else stringResource(R.string.ui_x_yours_is_x_tested_with, a.name, a.installed, a.tested), style = MaterialTheme.typography.bodyMedium) }
                 }
                 item { GoldButton(onClick = { viewModel.playUpdateNext() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (state.playAsk.size > 1) stringResource(R.string.ui_update_now_x_apps, state.playAsk.size) else stringResource(R.string.ui_update_now)) } }
-                item { GoldOutlinedButton(onClick = { viewModel.playAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_start_without_updating)) } }
+                    Text(if (missing) stringResource(R.string.ui_open_in_the_play_store) else if (state.playAsk.size > 1) stringResource(R.string.ui_update_now_x_apps, state.playAsk.size) else stringResource(R.string.ui_update_now)) } }
+                item { GoldOutlinedButton(onClick = { viewModel.playAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (missing) R.string.rt_start_without_them else R.string.ui_start_without_updating)) } }
                 item { GoldTextButton(onClick = { viewModel.playAnswer(false) }) { Text(stringResource(R.string.ui_back)) } }
             }
         }
@@ -1417,6 +1442,8 @@ fun PlayUpdatesDialog(state: DashboardUiState, viewModel: MainViewModel) {
 /** Before a run that sets up Eden, Vita3K or a PS3 emulator: the keys and firmware it will use, and a choice. */
 @Composable
 fun KeysDialog(state: DashboardUiState, viewModel: MainViewModel) {
+    // 1 Jan 2027 (owner): with only Lossless.dll to choose, the box is about that file, not about keys and firmware.
+    val losslessOnly = state.keysAsk.all { it.key == com.example.sdcardautoloadforandroidsetup.data.FirmwareFinder.LOSSLESS }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         pending?.let { viewModel.setFirmwareFile(it, uri) }
@@ -1430,21 +1457,24 @@ fun KeysDialog(state: DashboardUiState, viewModel: MainViewModel) {
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             Column {
             LazyColumn(modifier = Modifier.weight(1f, fill = false), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_keys_and_firmware), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(if (losslessOnly) R.string.ui_lossless_title else R.string.ui_keys_and_firmware), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 item {
-                    Text(stringResource(R.string.ui_these_are_the_files_set_up), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(if (losslessOnly) R.string.ui_lossless_about else R.string.ui_these_are_the_files_set_up), style = MaterialTheme.typography.bodyMedium)
                 }
+                if (state.keysAsk.any { it.key == com.example.sdcardautoloadforandroidsetup.data.FirmwareFinder.LOSSLESS })
+                    item { Text(stringResource(R.string.ui_lossless_which), style = MaterialTheme.typography.bodyMedium) }
                 if (state.keysMessage.isNotEmpty()) item { Text(tr(state.keysMessage), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                 state.keysAsk.forEach { row ->
                     item(key = row.key) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${row.label} · ${row.apps}", style = MaterialTheme.typography.titleSmall)
+                            Text(if (losslessOnly) row.apps else "${tr(row.label)} · ${row.apps}", style = MaterialTheme.typography.titleSmall)
                             if (row.options.isEmpty()) Text(stringResource(R.string.ui_not_found_on_the_card), style = MaterialTheme.typography.bodySmall)
+                            else Text(stringResource(R.string.ui_found_here), style = MaterialTheme.typography.bodySmall)
+                            if (row.warn.isNotEmpty()) Text(tr(row.warn), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                             row.options.forEach { path ->
-                                val f = java.io.File(path)
                                 GoldChip(selected = path == row.path, onClick = { viewModel.keysPick(row.key, path) },
-                                    label = { Text("${f.parentFile?.name.orEmpty()}/${f.name}") })
+                                    label = { Text(plainFolder(path), modifier = Modifier.padding(vertical = 6.dp)) })
                             }
                             GoldTextButton(onClick = { pending = row.key; picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_choose_another_file)) }
                         }
@@ -1452,7 +1482,7 @@ fun KeysDialog(state: DashboardUiState, viewModel: MainViewModel) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                GoldButton(onClick = { viewModel.keysAnswer(true) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_use_these_and_start)) }
+                GoldButton(onClick = { viewModel.keysAnswer(true) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_ask_yes)) }
                 GoldTextButton(onClick = { viewModel.keysAnswer(false) }) { Text(stringResource(R.string.ui_cancel)) }
             }
             }
@@ -1470,7 +1500,7 @@ fun CannoliDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_let_cannoli_use_your_roms_folder), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_let_cannoli_use_your_roms_folder), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 item {
                     Text(stringResource(R.string.ui_cannoli_moves_some_games_into_a), style = MaterialTheme.typography.bodyMedium)
@@ -1497,7 +1527,7 @@ fun RomPlacesDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_game_folders_on_internal_storage_and), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_game_folders_on_internal_storage_and), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 item { Text(stringResource(R.string.ui_which_one_should_each_system_use), style = MaterialTheme.typography.bodyMedium) }
                 item { ChoiceRow(stringResource(R.string.ui_all_of_them), listOf("Internal storage" to state.romPlaces.values.all { it }, "SD card" to state.romPlaces.values.none { it })) { i ->
@@ -1505,7 +1535,7 @@ fun RomPlacesDialog(state: DashboardUiState, viewModel: MainViewModel) {
                 state.romAsk.forEach { a ->
                     item {
                         val inside = state.romPlaces[a.system] == true
-                        ChoiceRow(a.label, listOf("Internal (${a.internal})" to inside, "SD card (${a.card})" to !inside)) { i -> viewModel.setRomPlace(a.system, i == 0) }
+                        ChoiceRow(a.label, listOf("Internal storage (games: ${a.internal})" to inside, "SD card (games: ${a.card})" to !inside)) { i -> viewModel.setRomPlace(a.system, i == 0) }
                     }
                 }
                 item { GoldButton(onClick = { viewModel.romAskDone(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_use_these)) } }
@@ -1524,7 +1554,7 @@ fun OwnedAppsDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_you_already_have_some_of_these), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(stringResource(R.string.ui_you_already_have_some_of_these), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 item { Text(stringResource(R.string.ui_rgf_setup_didn_t_install_these), style = MaterialTheme.typography.bodyMedium) }
                 state.ownedAsk.forEach { a ->
@@ -1545,10 +1575,34 @@ fun OwnedAppsDialog(state: DashboardUiState, viewModel: MainViewModel) {
 }
 
 /**
- * 72s (S2): before a run of only the picked apps, the games folder it will use ("Games folder: <path> (N games)") with Use
- * this / Change (the same picker as Your folders' Change), and the BIOS folder only when a ticked app needs BIOS. No games
- * folder: said plainly, with Change or "Make <storage>/Roms".
+ * 26 Dec (RG 55G1): the folder picker opens where the folder is now. Left to itself Android opens it on the last folder used
+ * (the card's ARMSX2 folder there), one press from the wrong answer.
  */
+private fun pickerStart(path: String): android.net.Uri? = com.example.sdcardautoloadforandroidsetup.data.RomFolders.pickerId(path)
+    ?.let { android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", it) }
+
+/**
+ * 72s (S2): before a run of only the picked apps, the folders it will use, and the BIOS folder only when a ticked app needs BIOS.
+ * 1 Jan 2027 (owner, RG 47G1: "a bit confusing"): asked as a question, each folder in its own box as "SD card › ROMs", with the
+ * button that changes it inside the box.
+ */
+@Composable
+internal fun plainFolder(path: String): String = if (!path.startsWith("/")) tr(path) else com.example.sdcardautoloadforandroidsetup.data.FolderWords.trail(
+    stringResource(if (com.example.sdcardautoloadforandroidsetup.data.RomFolders.isInternal(path)) R.string.rt_internal_storage else R.string.ui_sd_card), path)
+
+@Composable
+private fun AskPlace(title: String, path: String, lines: List<String>, button: String? = null, enabled: Boolean = true, onChange: () -> Unit = {}) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (path.isNotEmpty()) Text(plainFolder(path),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (button != null) GoldTextButton(onClick = onChange, enabled = enabled) { Text(button) }
+        }
+    }
+}
+
 @Composable
 fun FolderAskDialog(ask: MainViewModel.FolderAsk, state: DashboardUiState, viewModel: MainViewModel) {
     var pending by rememberSaveable { mutableStateOf("") }
@@ -1561,24 +1615,30 @@ fun FolderAskDialog(ask: MainViewModel.FolderAsk, state: DashboardUiState, viewM
     ) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
-            LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.ui_your_folders), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+            // 26 Dec (RG 55G1, 1920x1080): "Use this" was below the edge and "Change" was the first button seen, so the two answers
+            // stay in view under the scrolling part, on every screen shape.
+            Column {
+            LazyColumn(modifier = Modifier.weight(1f, fill = false), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text(stringResource(if (ask.games.isEmpty()) R.string.ui_ask_where_games else R.string.ui_ask_right_folders), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
-                item { Text(tr(ask.gamesLine), style = MaterialTheme.typography.bodyMedium) }
-                item {
-                    GoldTextButton(onClick = { pending = "games"; picker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change)) }
-                }
+                if (state.folderNote.isNotEmpty()) item { Text(tr(state.folderNote), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+                item { AskPlace(stringResource(R.string.ui_ask_all_games), ask.games,
+                    (if (ask.games.isEmpty()) listOf(tr(ask.gamesLine), tr("Your games folder holds a folder for each console and is usually called Roms. Don't pick one emulator's folder."))
+                    else listOf(stringResource(R.string.ui_ask_games_found, java.text.NumberFormat.getIntegerInstance().format(ask.count)))) +
+                        (if (ask.inside.isEmpty()) emptyList() else listOf(tr("from internal storage: ${ask.inside}"))),
+                    stringResource(if (ask.games.isEmpty()) R.string.ui_ask_choose_folder else R.string.ui_ask_other_folder), !state.isRunning) { pending = "games"; picker.launch(pickerStart(ask.games)) } }
                 ask.makeAt?.let { at ->
-                    item { GoldTextButton(onClick = { viewModel.folderAskAnswer("make") }) { Text(stringResource(R.string.ui_make_x, at)) } }
+                    item { GoldTextButton(onClick = { viewModel.folderAskAnswer("make") }) { Text(stringResource(R.string.ui_make_x, plainFolder(at))) } }
                 }
-                ask.biosLine?.let { b ->
-                    item { Text(b, style = MaterialTheme.typography.bodyMedium) }
-                    item { GoldTextButton(onClick = { pending = "bios"; picker.launch(null) }, enabled = !state.isRunning) { Text(stringResource(R.string.ui_change_bios_folder)) } }
-                }
-                item {
-                    GoldButton(onClick = { viewModel.folderAskAnswer("use") }, enabled = ask.games.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_use_this)) }
-                }
-                item { GoldTextButton(onClick = { viewModel.folderAskAnswer("cancel") }) { Text(stringResource(R.string.ui_cancel)) } }
+                ask.apps.forEach { a -> item { AskPlace(stringResource(R.string.ui_ask_x_games, a.label), a.path, if (a.empty) listOf(stringResource(R.string.ui_ask_no_games_yet)) else emptyList()) } }
+                if (ask.biosLine != null) item { AskPlace(stringResource(R.string.ui_ask_bios), ask.bios, if (ask.bios.isEmpty()) listOf(stringResource(R.string.ui_ask_bios_none)) else emptyList(),
+                    stringResource(if (ask.bios.isEmpty()) R.string.ui_ask_choose_folder else R.string.ui_ask_other_folder), !state.isRunning) { pending = "bios"; picker.launch(pickerStart(ask.bios)) } }
+                if (ask.games.isNotEmpty()) item { Text(stringResource(R.string.ui_ask_hint), style = MaterialTheme.typography.bodySmall) }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                GoldTextButton(onClick = { viewModel.folderAskAnswer("cancel") }) { Text(stringResource(R.string.ui_cancel)) }
+                GoldButton(onClick = { viewModel.folderAskAnswer("use") }, enabled = ask.games.isNotEmpty(), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_ask_yes)) }
+            }
             }
         }
     }
@@ -1604,13 +1664,13 @@ fun TermsDialog(state: DashboardUiState, viewModel: MainViewModel) {
         Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
             LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(if (state.termsApps.isEmpty()) stringResource(R.string.ui_before_start) else stringResource(R.string.ui_accept_these_apps_first_run_terms), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                item { Text(if (state.termsApps.isEmpty()) stringResource(R.string.ui_before_start) else stringResource(R.string.ui_accept_these_apps_first_run_terms), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() }) }
                 if (state.termsPaid.isNotEmpty()) {
-                    item { Text(stringResource(R.string.ui_use_rgf_s_recommended_settings), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                    item { Text(stringResource(R.string.ui_use_rgf_s_recommended_settings), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface) }
                     item {
-                        Text("Retro Game Corps' settings for " + state.termsPaid.joinToString { viewModel.paidName(it) } +
-                            ". Saves, RetroAchievements and the licence are never touched.", style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("Retro Game Corps' settings for " + state.termsPaid.joinToString { viewModel.paidName(it) } +
+                            ". Saves, RetroAchievements and the licence are never touched."), style = MaterialTheme.typography.bodyMedium)
                     }
                     item {
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1622,10 +1682,10 @@ fun TermsDialog(state: DashboardUiState, viewModel: MainViewModel) {
                     }
                 }
                 if (state.termsApps.isNotEmpty()) {
-                    item { Text(stringResource(R.string.ui_first_run_terms), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                    item { Text(stringResource(R.string.ui_first_run_terms), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface) }
                     item {
-                        Text(state.termsApps.joinToString() + " " + (if (state.termsApps.size == 1) "opens" else "open") +
-                            " on a terms page the first time. RGF Setup can press its Start or Accept button for you. The Info tab says more.",
+                        Text(tr(state.termsApps.joinToString() + " " + (if (state.termsApps.size == 1) "opens" else "open") +
+                            " on a terms page the first time. RGF Setup can press its Start or Accept button for you. The Info tab says more."),
                             style = MaterialTheme.typography.bodyMedium)
                     }
                     item { GoldButton(onClick = { viewModel.termsAnswer(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_yes_accept_them_for_me)) } }

@@ -79,6 +79,15 @@ object PickerRead {
     /** 72q (Thor 72o): a folder ROW of the picker's list (documentsui's android:id/title), never its path bar or title. */
     fun isFolderRow(viewId: String): Boolean = viewId.endsWith("android:id/title")
 
+    /**
+     * 30 Dec: the picker's title bar (above [barBottom]) or its list heading ("FILES IN BIOS") names the folder [name]. Never a
+     * folder row or the path bar.
+     */
+    fun titled(items: List<PickRules.Box>, name: String, barBottom: Int): Boolean = items.any {
+        (it.viewId.endsWith(":id/header_title") && it.text.trim().equals("Files in " + name.trim(), true)) ||
+            (it.text.trim() == name.trim() && !isFolderRow(it.viewId) && !it.viewId.endsWith(":id/breadcrumb_text") && (it.top + it.bottom) / 2 < barBottom)
+    }
+
     /** Where the picker is: "recent", "downloads", "root" (a storage root: "Can't use this folder"), "folder", or "unknown". */
     fun place(items: List<PickRules.Box>): String {
         val header = items.firstOrNull { it.viewId.endsWith(":id/header_title") }?.text?.trim().orEmpty()
@@ -105,7 +114,10 @@ object PickerRead {
     fun drawerRows(items: List<PickRules.Box>): List<PickRules.Box> {
         val a = anchor(items) ?: return emptyList()
         val below = items.filter { PickRules.isRootTitle(it) && it.text.isNotBlank() && it.top >= a.bottom - 2 }
-        val first = below.minByOrNull { it.top } ?: return emptyList()
+        // 30 Dec, a precaution (GUESS, not seen on a handheld; it did NOT fix the Flip): a file behind the menu higher than its first row, so the FILES' column
+        // was taken for the menu's. The menu's own Downloads row, always there in a file picker, says which column is the menu's.
+        val own = items.filter { PickRules.isRootTitle(it) && it.text.trim().equals("Downloads", true) }.minByOrNull { it.left }
+        val first = own?.takeIf { items.any { h -> h.text.trim().equals("Open from", true) && h.left <= it.left } } ?: below.minByOrNull { it.top } ?: return emptyList()
         return below.filter { kotlin.math.abs(it.left - first.left) <= 4 }.sortedBy { it.top }
     }
 

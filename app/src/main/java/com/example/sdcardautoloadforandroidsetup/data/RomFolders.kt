@@ -67,7 +67,8 @@ object RomFolders {
         "3do" to listOf("3do"),
         "pico8" to listOf("pico8"),
         "c64" to listOf("c64", "commodore64"),
-        "amiga" to listOf("amiga"),
+        // 27 Dec 2026: ES-DE's own amiga600 / amiga1200 / amigacd32 / cdtv folders and the usual A500 ones all play in RetroArch's PUAE core.
+        "amiga" to listOf("amiga", "commodoreamiga", "amiga500", "amiga500plus", "amiga600", "amiga1200", "amiga4000", "amigacd32", "amigacd", "amigacdtv", "cdtv", "commodorecdtv"),
         "msx" to listOf("msx", "msx1"),
         "intellivision" to listOf("intellivision", "intv"),
         "vectrex" to listOf("vectrex"),
@@ -139,6 +140,11 @@ object RomFolders {
     fun romsRoot(cardRoot: String): File? {
         // "Your folders" (M16): a games folder the user confirmed on this storage wins (full path, any depth).
         confirmed[cardRoot.trimEnd('/')]?.let { File(it) }?.takeIf { it.isDirectory }?.let { return it }
+        return foundWithoutPick(cardRoot)
+    }
+
+    /** The games folder the search finds on [cardRoot], whatever folder was confirmed there. */
+    fun foundWithoutPick(cardRoot: String): File? {
         // 72u (Thor 72t ANR: resolve walked a 10k-game nested card ~160 times): one look per storage, kept until forgetDeeper().
         rootCache[cardRoot.trimEnd('/')]?.let { return it }
         val top = File(cardRoot).listFiles()?.firstOrNull { it.isDirectory && isRomsName(it.name) }
@@ -161,9 +167,9 @@ object RomFolders {
         deeper.getOrPut(cardRoot.trimEnd('/')) { java.util.Optional.ofNullable(try { deepSearch(File(cardRoot)) } catch (_: Exception) { null }) }.orElse(null)
 
     /** Folders the deep search never goes into (Android's own, artwork, RetroArch's tree, hidden ones). */
-    private val NOT_SEARCHED = setOf("android", "downloaded_media", "retroarch", "lost+found", "dcim", "pictures", "movies", "music", "autosetup",
+    private val NOT_SEARCHED = setOf("apps", "android", "downloaded_media", "retroarch", "lost+found", "dcim", "pictures", "movies", "music", "autosetup",
         // Front ends' and RGF's own trees hold folders named per system (gamelists/snes, media/nes): never a games folder.
-        "es-de", "rgf artwork", "gamelists", "media", "saves", "states", "screenshots", "thumbnails", "covers", "cocoon", "retrohrai",
+        "es-de", "rgf artwork", "gamelists", "media", "saves", "states", "screenshots", "thumbnails", "covers", "cocoon", "retrohrai", "pantas",
         "pegasus", "daijisho", "bios", "notifications", "ringtones", "alarms", "podcasts", "audiobooks", "recordings")
 
     /**
@@ -194,6 +200,46 @@ object RomFolders {
 
     /** Games folders the user confirmed on the "Your folders" rows: storage root -> folder (full path). Set before a run. */
     @Volatile var confirmed: Map<String, String> = emptyMap()
+
+    /**
+     * Folders emulators and front ends keep their own files in (norm'd names). They can hold a folder named like a system
+     * (ARMSX2/ps2 full of memcards and textures), so counting what is in them can't tell them from a games folder.
+     */
+    private val APP_FOLDERS = setOf("armsx1", "armsx2", "armsx3", "pcsx2", "aethersx2", "nethersx2", "duckstation", "retroarch", "ppsspp",
+        "azahar", "citra", "citraemu", "lime3ds", "joey64", "vita3k", "dolphin", "dolphinemu", "cemu", "eden", "yuzu", "melonds", "flycast",
+        "aps3e", "rpcs3", "rpcsx", "xenia", "x1box", "xendroid", "xbox" + "emulatorfiles", "esde", "cocoon", "cannoli", "pegasus", "daijisho",
+        "retrohrai", "zneko", "pantas", "autosetup", "android", "bios")
+
+    fun isAppFolder(name: String): Boolean = norm(name) in APP_FOLDERS
+
+    /** [path] as Android's folder picker names it ("75D7-DC5F:Roms/roms", "primary:Roms"), or null when it isn't on a storage. */
+    fun pickerId(path: String): String? {
+        val root = when { path.startsWith("$INTERNAL") -> INTERNAL
+            path.startsWith("/storage/") -> path.split('/').take(3).joinToString("/")
+            else -> return null }
+        return (if (root == INTERNAL) "primary" else root.substringAfterLast('/')) + ":" + path.removePrefix(root).trim('/')
+    }
+
+    /** What a picked games folder comes to: the [folder] to use, or null = keep the one found. */
+    data class GamesPick(val folder: File?, val why: Why)
+    enum class Why { OK, INSIDE, ABOVE, APP_FOLDER, NO_GAMES }
+
+    /**
+     * Owner, 26 Dec 2026 (RG 55G1, ARMSX2 on its own): "Change" was pointed at the card's ARMSX2 folder, and every system's games
+     * were then taken from there (ARMSX2/ps2) though Roms/roms held 10,529. [found] is what the search finds without the pick.
+     * One system's folder (Roms/ps2) means the folder above it; a folder with the games one "roms" further in means that one;
+     * an emulator's own folder, or one with no games, is refused when [found] has games. With no games anywhere the pick stands.
+     */
+    fun gamesPick(picked: File, found: File?): GamesPick {
+        val elsewhere = found != null && found.absolutePath != picked.absolutePath && anyGamesIn(found)
+        if (elsewhere && isAppFolder(picked.name)) return GamesPick(null, Why.APP_FOLDER)
+        nestedOf(picked)?.let { return GamesPick(nestedOf(it) ?: it, Why.INSIDE) }
+        if (anyGamesIn(picked)) return GamesPick(picked, Why.OK)
+        val above = picked.parentFile
+        if (systemOf(picked.name) != null && above != null && above.absolutePath != File(rootOf(picked)).absolutePath && anyGamesIn(above))
+            return GamesPick(above, Why.ABOVE)
+        return if (elsewhere) GamesPick(null, Why.NO_GAMES) else GamesPick(picked, Why.OK)
+    }
 
     /** True for a folder named like a games folder ("Roms", "ROMs", "roms"). The one place that name is compared. */
     fun isRomsName(name: String): Boolean = name.equals("roms", true)
@@ -276,14 +322,20 @@ object RomFolders {
      * is returned. Depth: the games folder's direct children only.
      */
     fun gamesOn(root: String, deadlineMs: Long): Map<String, Int> {
-        val dirs = romsRoot(root)?.listFiles()?.filter { it.isDirectory } ?: return emptyMap()
+        val dirs = romsRoot(root)?.listFiles()?.filter { it.isDirectory }.orEmpty()
         val out = LinkedHashMap<String, Int>()
         for (s in ALIASES.keys) {
             if (System.currentTimeMillis() > deadlineMs) break
             val n = gameCount(pick(dirs.filter { matches(it.name, s) }, s))
             if (n > 0) out[s] = n
         }
+        addFound(root, out)
         return out
+    }
+
+    /** 29 Dec: the consoles whose games [GameScan] found by their files, where their own folder has none. */
+    private fun addFound(root: String, out: MutableMap<String, Int>) {
+        for ((s, f) in GameScan.result(root)?.found.orEmpty()) if (findIn(root, s)?.absolutePath == f.dir.absolutePath) out[s] = f.games
     }
 
     /**
@@ -294,8 +346,8 @@ object RomFolders {
      */
     fun inBoth(cardRoot: String, systems: Collection<String>): List<Triple<String, Int, Int>> =
         if (cardRoot.isBlank() || isInternal(cardRoot)) emptyList() else systems.mapNotNull { s ->
-            val i = gameCount(findIn(INTERNAL_FOR_TESTS, s))
             val onCard = findIn(cardRoot, s)
+            val i = internalCount(s, onCard)
             if (i > 0 && onCard != null) Triple(s, i, gameCount(onCard)) else null
         }
 
@@ -310,14 +362,24 @@ object RomFolders {
      */
     fun resolve(cardRoot: String, picks: Map<String, Boolean>, confirmedOnCard: Boolean = false, confirmedInternal: Boolean = false): Map<String, String> =
         if (cardRoot.isBlank() || isInternal(cardRoot)) emptyMap() else ALIASES.keys.mapNotNull { s ->
-            val i = gameCount(findIn(INTERNAL_FOR_TESTS, s))
             val onCard = findIn(cardRoot, s)
+            val i = internalCount(s, onCard)
             // 72u: a confirmed folder on internal storage likewise: internal wins unless this run chose the card. No count guess either way.
             // 76y7 (owner, 7 Dec: "if it detects a conflict, it should ask me"): the system's folder on the card too, with no answer
             // this run, stays on the card. No "fuller wins" guess: only the owner's answer sends it to internal storage.
             val inside = if (i == 0) false else if (confirmedOnCard) picks[s] == true else if (confirmedInternal) picks[s] != false else if (onCard != null) picks[s] == true else true
             if (inside) s to INTERNAL_FOR_TESTS else null
         }.toMap()
+
+    /**
+     * [system]'s games on internal storage. 29 Dec (Odin 3 Portal: "Internal (2)" was offered first, two folders without one Switch
+     * game Eden can list, with 79 games on the card): none when only the card's folder holds real Switch games.
+     */
+    private fun internalCount(system: String, onCard: File?): Int {
+        val inside = findIn(INTERNAL_FOR_TESTS, system) ?: return 0
+        if (system == "switch" && onCard != null && !GameScan.hasGames(inside, system) && GameScan.hasGames(onCard, system)) return 0
+        return gameCount(inside)
+    }
 
     /** Internal storage for [resolve] (a unit test points it at a folder of its own). */
     @Volatile internal var INTERNAL_FOR_TESTS: String = INTERNAL
@@ -329,8 +391,14 @@ object RomFolders {
         return if (inside > card) romsRoot(INTERNAL) ?: romsRoot(cardRoot) else romsRoot(cardRoot)
     }
 
-    /** The folder under [root]'s Roms holding [system]'s games (the fullest match), or null. */
-    fun findIn(cardRoot: String, system: String): File? {
+    /**
+     * The folder on [cardRoot] holding [system]'s games: its own folder under Roms, or (29 Dec, owner: Switch games in
+     * "Secret console/GAMES" were never found) when that is missing or has no game, the folder [GameScan] found by its files.
+     */
+    fun findIn(cardRoot: String, system: String): File? = GameScan.orFound(cardRoot, system, findNamed(cardRoot, system))
+
+    /** The folder under [cardRoot]'s Roms named for [system] (the fullest match), or null. */
+    fun findNamed(cardRoot: String, system: String): File? {
         val dirs = romsRoot(cardRoot)?.listFiles()?.filter { it.isDirectory && matches(it.name, system) } ?: return null
         return pick(dirs, system)
     }
@@ -351,9 +419,11 @@ object RomFolders {
 
     /** [pathRegex], plus the real folder's name on [cardRoot] (fix 9: "Sony PlayStation" isn't an alias, it is a word match). */
     fun pathRegex(cardRoot: String, system: String): String {
-        val real = if (cardRoot.isBlank()) null else find(cardRoot, system)?.name
-        val names = ((ALIASES[system] ?: listOf(system)) + listOfNotNull(real)).distinct()
-        return "(?i)Roms/(" + names.joinToString("|") { Regex.escape(it) } + ")$"
+        val dir = if (cardRoot.isBlank()) null else find(cardRoot, system)
+        val names = ((ALIASES[system] ?: listOf(system)) + listOfNotNull(dir?.name)).distinct()
+        // 26 Dec (RG 55G1: "ARMSX2/ps2" picked and shown, then "Roms/ps2 didn't appear"): the games folder may have any name.
+        val parents = listOfNotNull("Roms", dir?.parentFile?.name?.takeIf { it.isNotEmpty() }).distinctBy { it.lowercase() }
+        return "(?i)(?:" + parents.joinToString("|") { Regex.escape(it) } + ")/(" + names.joinToString("|") { Regex.escape(it) } + ")$"
     }
 
     /** Which games folders an emulator uses (owner, 27 Nov: made for it before its setup when missing). */
@@ -366,15 +436,17 @@ object RomFolders {
         "org.azahar_emu.azahar" to listOf("n3ds"), "io.github.rfandango.azahar" to listOf("n3ds"), "io.github.azaharplus.android" to listOf("n3ds"), "io.github.lime3ds.android" to listOf("n3ds"), "org.citra.emu" to listOf("n3ds"),
         "xyz.aethersx2.android" to listOf("ps2"), "xyz.aethersx2.cturnip" to listOf("ps2"), "xyz.aethersx2.tturnip" to listOf("ps2"), "com.armsx2" to listOf("ps2"),
         "org.dolphinemu.dolphinemu" to listOf("gc", "wii"),
+        PackExtras.DOLPHIN_CS to listOf("gc", "wii"), PackExtras.DOLPHIN_MMJR2 to listOf("gc", "wii"), PackExtras.ARMSX2_NIGHTLY to listOf("ps2"),
+        PackExtras.EDEN_NIGHTLY to listOf("switch"), PackExtras.SEEDLESS to listOf("nds"), // 29 Dec
         "org.vita3k.emulator" to listOf("psvita"),
         "com.rfandango.haku_x" to listOf("xbox"), "com.izzy2lost.x1box" to listOf("xbox"),
         "dev.eden.eden_emulator" to listOf("switch"), "dev.igawa6.edenduo" to listOf("switch"), "dev.lemon.lemon_emulator" to listOf("switch"), "dev.nxnative.android.peanuts" to listOf("switch"), // 76y23 Peanuts Native
         "com.joeysretro.joey64" to listOf("n64"), "com.pokedaisy.app" to listOf("gb", "gbc", "gba"), // 76y23 (RJNY pack v8.2.0)
-        "info.cemu.cemu" to listOf("wiiu"),
+        "info.cemu.cemu" to listOf("wiiu"), DualScreenApps.WATERMELONU to listOf("wiiu"),
         DualScreenApps.GBA_DS to listOf("gba"), DualScreenApps.GBA_DUO to listOf("gba"), DualScreenApps.RETRO_DS to listOf("snes", "psx"), DualScreenApps.CEMU_PLUS to listOf("wiiu"), // 76y
         "aenu.aps3e" to listOf("ps3"), "com.armsx3" to listOf("ps3"), "net.rpcsx" to listOf("ps3"), "net.rpcs3" to listOf("ps3"),
         "com.bachatas4.android.github" to listOf("ps4"), "org.capyps5.emulator" to listOf("ps5"), // 75n
-        "xendroid.compose" to listOf("xbox360"),
+        "xendroid.compose" to listOf("xbox360"), "app.bones360.emu" to listOf("xbox360"),
         "org.devmiyax.yabasanshioro2.pro" to listOf("saturn"), "org.uoyabause.uranus.pro" to listOf("saturn"), "org.uoyabause.android" to listOf("saturn"),
         "org.dolphinemu.handheld" to listOf("gc", "wii"), "com.virtualapplications.play" to listOf("ps2"),
         "org.scummvm.scummvm" to listOf("scummvm") // build 72c: its folder is made for the by-hand Add Game step

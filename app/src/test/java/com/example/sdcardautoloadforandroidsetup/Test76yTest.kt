@@ -32,7 +32,7 @@ class Test76yTest {
         val apps = AppDownloader().parseApps(DualScreenApps.LIST_ENTRY)
         assertEquals(DualScreenApps.PACKAGES, apps.map { it.id })
         assertEquals(listOf("https://github.com/kyannon/gba-ds", "https://github.com/khumam/gba-duo",
-            "https://github.com/iosue-iulianus/retro-ds", "https://github.com/danielcamilo1/cemu-plus"), apps.map { it.url })
+            "https://github.com/iosue-iulianus/retro-ds", "https://github.com/danielcamilo1/cemu-plus", "https://github.com/SapphireRhodonite/SeedlessDS"), apps.map { it.url })
         assertTrue(apps.all { it.settings.optString("about").startsWith("Two screens:") })
         // Only .apk assets (GBA DS's release also has .zip, .3dsx and .cia files).
         assertTrue(apps.all { Regex(it.settings.getString("apkFilterRegEx")).containsMatchIn("gba-ds-v1.8-android.apk") })

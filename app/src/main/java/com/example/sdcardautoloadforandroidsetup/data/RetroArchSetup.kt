@@ -23,6 +23,8 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         const val CFG = "Android/data/$PACKAGE/files/retroarch.cfg"
         private const val BUILDBOT = "https://buildbot.libretro.com/assets/frontend/"
 
+        /** The BIOS files RetroArch's usual cores look for, by name. */
+        internal val CORE_BIOS = Regex("""(?i)(scph.*\.bin|ps-.*\.bin|psxonpsp660\.bin|sega_101\.bin|mpr-.*|saturn_bios\.bin|bios_CD_[EUJ]\.bin|syscard[123].*\.pce|gexpress\.pce|gba_bios\.bin|gbc?_bios\.bin|bios[79]\.bin|firmware\.bin|disksys\.rom|neogeo\.zip|lynxboot\.img|kick.*\.(rom|a500|a600|a1200|a4000|cdtv|cd32|cd32\.ext)|amiga-(os|ext)-.*\.rom|rom\.key|(5200|7800.*)\.(rom|bin)|coleco.*\.rom|panafz.*\.bin|3do_.*)""")
         /** Asset pack -> folder under internal RetroArch/ and the retroarch.cfg key that points at it. */
         val PACKS = listOf(
             Triple("assets", "assets", "assets_directory"),
@@ -367,7 +369,7 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         if (roms != null) settings["rgui_browser_directory"] = roms.absolutePath
         else log("RetroArch: no ROMs folder on the card, so its file browser was left as it was", true)
 
-        val savesRoot = if (savesOnCard) File(sdRoot, "RetroArch") else base
+        val savesRoot = if (savesOnCard) AppHome.dir(sdRoot, "RetroArch") else base
         val saves = File(savesRoot, "saves"); val states = File(savesRoot, "states")
         listOf(saves, states).forEach { d ->
             if (!d.isDirectory && !d.mkdirs()) log("RetroArch: couldn't create ${d.absolutePath}", true)
@@ -548,8 +550,6 @@ class RetroArchSetup(private val access: StorageAccess, private val downloader: 
         return if (locked == found.size) 0 else maxOf(changed, 1)
     }
 
-    /** The BIOS files RetroArch's usual cores look for, by name. */
-    private val CORE_BIOS = Regex("""(?i)(scph.*\.bin|ps-.*\.bin|psxonpsp660\.bin|sega_101\.bin|mpr-.*|saturn_bios\.bin|bios_CD_[EUJ]\.bin|syscard[123].*\.pce|gexpress\.pce|gba_bios\.bin|gbc?_bios\.bin|bios[79]\.bin|firmware\.bin|disksys\.rom|neogeo\.zip|lynxboot\.img|kick.*\.rom|(5200|7800.*)\.(rom|bin)|coleco.*\.rom|panafz.*\.bin|3do_.*)""")
 
     /** A kept BIOS folder may hold only the cores' own files (Retroid Pocket Duo: no Saturn BIOS). Adds what it lacks from the card; never replaces a file. */
     private fun addMissingBios(card: File, dest: File, log: (String, Boolean) -> Unit) {

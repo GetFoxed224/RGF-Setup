@@ -84,7 +84,7 @@ object GraphicsApi {
         }
         for ((pkg, ini) in StandaloneLook.ppssppInis(sdRoot, installed))
             edit(pkg, if (pkg == "org.ppsspp.ppsspp") "PPSSPP" else "PPSSPP Gold", ini, ::ppsspp)
-        edit("org.dolphinemu.dolphinemu", "Dolphin", access.resolve("Android/data/org.dolphinemu.dolphinemu/files/Config/Dolphin.ini"), ::dolphin)
+        for ((p, n) in PackExtras.DOLPHINS) edit(p, n, access.resolve("Android/data/$p/files/Config/Dolphin.ini"), ::dolphin)
         StandaloneLook.azaharConfig(sdRoot, access)?.let { edit("org.azahar_emu.azahar", "Azahar", it, ::azahar) }
         return changed
     }

@@ -23,7 +23,7 @@ object BoxRules {
     /** [type]: 1 app, 2 keyboard, 3 system, 4 overlay (Android's own numbers). */
     data class Win(val pkg: String, val type: Int, val layer: Int, val l: Int, val t: Int, val r: Int, val b: Int, val els: List<El>)
 
-    enum class Kind(val words: String) { NOT_A_BOX(""), UNKNOWN(""), NOTICE("what's new"), UPDATE("update offer (said No)"), RATE("rate-us"), DONATE("donation") }
+    enum class Kind(val words: String) { NOT_A_BOX(""), UNKNOWN(""), NOTICE("what's new"), UPDATE("update offer (said No)"), RATE("rate-us"), DONATE("donation"), DRIVER("GPU driver") }
 
     data class Verdict(val kind: Kind, val press: El?, val reason: String, val title: String = "", val body: String = "",
                        val buttons: List<String> = emptyList(), val print: String = "")
@@ -85,7 +85,9 @@ object BoxRules {
     private val NEVER_BUTTON = re("$DANGER_WORDS|update|upgrade|install|download|\\byes\\b|enable|\\bsend|share|upload|\\bopen|\\bget (?!it)|\\bstart|\\bnext\\b|\\bsave|apply|confirm")
 
     /** The buttons an update offer may hold beside its "No". */
-    private val UPDATE_BUTTON = re("(yes,? ?)?(update|install|download|upgrade|get it|get update|yes)( now| update)?")
+    private val UPDATE_BUTTON = re("(yes,? ?)?(update|install|download|download (and|&) install|upgrade|get it|get update|yes)( now| update)?")
+    /** 30 Dec (RG 47G1): "Azahar RF 097eb754f is available" [Later] [Download and install]: a title naming a version, with a download button. */
+    private val VERSION_OUT = re("\\b(?=[0-9a-f.v-]*\\d)[0-9a-f.v-]{3,} is (now )?available\\s*[.!]?\\s*$")
 
     /**
      * 76y64 (Joey64 0.2.17, RG DDS 17 Dec): its box "Update available" [Update] [Later] was left alone, because the change list in it
@@ -93,8 +95,19 @@ object BoxRules {
      * nothing its text says can make that press harmful. Words are only weighed when it isn't that clear.
      */
     private fun updateOffer(title: String, b: List<El>): El? {
-        if (!UPDATE.containsMatchIn(title.lineSequence().first())) return null
+        val first = title.lineSequence().first()
+        if (!UPDATE.containsMatchIn(first) && !(VERSION_OUT.containsMatchIn(first) && b.any { label(it) !in NEG && UPDATE_BUTTON.matches(label(it)) })) return null
         if (!b.all { label(it) in NEG || UPDATE_BUTTON.matches(label(it)) || INFO_LINK.matches(label(it)) }) return null
+        return b.filter { it.enabled && label(it) in NEG }.minByOrNull { NEG.indexOf(label(it)) }
+    }
+
+    /** 28 Dec (ARMSX2 3.1, Flip 2): "ARMSX2's GPU driver ... You can skip this" [Not now] [Download and install] lay over its library. */
+    private val DRIVER = re("\\b(gpu|graphics) driver\\b")
+    private val DRIVER_BUTTON = re("(download|install|download (and|&) install|update)( now| driver)?")
+    /** The offer's No: only when its title is about the GPU driver and every button is a plain No or a download. */
+    private fun driverOffer(title: String, b: List<El>): El? {
+        if (!DRIVER.containsMatchIn(title.lineSequence().first()) || b.none { DRIVER_BUTTON.matches(label(it)) }) return null
+        if (!b.all { label(it) in NEG || DRIVER_BUTTON.matches(label(it)) || INFO_LINK.matches(label(it)) }) return null
         return b.filter { it.enabled && label(it) in NEG }.minByOrNull { NEG.indexOf(label(it)) }
     }
 
@@ -124,19 +137,22 @@ object BoxRules {
         val e = w.els.filter { val x = (it.l + it.r) / 2; val y = (it.t + it.b) / 2; it.r > it.l && it.b > it.t && x in w.l..w.r && y in w.t..w.b }
         if (e.any { it.editable }) return no("has a text box")
         if (e.count { it.checkable } > 1) return no("a settings page")
-        val press = e.filter { it.pressable && !it.checkable }
-        val b = press.filter { it.text.length in 1..28 }
+        val all0 = e.filter { it.pressable && !it.checkable }
+        val b = all0.filter { it.text.length in 1..28 }
+        // The dimmed page behind a box and the box's own card can be press areas too (Compose, ARMSX2 3.1): a wordless area around every button is no button.
+        val press = all0.filterNot { a -> a.text.isEmpty() && b.isNotEmpty() && b.all { it.l >= a.l && it.t >= a.t && it.r <= a.r && it.b <= a.b } }
         if (b.isEmpty() || b.size > 5 || press.count { it.text.isEmpty() } > 1 || press.size > 6) return no("not box-shaped")
         val words = e.filter { it.text.isNotEmpty() && it !in b }
         val title = words.firstOrNull()?.text.orEmpty()
-        val sayNo = updateOffer(title, b)
+        val driverNo = driverOffer(title, b)
+        val sayNo = driverNo ?: updateOffer(title, b)
         if (sayNo == null && (e.any { isBar(it.cls) } || e.any { busy(it.text) })) return no("something is in progress")
         val body = words.joinToString("\n") { it.text }
         val names = b.map { it.text }
         fun v(k: Kind, p: El?, why: String) = Verdict(k, p, why, title.lineSequence().first().take(60), body, names, printOf(w))
         // Something drawn over the app covers that button: a touch there would land on it.
         fun covered(p: El): Boolean { val x = (p.l + p.r) / 2; val y = (p.t + p.b) / 2; return wins.any { it.layer > w.layer && x in it.l..it.r && y in it.t..it.b } }
-        if (sayNo != null) return if (covered(sayNo)) v(Kind.UNKNOWN, null, "its button is covered") else v(Kind.UPDATE, sayNo, "ok")
+        if (sayNo != null) return if (covered(sayNo)) v(Kind.UNKNOWN, null, "its button is covered") else v(if (driverNo != null) Kind.DRIVER else Kind.UPDATE, sayNo, "ok")
         val all = body + "\n" + names.joinToString("\n")
         // A change list ("Removed ...", "Fixed sign-in") whose every button only closes it: only words about NOW count in it.
         val changeList = NOTICE.containsMatchIn(title) && b.all { label(it) in CLOSE }

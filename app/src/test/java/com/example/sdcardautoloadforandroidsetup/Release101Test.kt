@@ -120,6 +120,8 @@ class Release101UntestedTest {
         assertEquals("newer", r.versionKind("3.0", listOf("2.9.7")))
         assertEquals("newer", r.versionKind("2127.1", listOf("2125.0")))
         assertEquals("older", r.versionKind("3.0.294 (beta)-pro", listOf("3.0.332")))
+        // 28 Dec: a build named by its commit has no order (Azahar RF 097eb754f was called older).
+        assertEquals("untested", r.versionKind("097eb754f-vanilla", listOf("249b6c58e-vanilla", "9399f2793-vanilla")))
         assertEquals("untested", r.versionKind("3.12.5", listOf("3.11", "3.13")))
         assertEquals("untested", r.versionKind("", listOf("1.0")))
     }
@@ -186,12 +188,12 @@ class Release101Armsx2SignInTest {
         assertFalse(r.armsx2SignsInInApp("2.9.7")); assertFalse(r.armsx2SignsInInApp(""))
     }
     @Test fun scriptFindsTheBoxesByTheirWords() {
-        val s = taps.substringAfter("val ARMSX2_RA = Script(").substringBefore("\n    }")
+        val s = taps.substringAfter("fun armsx2Ra(").substringBefore("\n    }")
         assertTrue(s.contains("sensitive = true"))
         assertTrue(s.contains("Step.FillRaLogin(\"label:^Username\", \"label:^Password\")"))
         assertTrue(s.contains("Step.Press(\"^Sign in\$\"") && s.contains("Step.Press(\"Open navigation\""))
         assertTrue(s.contains("WaitGone(\"Sign in to RetroAchievements\", 120_000, why = \"the RetroAchievements sign-in didn't go through\")"))
-        assertTrue(taps.contains("MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA"))
+        assertTrue(taps.contains("MELONDS_RA, WATERMELONDS_RA, ARMSX2_RA, ARMSX2_NIGHTLY_RA"))
     }
     @Test fun fileRouteOnlyForOlderVersions() {
         assertTrue(vm.contains("val armsx2There = !armsx2InApp && (armsx2.isFile || isThere(armsx2))"))
@@ -202,7 +204,7 @@ class Release101Armsx2SignInTest {
 /** 1.0.1 (Odin 3 Portal, 1 Dec 22:17: ARMSX2 3.0 signed in, read back on its page): the keyboard is closed before Sign in. */
 class Release101Armsx2KeyboardTest {
     private val s = File("src/main/java/com/example/sdcardautoloadforandroidsetup/data/TapScripts.kt").readText()
-        .substringAfter("val ARMSX2_RA = Script(").substringBefore("\n    }")
+        .substringAfter("fun armsx2Ra(").substringBefore("\n    }")
     @Test fun keyboardClosedThenSignIn() =
         assertTrue(s.indexOf("Step.Do { TapHelper.hideKeyboard(true); null }") in 0 until s.indexOf("Step.Press(\"^Sign in\$\", scroll = true)"))
     @Test fun signedInPageIsKnown() = assertTrue(s.contains("Library progress|Web API key"))

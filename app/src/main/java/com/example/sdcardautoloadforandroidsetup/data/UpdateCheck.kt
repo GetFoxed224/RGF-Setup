@@ -6,7 +6,7 @@ import java.net.URL
 
 /**
  * 1.0.1 (owner, 1 Dec): "a new version is out" without a server. RGF Setup asks GitHub for the newest release of the
- * public repo [REPO] (owner, 1 Dec: code and releases public; Patreon members get each APK 7 days before the public release is made here), at most once a day, and only says something when that release is newer than this app.
+ * public repo [REPO] (owner, 1 Dec: code and releases public; every release is public the same day since 1.0.5), at most once a day, and only says something when that release is newer than this app.
  * No release, no repo, no network or a test build = nothing is shown. Nothing about the user is sent (a plain GET).
  */
 object UpdateCheck {

@@ -104,4 +104,21 @@ class Build76kTest {
         assertTrue(fn.contains("Manage ROM directories"))
         assertFalse(fn.substring(add, add + 700).contains("CANCEL"))           // never presses Cancel
     }
+
+    /** 28 Dec, Flip 2: the games moved to the card, and the same page came up when its folder was set again. */
+    @Test fun watermelonDsAddsTheCardFolderWhenItsFolderIsSetAgain() {
+        val t = src.resolve("data/TapScripts.kt").readText()
+        val fn = t.substring(t.indexOf("private fun melonds("), t.indexOf("val MELONDS_SETUP"))
+        val again = fn.substring(fn.indexOf("Step.IfNoGrant(\"nds\""), fn.indexOf("if (bios == null) emptyList()"))
+        val add = again.indexOf("Step.Press(\"(?i)^ADD DIRECTORY$\"")
+        assertTrue(add > again.indexOf("Step.Press(\"^Search directory$\")"))
+        assertTrue(again.indexOf("pickIn(nds)") > add)
+        assertTrue(again.lastIndexOf("Step.IfShown(\"^Search directory$\"") > again.indexOf("pickIn(nds)")) // left-open page closed
+    }
+
+    @Test fun aRetroidLauncherNeverOpenedIsAToDoNotAFailure() {
+        val t = src.resolve("data/TapScripts.kt").readText()
+        val s = t.substring(t.indexOf("val RETROID_LAUNCHER_SETUP"), t.indexOf("val RG_HOME_SETUP"))
+        assertTrue(s.contains("RetroidLauncherDb.NOT_OPENED"))
+    }
 }

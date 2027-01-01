@@ -108,12 +108,16 @@ class AppDownloader {
     fun parseApps(text: String): List<ObtainiumApp> =
         // Build 72c item 1: an older card list holds bare {"id": pkg} entries (own-APK apps): passed over, never a parse failure.
         JSONObject(text).optJSONArray("apps").objects().filter { it.optString("id").isNotBlank() && it.optString("url").isNotBlank() }.map { a ->
+            // 76y99zu: a free Play Store app (DuckStation) has no download link, whatever an older list on the card says.
+            a.put("id", PackExtras.realId(a.getString("id")))
+            val fromPlay = a.getString("id") in OwnApps.PLAY_FREE
             ObtainiumApp(
                 id = a.getString("id"),
                 name = a.optString("name", a.getString("id")),
-                url = a.getString("url"),
-                source = a.optString("overrideSource", if (a.getString("url").contains("github.com")) "GitHub" else "HTML"),
-                settings = try { JSONObject(a.optString("additionalSettings", "{}")) } catch (_: Exception) { JSONObject() },
+                url = if (fromPlay) PlayUpdates.webLink(a.getString("id")) else a.getString("url"),
+                source = if (fromPlay) "LOCAL" else a.optString("overrideSource", if (a.getString("url").contains("github.com")) "GitHub" else "HTML"),
+                settings = if (fromPlay) JSONObject().put("about", OwnApps.PLAY_FREE_ABOUT)
+                    else try { JSONObject(a.optString("additionalSettings", "{}")) } catch (_: Exception) { JSONObject() },
                 raw = a
             )
         }
@@ -138,7 +142,7 @@ class AppDownloader {
         apps.forEach { a ->
             val raw = JSONObject(a.raw.toString())
             // Build 72c item 1: a bare {"id": pkg} entry (paid / own-APK apps) makes Obtainium 1.7.5 refuse the whole file.
-            if (!Build72cRules.importable(raw)) return@forEach
+            if (!Build72cRules.importable(raw) || a.id in OwnApps.PLAY_FREE) return@forEach
             if (a.id in frontEnds) raw.put("categories", JSONArray().put("Frontend"))
             list.put(raw)
         }
@@ -186,7 +190,41 @@ class AppDownloader {
     // ---------------- finding the newest APK ----------------
 
     fun resolve(app: ObtainiumApp): ResolvedApk =
-        if (app.source.equals("GitHub", ignoreCase = true)) resolveGitHub(app) else resolveHtml(app)
+        if (app.source.equals("GitHub", ignoreCase = true)) resolveGitHub(app)
+        else if (app.source.equals("GitLab", ignoreCase = true) || app.url.startsWith("https://gitlab.com/", true)) resolveGitLab(app)
+        else resolveHtml(app)
+
+    /** 30 Dec 2026: DroidDeck moved to GitLab, whose project page lists no APK. Its releases are read from GitLab's public list instead. */
+    private fun resolveGitLab(app: ObtainiumApp): ResolvedApk {
+        val path = gitLabProject(app.url) ?: throw IllegalStateException("no GitLab project in ${app.url}")
+        val listing = getPage("https://gitlab.com/api/v4/projects/" + java.net.URLEncoder.encode(path, "UTF-8") + "/releases?per_page=20").first
+        val s = app.settings
+        val (tag, name, url) = gitLabApk(listing, s.optString("apkFilterRegEx"), s.optBoolean("invertAPKFilter", false), s.optBoolean("fallbackToOlderReleases", true)) { pickBest(it) }
+            ?: throw IllegalStateException("no APK in its recent GitLab releases")
+        return ResolvedApk(app, url, name, tag)
+    }
+
+    /** "group/project" (sub-groups too) of a gitlab.com link, without GitLab's own "/-/..." pages. */
+    internal fun gitLabProject(url: String): String? =
+        Regex("(?i)^https?://(?:www\\.)?gitlab\\.com/([^?#]+)").find(url.trim())?.groupValues?.get(1)?.substringBefore("/-/")?.trim('/')
+            ?.removeSuffix(".git")?.takeIf { it.contains('/') }
+
+    /** (tag, file name, link) of the newest release in GitLab's answer that has an APK; upcoming releases are passed over. */
+    internal fun gitLabApk(listing: String, filter: String, invert: Boolean, fallback: Boolean, pick: (List<String>) -> String): Triple<String, String, String>? {
+        val re = filter.takeIf { it.isNotEmpty() }?.let { Regex(it) }
+        val releases = JSONArray(listing).objects().filter { !it.optBoolean("upcoming_release") }.sortedByDescending { it.optString("released_at") }
+        for (rel in releases) {
+            val files = rel.optJSONObject("assets")?.optJSONArray("links").objects().mapNotNull { l ->
+                val link = l.optString("direct_asset_url").ifBlank { l.optString("url") }
+                val file = l.optString("name").takeIf { it.endsWith(".apk", true) } ?: link.substringBefore('?').substringAfterLast('/')
+                if (link.startsWith("https://") && file.endsWith(".apk", true) && (re == null || re.containsMatchIn(file) != invert)) file to link else null
+            }
+            if (files.isEmpty()) { if (fallback) continue else return null }
+            val name = pick(files.map { it.first })
+            return Triple(rel.optString("tag_name"), name, files.first { it.first == name }.second)
+        }
+        return null
+    }
 
     private fun resolveGitHub(app: ObtainiumApp): ResolvedApk {
         val s = app.settings

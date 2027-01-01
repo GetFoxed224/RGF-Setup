@@ -1,5 +1,5 @@
 {
-  "version": 59,
+  "version": 70,
   "notes": "Golden card instructions. Paths are relative to internal storage (/storage/emulated/0). Any path under Android/data needs Shizuku. Paths marked VERIFY are researched defaults: confirm them on your handheld. Missing paths are skipped safely during Capture.",
   "romFolders": [
     "psx",
@@ -228,6 +228,89 @@
           "name": "neogeo.zip"
         }
       ]
+    },
+    "amiga": {
+      "name": "Amiga Kickstart (RetroArch)",
+      "required": false,
+      "anyOf": true,
+      "files": [
+        {
+          "name": "kick34005.A500",
+          "md5": "82a21c1890cae844b3df741f2762d48d",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick40068.A1200",
+          "md5": "646773759326fbac3b2311fd8c8793ee",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick40060.CD32",
+          "md5": "5f8924d013dd57a89cf349f4cdedc6b1",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick40060.CD32.ext",
+          "md5": "bb72565701b1b6faece07d68ea5da639",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick34005.CDTV",
+          "md5": "89da1838a24460e4b93f4f0c5d92d48d",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick33180.A500",
+          "md5": "85ad74194e87c08904327de1a9443b7a",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick37175.A500",
+          "md5": "dc10d7bdd1b6f450773dfb558477c230",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick37350.A600",
+          "md5": "465646c9b6729f77eea5314d1f057951",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick40063.A600",
+          "md5": "e40a5dfb3d017ba8779faba30cbd1c8e",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick39106.A1200",
+          "md5": "b7cc148386aa631136f510cd29e42fc3",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick39106.A4000",
+          "md5": "9b8bdd5a3fd32c2a5a6f5b1aefc799a5",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "kick40068.A4000",
+          "md5": "9bdedde6a4f33555b4a270c8ca53297d",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "amiga-os-130.rom",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "amiga-os-310-a1200.rom",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "amiga-os-310-cd32.rom",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        },
+        {
+          "name": "amiga-ext-310-cd32.rom",
+          "label": "your own Amiga Kickstart files, e.g. kick34005.A500 and kick40068.A1200"
+        }
+      ]
     }
   },
   "apps": [
@@ -244,7 +327,8 @@
         "saturn",
         "pcenginecd",
         "gba",
-        "neogeo"
+        "neogeo",
+        "amiga"
       ],
       "biosDirs": [
         "RetroArch/system"
@@ -358,7 +442,8 @@
       "provenVersions": [
         "249b6c58e-vanilla",
         "9399f2793-vanilla",
-        "333d9c782-vanilla"
+        "333d9c782-vanilla",
+        "097eb754f-vanilla"
       ],
       "notes": "1.0.1 (owner, 1 Dec): Azahar's own setup (card Azahar folder, Roms/n3ds, controls, two screens); its GPU driver is the Turnip it ships with (Turnip for Azahar v15), so RGF's Turnip step is left out. Ported from the GammaOS fork."
     },
@@ -490,7 +575,8 @@
         "0.3.6",
         "release-20260925",
         "0.7.0",
-        "0.7.1"
+        "0.7.1",
+        "0.7.2"
       ]
     },
     {
@@ -566,6 +652,10 @@
       "notes": "VERIFY bios folder.",
       "byHandLines": [
         {
+          "when": "unproven:lossless",
+          "text": "For frame generation (optional): Performance > Frame Generation (LSFG) > Lossless.dll, then pick your Lossless.dll."
+        },
+        {
           "when": "ownControls",
           "text": "Turn off on-screen controls: menu > Settings > Controls > On-Screen Controls > On-screen controls: Off."
         }
@@ -577,7 +667,8 @@
         "3.0",
         "3.0.3",
         "3.0.4",
-        "3.0.5"
+        "3.0.5",
+        "3.1"
       ]
     },
     {
@@ -598,7 +689,91 @@
       ],
       "provenVersions": [
         "2609b",
-        "2609a"
+        "2609a",
+        "2612"
+      ]
+    },
+    {
+      "id": "dolphincs",
+      "name": "DolphinCS",
+      "package": "com.joeyos.dolphinemu",
+      "configs": [
+        "Android/data/com.joeyos.dolphinemu/files/Config",
+        "Android/data/com.joeyos.dolphinemu/files/GameSettings"
+      ],
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "Turnip",
+          "text": "Settings > Graphics Settings > GPU Driver > Install driver > the Turnip zip."
+        }
+      ],
+      "provenVersions": [
+        "2612-21"
+      ]
+    },
+    {
+      "id": "dolphinmmjr2",
+      "name": "Dolphin MMJR2",
+      "package": "org.dolphinemu.mmjr",
+      "configs": [
+        "mmjr2-vbi/Config",
+        "mmjr2-vbi/GameSettings"
+      ],
+      "provenVersions": [
+        "U24.07.02-2407"
+      ]
+    },
+    {
+      "id": "armsx2nightly",
+      "name": "ARMSX2 Nightly",
+      "package": "com.armsx2.nightly",
+      "biosSets": [
+        "ps2"
+      ],
+      "biosDirs": [
+        "Android/data/com.armsx2.nightly/files/bios"
+      ],
+      "configs": [
+        "Android/data/com.armsx2.nightly/files"
+      ],
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "unproven:lossless",
+          "text": "For frame generation (optional): Performance > Frame Generation (LSFG) > Lossless.dll, then pick your Lossless.dll."
+        }
+      ],
+      "provenVersions": [
+        "3.1-nightly.20261228.2ea868cb8c",
+        "3.1-nightly.20261230.dd307bf4df",
+        "3.1-nightly.20261231.f02f7ba90b"
+      ]
+    },
+    {
+      "id": "edennightly",
+      "name": "Eden Nightly",
+      "package": "dev.eden.eden_emulator.nightly",
+      "configs": [
+        "Android/data/dev.eden.eden_emulator.nightly/files/config"
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "6411ced"
+      ]
+    },
+    {
+      "id": "seedlessds",
+      "name": "SeedlessDS",
+      "package": "com.seedlessds.app",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open SeedlessDS. Tap Add folder > your nds folder > Use this folder > Allow."
+        }
+      ],
+      "provenVersions": [
+        "1.0.4"
       ]
     },
     {
@@ -643,7 +818,7 @@
     },
     {
       "id": "cemu",
-      "name": "Cemu (DS)",
+      "name": "Cemu",
       "package": "info.cemu.cemu",
       "configs": [
         "Android/data/info.cemu.cemu/files/settings.xml",
@@ -666,6 +841,28 @@
         "0.5",
         "0.5.2"
       ]
+    },
+    {
+      "id": "watermelonu",
+      "name": "WatermelonU",
+      "package": "info.cemu.cemu.watermelonu",
+      "configs": [
+        "Android/data/info.cemu.cemu.watermelonu/files/settings.xml",
+        "Android/data/info.cemu.cemu.watermelonu/files/controllerProfiles"
+      ],
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "Turnip",
+          "text": "GPU driver: WatermelonU's menu (top right) > Settings > Graphics settings > Custom drivers > + > the Turnip zip in Download, then choose it."
+        },
+        {
+          "when": "always",
+          "text": "Hotkeys (WatermelonU keeps them where RGF Setup can't reach): WatermelonU's menu > Settings > Input settings > Hotkey settings > Quit: hold Select, then Start. Toggle menu: hold Select, then X."
+        }
+      ],
+      "notes": "28 Dec 2026: Cemu's dual-screen fork (SapphireRhodonite), formerly the Cemu (DS) build, now its own package.",
+      "provenVersions": ["2.6.097020d-0.0.1"]
     },
     {
       "id": "aps3e",
@@ -696,6 +893,10 @@
       ],
       "byHandLines": [
         {
+          "when": "unproven:lossless",
+          "text": "For frame generation (optional): Performance > Frame Generation > Import from Lossless Scaling, then pick your Lossless.dll."
+        },
+        {
           "when": "setup",
           "text": "Open ARMSX3. Next. Install PS3 firmware > find PS3UPDAT.PUP (in Download or your bios folder). When 'isn't responding' shows, press Wait. Pick ROMs Folder > ps3. Let's Go, then leave it until the count reaches 76 (about 12 minutes)."
         },
@@ -712,7 +913,10 @@
         "1.9.5",
         "1.9.6",
         "1.9.7",
-        "1.9.8"
+        "1.9.8",
+        "1.10.2",
+        "1.10.4",
+        "1.10.5"
       ]
     },
     {
@@ -781,6 +985,25 @@
         "XGDTool (Xbox / Xbox 360 game converter): RGF Setup installs it. To convert a game, open XGDTool, pick the source image (ISO, XISO, CSO, ZAR or a game folder) and a destination folder, allow All files access when it asks, then pick the format. RGF Setup never converts anything for you."
       ],
       "notes": "72s (owner, 29 Nov): install-only tool, github.com/Ashnar2602/XGDTool (latest release asset XGDTool-Android.apk; arm64, Android 8+). Package from its v1.4.4 build.gradle.kts applicationId."
+    },
+    {
+      "id": "bones360",
+      "name": "360 Bones",
+      "package": "app.bones360.emu",
+      "configs": [
+        "Android/data/app.bones360.emu/files"
+      ],
+      "grantAllFiles": true,
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open 360 Bones. Settings, App, Games folder, then pick your Xbox 360 games folder and press Use this folder."
+        }
+      ],
+      "provenVersions": [
+        "1.102",
+        "1.2"
+      ]
     },
     {
       "id": "x360mobile",
@@ -946,7 +1169,8 @@
       "provenVersions": [
         "1.8",
         "1.9.1",
-        "1.9.5"
+        "1.9.5",
+        "1.9.6"
       ]
     },
     {
@@ -961,7 +1185,8 @@
       ],
       "provenVersions": [
         "1.0.6",
-        "1.0.7"
+        "1.0.7",
+        "1.0.8"
       ]
     },
     {
@@ -987,7 +1212,8 @@
       "provenVersions": [
         "1.1.1",
         "1.2.0",
-        "2.0.1"
+        "2.0.1",
+        "2.0.2"
       ]
     },
     {
@@ -1387,7 +1613,8 @@
         }
       ],
       "provenVersions": [
-        "0.2.7"
+        "0.2.7",
+        "0.2.8"
       ]
     },
     {
@@ -1404,7 +1631,8 @@
         }
       ],
       "provenVersions": [
-        "0.2.0"
+        "0.2.0",
+        "0.4.1"
       ]
     },
     {
@@ -1526,7 +1754,9 @@
         "0.2.15",
         "0.2.16",
         "0.2.18",
-        "0.2.18.1"
+        "0.2.18.1",
+        "0.2.19",
+        "0.3.1"
       ]
     },
     {
@@ -1542,7 +1772,9 @@
       ],
       "provenVersions": [
         "1.7.0",
-        "1.7.1"
+        "1.7.1",
+        "1.7.2",
+        "1.7.3"
       ]
     },
     {
@@ -1559,7 +1791,8 @@
       ],
       "provenVersions": [
         "0.2.0",
-        "0.2.2.1"
+        "0.2.2.1",
+        "0.2.3"
       ]
     },
     {
@@ -1611,6 +1844,21 @@
       ]
     },
     {
+      "id": "pantas",
+      "name": "Pantas",
+      "package": "com.host4.grymax",
+      "byHandLines": [
+        {
+          "when": "setup",
+          "text": "Open Pantas. Start Setup, Start Configuration, then Choose Folder twice: the Pantas folder, then your games folder. Press Skip, then OK."
+        }
+      ],
+      "grantAllFiles": true,
+      "provenVersions": [
+        "3.2.9"
+      ]
+    },
+    {
       "id": "zneko",
       "name": "ZNeko Launcher",
       "package": "com.zneko.launcher",
@@ -1622,7 +1870,9 @@
       ],
       "provenVersions": [
         "0.7.3",
-        "0.7.4"
+        "0.7.4",
+        "0.7.9",
+        "0.7.10"
       ]
     },
     {

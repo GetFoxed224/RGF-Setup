@@ -8,6 +8,16 @@ object OwnApps {
     /** Paid apps sold on the Play Store: never downloaded by RGF Setup (owner, 27 Nov). */
     val PLAY_PAID = setOf("org.ppsspp.ppssppgold", "org.mupen64plusae.v3.fzurita.pro", "io.recompiled.redream", "org.devmiyax.yabasanshioro2.pro", BEACON, DRASTIC)
 
+    /**
+     * 76y99zu (28 Dec): free apps only the Play Store has. DuckStation left the RJNY pack at its developer's wish and the old
+     * mirror is gone (404), so RGF 1.0.4 couldn't install it. Never downloaded: the user is taken to its store page.
+     */
+    val PLAY_FREE = setOf("com.github.stenzek.duckstation", PantasRules.PACKAGE)
+
+    /** Every app that is installed (and kept up to date) from the Play Store, paid or free. */
+    val FROM_PLAY: Set<String> get() = PLAY_PAID + PLAY_FREE
+    const val PLAY_FREE_ABOUT = "Free app: install it from the Play Store; RGF Setup sets it up once it is installed"
+
     /** 76n (owner, 5 Dec): DraStic DS (paid, Play Store only, no public repo). DigiBit Play: free front end from Chris Production's
      * Patreon (free tier); not on the Play Store (its store page is a 404, 7 Dec 2026). */
     const val DRASTIC = "com.dsemu.drastic"
@@ -31,7 +41,8 @@ object OwnApps {
     val OWN_APK_APPS = EX_APPS.map { (p, v) -> p to v.first } + listOf(
         "org.ppsspp.ppssppgold" to "PPSSPP Gold", "org.mupen64plusae.v3.fzurita.pro" to "Mupen64Plus FZ Pro", "io.recompiled.redream" to "Redream Premium",
         "org.dolphinemu.handheld" to "Dolphin for Handheld", "org.devmiyax.yabasanshioro2.pro" to "YabaSanshiro 2 Pro",
-        BEACON to "Beacon Game Launcher (paid)", DRASTIC to "DraStic DS (paid)", DIGIBITPLAY to "DigiBit Play", RETROID_LAUNCHER to "Retroid Launcher", RgHome.PACKAGE to "RG Home")
+        BEACON to "Beacon Game Launcher (paid)", DRASTIC to "DraStic DS (paid)", DIGIBITPLAY to "DigiBit Play", RETROID_LAUNCHER to "Retroid Launcher", RgHome.PACKAGE to "RG Home",
+        "com.virtualapplications.play" to "Play!") // 76y99zu: left the RJNY pack (28 Dec), so listed only where it is installed
 
     /** 76x7 (owner, 7 Dec): own-APK apps RGF Setup sets up that are always in the app list, installed or not. */
     val ALWAYS_LISTED = setOf(DIGIBITPLAY)

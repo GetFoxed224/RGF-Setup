@@ -84,7 +84,7 @@ class RunService : Service() {
         }
         try {
             manager().createNotificationChannel(
-                NotificationChannel(CHANNEL, "Set Up in progress", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
+                NotificationChannel(CHANNEL, com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(this, "Set Up in progress"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
             )
             ServiceCompat.startForeground(this, NOTIFY_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             inForeground = true
@@ -135,14 +135,14 @@ class RunService : Service() {
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 2, it, flags) }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("RGF Setup is setting up: $step")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(step))
+            .setContentTitle(com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(this, "RGF Setup is setting up: $step"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(this, step)))
             .setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, "Stop", stop)
+            .addAction(0, com.example.sdcardautoloadforandroidsetup.ui.Phrases.translate(this, "Stop"), stop)
             .build()
     }
 }

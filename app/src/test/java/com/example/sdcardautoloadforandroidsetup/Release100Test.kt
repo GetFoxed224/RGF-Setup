@@ -72,7 +72,7 @@ class Release100HistoryTest {
         assertTrue(log.contains("Text(stringResource(R.string.ui_past_runs)") && log.contains("PastRuns(past,")) // 22 Dec: words in strings.xml
         assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">Past runs<"))
         val apps = File("src/main/java/com/example/sdcardautoloadforandroidsetup/ui/TabsScreen.kt").readText()
-        assertTrue(apps.contains("Text(stringResource(R.string.ui_get_it_under_way))") && apps.contains("viewModel.installApps(go)")) // 22 Dec: words in strings.xml
-        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">Get it under way<"))
+        assertTrue(apps.contains("Text(stringResource(R.string.ui_install_and_set_up))") && apps.contains("viewModel.installApps(ticked)")) // 22 Dec: words in strings.xml
+        assertTrue(listOf(File("src/main/res/values/strings.xml"), File("app/src/main/res/values/strings.xml")).first { it.exists() }.readText().contains(">Install and set up<"))
     }
 }

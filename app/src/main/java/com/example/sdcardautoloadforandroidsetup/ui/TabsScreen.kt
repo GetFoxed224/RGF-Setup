@@ -154,8 +154,9 @@ fun Tabbed(state: DashboardUiState, viewModel: MainViewModel, shown: Boolean, co
 /** A shoulder button's name in a small rounded box, like the button itself. */
 @Composable
 private fun BumperMark(name: String) {
+    val where = tr(if (name == "L1") "tab to the left" else "tab to the right")
     Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.semantics { contentDescription = "$name: " + if (name == "L1") "tab to the left" else "tab to the right" }
+        modifier = Modifier.semantics { contentDescription = "$name: $where" }
             .border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
             .padding(horizontal = 7.dp, vertical = 2.dp))
 }
@@ -184,7 +185,7 @@ fun ExtrasScreen(state: DashboardUiState, viewModel: MainViewModel) {
         Column(Modifier.fillMaxWidth().ink(MaterialTheme.colorScheme.surfaceContainer, 14.dp, 0.dp, 2.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppIcon(icon, name, 44.dp)
-                Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+                Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
             }
             Text(about, style = MaterialTheme.typography.bodyMedium)
             Text(note, style = MaterialTheme.typography.bodySmall, color = quiet)
@@ -216,7 +217,7 @@ fun AccessBanner(state: DashboardUiState, viewModel: MainViewModel, more: String
         !state.hasAllFilesAccess -> "Allow all files access first."
         else -> "Connect Wireless debugging first (after a restart it has to be turned on again)."
     }
-    InfoRow(stringResource(R.string.ui_not_connected), what + if (more.isEmpty()) "" else " $more.") {
+    InfoRow(stringResource(R.string.ui_not_connected), tr(what) + if (more.isEmpty()) "" else " " + tr(more) + ".") {
         GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text(stringResource(R.string.ui_connect)) }
     }
 }
@@ -228,7 +229,7 @@ fun RaSignInCard(state: DashboardUiState, viewModel: MainViewModel) {
     var pass by remember { mutableStateOf("") }
     androidx.compose.runtime.LaunchedEffect(state.raUser) { if (state.raUser != null) pass = "" }
     Column(Modifier.fillMaxWidth().ink(MaterialTheme.colorScheme.surfaceContainer, 14.dp, 0.dp, 2.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("RetroAchievements", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+        Text("RetroAchievements", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
         if (state.raUser != null) {
             Text(stringResource(R.string.ui_signed_in_as_x_sign_my, state.raUser.orEmpty()), style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -263,9 +264,10 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
     val sections = (if (expertTools) state.pickerRows else state.pickerRows.filterNot(expert)).groupBy { it.section }
     // 1.0.0 (owner, 1 Dec): tick as many apps as you like, then one button (always on screen) gets them under way.
     // An app that needs something first (a paid app's APK or the Play Store, Adreno only) opens its box instead.
-    var ticked by remember { mutableStateOf(setOf<String>()) }
+    // 29 Dec (Odin 3 Portal: a tick was gone half a minute after RGF Setup opened): kept when Android draws the page anew.
+    var ticked by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = androidx.compose.runtime.saveable.listSaver<Set<String>, String>({ it.toList() }, { it.toSet() })) { mutableStateOf(setOf<String>()) }
     fun tickable(r: PickerRow) = r.supported && !(r.id == ESDE_ID && !r.installed && !viewModel.esdeReady()) &&
-        !(!r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.PLAY_PAID)
+        !(!r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.FROM_PLAY)
     val ready = state.hasAllFilesAccess && state.shizukuReady && state.selectedVolume != null
     Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(columns = GridCells.Adaptive(128.dp), modifier = Modifier.fillMaxSize(),
@@ -298,13 +300,14 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
         }
         sections.forEach { (title, rows) ->
             item(key = "h-$title", span = { GridItemSpan(maxLineSpan) }) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+                Text(tr(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
             }
             items(rows, key = { it.id }) { r ->
                 val on = r.id in ticked
+                val tickState = tr(if (on) "Ticked" else "Not ticked")
                 Column(Modifier.focusRing().ink(if (on) MaterialTheme.colorScheme.primaryContainer else if (r.installed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer, 14.dp, 0.dp, if (on) 4.dp else 2.dp)
                     .clickable(enabled = r.supported, role = Role.Checkbox) { if (tickable(r)) ticked = if (on) ticked - r.id else ticked + r.id else asked = r }
-                    .semantics { stateDescription = if (on) "Ticked" else "Not ticked" }
+                    .semantics { stateDescription = tickState }
                     .padding(10.dp).heightIn(min = 104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box {
                         AppIcon(r.pkg.ifEmpty { r.id }, r.name, 44.dp)
@@ -312,9 +315,9 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                     }
                     TileName(r.name.substringBefore(" (paid"), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                         color = if (r.supported) MaterialTheme.colorScheme.onSurface else quiet)
-                    if (r.plays.isNotEmpty()) Text(r.plays, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.primary)
-                    Text(if (on) stringResource(R.string.ui_ticked) else if (!r.supported) stringResource(R.string.ui_adreno_only) else if (r.installed) stringResource(R.string.ui_installed) else if (r.installOnly) com.example.sdcardautoloadforandroidsetup.data.AppSections.BY_HAND else com.example.sdcardautoloadforandroidsetup.data.AppSections.SETS_UP, style = MaterialTheme.typography.bodySmall,
+                    if (r.plays.isNotEmpty()) Text(tr(r.plays), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (on) stringResource(R.string.ui_ticked) else if (!r.supported) stringResource(R.string.ui_adreno_only) else if (r.installed) stringResource(R.string.ui_installed) else tr(if (r.installOnly) com.example.sdcardautoloadforandroidsetup.data.AppSections.BY_HAND else com.example.sdcardautoloadforandroidsetup.data.AppSections.SETS_UP), style = MaterialTheme.typography.bodySmall,
                         color = if (r.installed) ok else quiet, textAlign = TextAlign.Center)
                 }
             }
@@ -330,14 +333,14 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val names = state.pickerRows.filter { it.id in ticked }.map { it.name.substringBefore(" (paid") }
-        Text("${ticked.size} ticked: " + names.joinToString(), style = MaterialTheme.typography.bodyMedium, maxLines = 2,
+        Text(tr("${ticked.size} ticked: " + names.joinToString()), style = MaterialTheme.typography.bodyMedium, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         // 76x7 (owner 7 Dec, Moto): "Connect first" is a button to the Wireless debugging connect steps, not just a warning.
         if (!ready) { if (state.selectedVolume == null) Text(stringResource(R.string.ui_put_the_card_in_first), style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
             else GoldTextButton(onClick = { viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text(stringResource(R.string.ui_connect_first)) } }
         if (ticked.size == 1) GoldTextButton(onClick = { asked = state.pickerRows.firstOrNull { it.id in ticked } }) { Text(stringResource(R.string.ui_details)) }
-        GoldTextButton(onClick = { ticked = emptySet() }) { Text(stringResource(R.string.ui_clear)) }
-        GoldButton(onClick = { val go = ticked; ticked = emptySet(); viewModel.installApps(go) }, enabled = ready && !state.isRunning) { Text(stringResource(R.string.ui_get_it_under_way)) }
+        GoldTextButton(onClick = { ticked = emptySet() }) { Text(stringResource(R.string.ui_untick_all)) }
+        GoldButton(onClick = { viewModel.installApps(ticked) }, enabled = ready && !state.isRunning) { Text(stringResource(R.string.ui_install_and_set_up)) }
     }
     }
     asked?.let { r ->
@@ -352,10 +355,10 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                         AppIcon(r.pkg.ifEmpty { r.id }, r.name, 44.dp)
                         Column {
                             Text(r.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                            if (r.plays.isNotEmpty()) Text(r.plays, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            if (r.plays.isNotEmpty()) Text(tr(r.plays), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
-                    if (r.about.isNotEmpty()) Text(r.about, style = MaterialTheme.typography.bodyMedium, color = quiet)
+                    if (r.about.isNotEmpty()) Text(tr(r.about), style = MaterialTheme.typography.bodyMedium, color = quiet)
                     Text(when {
                         needsApk -> stringResource(R.string.ui_it_s_a_paid_app_so)
                         r.installOnly && r.installed -> stringResource(R.string.ui_installed_rgf_setup_doesn_t_set)
@@ -366,7 +369,7 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                     if (!ready) { if (state.selectedVolume == null) Text(stringResource(R.string.ui_put_the_card_in_first_2), style = MaterialTheme.typography.bodySmall, color = GoldenTheme.status.warn)
                         else GoldTextButton(onClick = { asked = null; viewModel.setAdvanced(false); viewModel.wizardGo(1); viewModel.setTab(AppTab.SETUP) }) { Text(stringResource(R.string.ui_connect_first)) } }
                     if (needsApk) GoldButton(onClick = { asked = null; esdePicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_choose_the_apk)) }
-                    else if (!r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.PLAY_PAID)
+                    else if (!r.installed && (r.pkg.ifEmpty { r.id }) in viewModel.FROM_PLAY)
                         GoldButton(onClick = { asked = null; viewModel.openPlayStore(r.pkg.ifEmpty { r.id }) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_open_in_the_play_store)) }
                     else {
                         if (!r.installOnly) GoldButton(onClick = { asked = null; viewModel.installApp(r.id, true) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (r.installed) stringResource(R.string.ui_set_it_up_again) else stringResource(R.string.ui_install_and_set_up)) }
@@ -386,7 +389,7 @@ fun AppsScreen(state: DashboardUiState, viewModel: MainViewModel) {
 @Composable
 fun InfoScreen(viewModel: MainViewModel) {
     BackHandler { viewModel.setTab(AppTab.SETUP) }
-    @Composable fun InfoHeading(t: String) = Text(t, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+    @Composable fun InfoHeading(t: String) = Text(t, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 8.dp))
     @Composable fun InfoText(t: String) = Text(t, style = MaterialTheme.typography.bodyMedium)
     @Composable fun InfoBullet(t: String) = Row { Text("•  ", style = MaterialTheme.typography.bodyMedium); Text(t, style = MaterialTheme.typography.bodyMedium) }
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -424,7 +427,7 @@ fun InfoScreen(viewModel: MainViewModel) {
         val byHand = remember { viewModel.byHandNames() }
         if (byHand.isNotEmpty()) {
             InfoHeading(stringResource(R.string.ui_coming_in_an_update))
-            InfoText("RGF Setup installs these, but you set them up yourself for now. Their steps are under To do by hand after a run: " + byHand.joinToString() + ".")
+            InfoText(tr("RGF Setup installs these, but you set them up yourself for now. Their steps are under To do by hand after a run: " + byHand.joinToString() + "."))
         }
         InfoHeading(stringResource(R.string.ui_if_set_up_stops_part_way))
         InfoBullet(stringResource(R.string.ui_if_wireless_debugging_turns_off_during))

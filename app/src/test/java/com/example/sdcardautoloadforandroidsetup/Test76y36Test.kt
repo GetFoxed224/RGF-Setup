@@ -37,7 +37,7 @@ class Test76y36Test {
         assertTrue("org.ppsspp.ppssppgold" in OwnApps.PLAY_PAID)
         assertFalse("org.ppsspp.ppsspp" in OwnApps.PLAY_PAID)
         val vm = src("ui/MainViewModel.kt")
-        assertTrue(vm.contains("PLAY_PAID.filter { packages == null || it in packages }"))
+        assertTrue(vm.contains("FROM_PLAY.filter { packages == null || it in packages }"))
         assertTrue(vm.contains("PlayUpdates.PLAY_STORE"))
         assertTrue(vm.contains("if (raAskOff) { go(); return }")) // test runs never stop on it
     }

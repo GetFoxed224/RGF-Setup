@@ -83,9 +83,12 @@ object CoreRules {
     fun soName(core: String) = "${core}_libretro_android.so"
     fun zipName(core: String) = "${core}_libretro_android.so.zip"
 
-    /** The guide group first, then the cores for [systemsWithGames], each once. */
+    /** 31 Dec 2026: cores a ticked or installed front end starts games with itself ([PantasRules.CORES]); empty without one. */
+    @Volatile var frontEndCores: List<String> = emptyList()
+
+    /** The guide group first, then the cores for [systemsWithGames], then [frontEndCores], each once. */
     fun coresFor(systemsWithGames: Collection<String>): List<String> =
-        (RetroArchSetup.GUIDE_CORES.values.flatten() + SYSTEM_CORES.filterKeys { it in systemsWithGames }.values).distinct()
+        (RetroArchSetup.GUIDE_CORES.values.flatten() + SYSTEM_CORES.filterKeys { it in systemsWithGames }.values + frontEndCores).distinct()
 
     /** Systems with at least one game, wherever their games are taken from ([RomFolders.find]). */
     fun systemsWithGames(cardRoot: String): Set<String> =

@@ -88,7 +88,7 @@ fun ResultsScreen(state: DashboardUiState, viewModel: MainViewModel) {
     val stopped = state.runStopped.isNotEmpty()
     val todo = state.todo
     val toDo = todo.size + if (state.rescanNote) 1 else 0
-    val sets = groups.checked.size + groups.unchecked.size
+    val sets = (groups.checked + groups.unchecked).map { it.pkg.ifEmpty { it.app } }.distinct().size // apps, not rows
     val first = remember { FocusRequester() }
     BackHandler { viewModel.openResults(false) }
     LaunchedEffect(Unit) { try { first.requestFocus() } catch (_: Exception) {} }
@@ -102,8 +102,8 @@ fun ResultsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                 if (state.paidAsk.isNotEmpty()) item {
                     InfoRow(stringResource(R.string.ui_use_rgf_s_recommended_settings), "Retro Game Corps' settings for " + state.paidAsk.joinToString { viewModel.paidName(it) } +
                         ". Saves, RetroAchievements and your licence stay as they are (game folders are only added to).") {
-                        GoldTextButton(onClick = { viewModel.applyPaidDefaults(state.paidAsk) }) { Text(stringResource(R.string.ui_yes)) }
-                        GoldTextButton(onClick = { viewModel.dismissPaidAsk() }) { Text(stringResource(R.string.ui_no)) }
+                        GoldTextButton(onClick = { viewModel.applyPaidDefaults(state.paidAsk) }) { Text(stringResource(R.string.ui_yes_update_them)) }
+                        GoldTextButton(onClick = { viewModel.dismissPaidAsk() }) { Text(stringResource(R.string.ui_no_keep_theirs)) }
                     }
                 }
                 if (state.paidMessage.isNotEmpty()) item { Text(tr(state.paidMessage), style = MaterialTheme.typography.bodySmall) }
@@ -120,17 +120,17 @@ fun ResultsScreen(state: DashboardUiState, viewModel: MainViewModel) {
                             }
                         }
                         val time = if (state.runSeconds >= 60) "${state.runSeconds / 60} min" else "${state.runSeconds} s"
-                        Text(listOfNotNull("$sets set up", groups.installedOnly.size.takeIf { it > 0 }?.let { "$it installed only" }, groups.failed.size.takeIf { it > 0 }?.let { "$it to look at" }, toDo.takeIf { it > 0 }?.let { "$it to do by hand" },
-                            time, state.resultsTime).joinToString(" · "), style = MaterialTheme.typography.titleMedium,
+                        Text(tr(listOfNotNull("$sets set up", groups.installedOnly.size.takeIf { it > 0 }?.let { "$it installed only" }, groups.failed.size.takeIf { it > 0 }?.let { "$it to look at" }, toDo.takeIf { it > 0 }?.let { "$it to do by hand" },
+                            time, state.resultsTime).joinToString(" · ")), style = MaterialTheme.typography.titleMedium,
                             color = if (groups.failed.isEmpty()) MaterialTheme.colorScheme.onSurface else status.warn)
-                        if (stopped) Text(stringResource(R.string.ui_why_x, state.runStopped), style = MaterialTheme.typography.bodyMedium)
+                        if (stopped) Text(stringResource(R.string.ui_why_x, tr(state.runStopped)), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 if (stopped && state.interrupted) item {
                     InfoRow(stringResource(R.string.ui_continue_this_run), if (state.canRun) stringResource(R.string.ui_it_does_what_is_left_finished)
                         else stringResource(R.string.ui_first_check_the_connection_on_the)) {
                         if (state.canRun) GoldTextButton(onClick = { viewModel.continueRun() }) { Text(stringResource(R.string.ui_continue)) }
-                        else GoldTextButton(onClick = { viewModel.openResults(false); viewModel.setAdvanced(false); viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_access)) }
+                        else GoldTextButton(onClick = { viewModel.openResults(false); viewModel.setAdvanced(false); viewModel.wizardGo(1) }) { Text(stringResource(R.string.ui_open_access_page)) }
                     }
                 }
                 if (groups.failed.isNotEmpty()) {
@@ -187,9 +187,10 @@ private fun GroupTitle(title: String, count: Int) {
 private fun ResultRow(r: DoneRow, tag: String, color: Color, onRetry: (() -> Unit)? = null) {
     val context = LocalContext.current
     val canOpen = remember(r.pkg) { r.pkg == ACCESSIBILITY_PAGE || r.pkg.isNotEmpty() && context.packageManager.getLaunchIntentForPackage(r.pkg) != null }
-    InfoRow(r.app, r.text, readable = !canOpen) {
+    val places = com.example.sdcardautoloadforandroidsetup.data.FolderWords.inText(r.text, stringResource(R.string.rt_internal_storage), stringResource(R.string.ui_sd_card))
+    InfoRow(r.app, places, readable = !canOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GoldTag(tag, container = Color.Transparent, content = color)
+            GoldTag(tr(tag), container = Color.Transparent, content = color)
             if (canOpen) GoldTextButton(onClick = {
                 if (r.pkg == ACCESSIBILITY_PAGE) try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
                 else openApp(context, r.pkg)
@@ -210,7 +211,7 @@ private fun Fold(title: String, rows: List<DoneRow>, tag: String, color: Color) 
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("${tr(title)} (${rows.size})", style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.weight(1f))
-            Text(if (open) stringResource(R.string.ui_hide) else stringResource(R.string.ui_show), style = MaterialTheme.typography.labelLarge)
+            com.example.sdcardautoloadforandroidsetup.ui.theme.ButtonLook(if (open) stringResource(R.string.ui_hide) else stringResource(R.string.ui_show))
         }
         if (open) rows.forEach { ResultRow(it, tag, color) }
     }
@@ -232,8 +233,8 @@ private fun PastRuns(runs: List<MainViewModel.PastRun>?, modifier: Modifier) {
             item {
                 Column(Modifier.fillMaxWidth().ink(MaterialTheme.colorScheme.surfaceContainer, shadow = 0.dp, line = 2.dp).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("${r.time} · ${r.title}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-                    Text(rules.summary(r.results, r.todo.size, r.seconds, r.stopped), style = MaterialTheme.typography.bodySmall,
+                    Text("${r.time} · ${tr(r.title)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+                    Text(tr(rules.summary(r.results, r.todo.size, r.seconds, r.stopped)), style = MaterialTheme.typography.bodySmall,
                         color = if (rules.failed(r.results).isEmpty() && r.stopped.isBlank()) quiet else status.warn)
                 }
             }
@@ -257,6 +258,7 @@ private fun PastRuns(runs: List<MainViewModel.PastRun>?, modifier: Modifier) {
 fun LogScreen(state: DashboardUiState, viewModel: MainViewModel) {
     val context = LocalContext.current
     var lines by remember { mutableStateOf<List<String>?>(null) }
+    val spoken = tr("Log, ${lines?.size ?: 0} lines")
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val step = with(LocalDensity.current) { 200.dp.toPx() }
@@ -279,7 +281,7 @@ fun LogScreen(state: DashboardUiState, viewModel: MainViewModel) {
            else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content(Modifier.weight(1f).fillMaxWidth()) }
        Halves { half ->
       Column(half, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.ui_log), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+        Text(stringResource(R.string.ui_log), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
         LazyColumn(
             state = list,
             modifier = Modifier.weight(1f).fillMaxWidth()
@@ -293,7 +295,7 @@ fun LogScreen(state: DashboardUiState, viewModel: MainViewModel) {
                     }
                 }
                 .focusRequester(first).focusRing(shape = MaterialTheme.shapes.medium).focusable()
-                .semantics { contentDescription = "Log, ${lines?.size ?: 0} lines" }
+                .semantics { contentDescription = spoken }
                 .background(LogBackground, MaterialTheme.shapes.medium).padding(12.dp)
         ) {
             val shown = lines.orEmpty()
@@ -304,7 +306,7 @@ fun LogScreen(state: DashboardUiState, viewModel: MainViewModel) {
         }
       }
       Column(half, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.ui_past_runs), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+        Text(stringResource(R.string.ui_past_runs), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
         PastRuns(past, Modifier.weight(1f).fillMaxWidth())
       }
        }

@@ -54,7 +54,7 @@ class BiosDeployer {
                 required = set.required,
                 satisfied = satisfied,
                 found = found.map { if (it.file.name == it.targetName) it.targetName else "${it.file.name} → ${it.targetName}" },
-                missing = if (set.anyOf && satisfied) emptyList() else missing
+                missing = if (set.anyOf && satisfied) emptyList() else missing.distinct()
             )
         }
         return ScanResult(matches, report.sortedWith(compareBy({ !it.required }, { it.name })))

@@ -70,7 +70,10 @@ object MainScreen {
      */
     fun selfComponent(pkg: String): String = "$pkg/${com.example.sdcardautoloadforandroidsetup.MainActivity::class.java.name}"
 
-    fun start(args: String): ShizukuShell.Result = ShizukuShell.run((if (several) "am start --display 0 " else "am start ") + args)
+    /** The shell words that open [args] on the main screen; for a command that runs later by itself (RecoveryRules.watcher). */
+    fun startLine(args: String): String = (if (several) "am start --display 0 " else "am start ") + args
+
+    fun start(args: String): ShizukuShell.Result = ShizukuShell.run(startLine(args))
 
     /** A picture of the main screen, or null. */
     /** 72s (RP6 72r 3): the main screen's PNG bytes written straight to [file] (no Bitmap held in memory). True when written. */

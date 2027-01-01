@@ -1,5 +1,8 @@
 package com.example.sdcardautoloadforandroidsetup.ui.theme
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
+import androidx.compose.material3.Text
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.RowScope
@@ -16,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,7 +108,7 @@ fun GoldTonalButton(
         colors = if (focused) ButtonDefaults.buttonColors(containerColor = c.onSurface, contentColor = c.surface)
             else ButtonDefaults.buttonColors(containerColor = c.primary.copy(alpha = 0.22f), contentColor = c.onSurface),
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(2.dp, if (focused) GoldenTheme.status.focus else c.primary.copy(alpha = 0.6f)),
+        border = BorderStroke(2.dp, if (focused) GoldenTheme.status.focus else if (enabled) c.primary.copy(alpha = 0.6f) else c.outlineVariant),
         content = content,
     )
 }
@@ -128,30 +130,30 @@ fun GoldOutlinedButton(
         interactionSource = source,
         colors = if (focused) ButtonDefaults.outlinedButtonColors(containerColor = c.primary, contentColor = c.onPrimary)
             else ButtonDefaults.outlinedButtonColors(),
-        border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) GoldenTheme.status.focus else c.outline),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(2.dp, if (focused) GoldenTheme.status.focus else c.outline),
         content = content,
     )
 }
 
+/**
+ * The small buttons (Change, Cancel, Open ...). 1 Jan 2027 (owner, RG 47G1: "not really buttons, just highlighted words"): a filled
+ * box with an edge, like the donate buttons; bare orange words looked the same as the orange titles. Orange is for buttons only.
+ */
 @Composable
 fun GoldTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
-) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
+) = GoldTonalButton(onClick, modifier, enabled, content)
+
+/** The button shape for a word inside a row that is itself the button (Show / Hide): same look as [GoldTextButton], the row takes the press. */
+@Composable
+fun ButtonLook(text: String) {
     val c = MaterialTheme.colorScheme
-    TextButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        interactionSource = source,
-        colors = if (focused) ButtonDefaults.textButtonColors(containerColor = c.primary, contentColor = c.onPrimary)
-            else ButtonDefaults.textButtonColors(),
-        content = content,
-    )
+    Text(text, style = MaterialTheme.typography.labelLarge, color = c.onSurface, modifier = Modifier
+        .border(2.dp, c.primary.copy(alpha = 0.6f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 8.dp))
 }
 
 @Composable

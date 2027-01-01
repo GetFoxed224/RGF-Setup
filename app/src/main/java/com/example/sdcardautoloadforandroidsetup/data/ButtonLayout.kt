@@ -41,6 +41,18 @@ object ButtonLayoutRules {
         ButtonLayout.XBOX -> when (label.uppercaseChar()) { 'A' -> KEY_A; 'B' -> KEY_B; 'X' -> KEY_X; 'Y' -> KEY_Y; else -> error("no face button $label") }
     }
 
+    /**
+     * 31 Dec 2026: pads that send the key of the PRINTED letter, not of the position (A = 96 with A on the right). Retroid's "Controller
+     * style: Retro" does (MEASURED on a Pocket Flip, n=1: printed A = 96, B = 97; RetroArch's own Retroid Pocket 5 profile for this pad name
+     * says the same, a = 96, x = 99). In its Xbox style the pad has another name and the keys follow the position, as everywhere else.
+     */
+    val LABEL_PADS = setOf("Retroid Pocket Controller")
+
+    /** The layout whose keys to write for the pad [padName], when the user's buttons are laid out as [layout]. */
+    fun keyLayout(layout: ButtonLayout, padName: String?): ButtonLayout =
+        if (LABEL_PADS.none { it.equals(padName?.trim(), true) }) layout
+        else if (layout == ButtonLayout.NINTENDO) ButtonLayout.XBOX else ButtonLayout.NINTENDO
+
     /** The four face keys as A, B, X, Y. */
     fun faceKeys(layout: ButtonLayout): List<Int> = "ABXY".map { keyFor(layout, it) }
 
@@ -161,12 +173,12 @@ object ButtonLayoutRules {
     // ---------------- What each emulator can follow (BUTTON_LAYOUT.md, the To do list) ----------------
 
     /** Emulators RGF Setup maps itself, by package: they follow the choice. */
-    val FOLLOWS = setOf("com.retroarch.aarch64", "com.retroarch", "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "info.cemu.cemu",
+    val FOLLOWS = setOf("com.retroarch.aarch64", "com.retroarch", "org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", PackExtras.DOLPHIN_CS, PackExtras.DOLPHIN_MMJR2, "info.cemu.cemu", DualScreenApps.WATERMELONU,
         "org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "io.github.azaharplus.android")
 
     /** Emulators with Nintendo-style A/B whose buttons are mapped by the app itself (RGF Setup writes nothing for them). */
     val OWN_MAPPING = mapOf(
-        "dev.eden.eden_emulator" to "Eden", "dev.igawa6.edenduo" to "Eden Duo", "dev.lemon.lemon_emulator" to "Lemon",
+        "dev.eden.eden_emulator" to "Eden", "dev.igawa6.edenduo" to "Eden Duo", "dev.lemon.lemon_emulator" to "Lemon", PackExtras.EDEN_NIGHTLY to "Eden Nightly", PackExtras.SEEDLESS to "SeedlessDS",
         "org.citra.emu" to "Citra",
         "me.magnum.melonds" to "MelonDS",
         "me.magnum.melondualds" to "WatermelonDS",

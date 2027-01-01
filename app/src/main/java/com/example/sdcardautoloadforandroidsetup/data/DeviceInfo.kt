@@ -192,9 +192,9 @@ object DeviceInfo {
         SystemGroup("xbox", "Xbox", 3, listOf("com.rfandango.haku_x", "com.izzy2lost.x1box")),
         SystemGroup("pc", "PC games (Steam)", 3, listOf("app.gamenative", "com.droiddeck.launcher")),
         SystemGroup("switch", "Switch", 4, listOf("dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.lemon.lemon_emulator")),
-        SystemGroup("wiiu", "Wii U", 4, listOf("info.cemu.cemu")),
+        SystemGroup("wiiu", "Wii U", 4, listOf("info.cemu.cemu", DualScreenApps.WATERMELONU)),
         SystemGroup("ps3", "PlayStation 3", 4, listOf("aenu.aps3e", "com.armsx3")),
-        SystemGroup("xbox360", "Xbox 360", 4, listOf("xendroid.compose", "emu.x360mobile.com"))
+        SystemGroup("xbox360", "Xbox 360", 4, listOf("xendroid.compose", "emu.x360mobile.com", "app.bones360.emu"))
     )
 
     /** Front ends, chosen on their own page. */
@@ -207,6 +207,7 @@ object DeviceInfo {
         "rip.moth.cocoonshell" to "Cocoon FE",
         "com.iisulauncher" to "iiSU",
         "com.zneko.launcher" to "ZNeko Launcher", "com.ruby.wavelauncher" to "Wave Launcher", "jr.brian.home" to "Jarngreipr", // 76y58 (owner, 17 Dec)
+        PantasRules.PACKAGE to "Pantas", // 31 Dec 2026 (owner): phones and tablets; free on Google Play
         "fyi.slot.konkr" to "slot." // 7 Dec 2026: RJNY pack v8.1.0 front end (TapScripts.SLOT_SETUP)
     ) + (if (GammaOs.isGammaOs) listOf("com.radikal.gamelauncher" to "Beacon") else emptyList()) // GammaOS fork (X55, 3 Dec)
 }

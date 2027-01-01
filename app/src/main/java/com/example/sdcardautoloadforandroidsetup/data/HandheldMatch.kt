@@ -50,7 +50,12 @@ object HandheldMatch {
         Profile("rotate", "Anbernic RG Rotate", "rgrotate", 32, Gpu.MALI, 2, Screen.MID, true, true),
         Profile("rp3plus", "Retroid Pocket 3+", "retroidpocket3plus", 30, Gpu.MALI, 2, Screen.MID, false, true),
         Profile("pocketblock", "Konkr Pocket Block", "pocketblock", 31, Gpu.MALI, 2, Screen.MID, true, true),
-        Profile("gt78vn", "AYANEO / Konkr Pocket Advance (GT78-VN)", "gt78vn", 30, Gpu.MALI, 2, Screen.MID, true, true)
+        Profile("gt78vn", "AYANEO / Konkr Pocket Advance (GT78-VN)", "gt78vn", 30, Gpu.MALI, 2, Screen.MID, true, true),
+        // 30 Dec 2026: the first Flip (T618, read from the owner's handheld: Android 11, 752x1336, two sticks). At the end, so that a tie
+        // for an unknown handheld still goes to the ones proven earlier.
+        Profile("flip1", "Retroid Pocket Flip", "retroidpocket35flip", 30, Gpu.MALI, 2, Screen.MID, false, true),
+        // RG 47G1: 4:3 1280x960, same chip and Android as the RG 55G1. Build.MODEL read 30 Dec.
+        Profile("rg47g1", "Anbernic RG 47G1", "rg47g1", 34, Gpu.ADRENO, 2, Screen.FULL, false, true)
     )
 
     /** Short side of the screen in pixels: up to 500 small (480x640), up to 800 mid (720x720, 960x640), above that full (1080). */
